@@ -5,7 +5,7 @@ import { isReviewStatus } from "@/lib/review-status";
 import { SENDER_TYPES } from "@/lib/sender-types";
 import { uuidSchema } from "@/lib/validation";
 
-export const CUSTOMER_TYPES = ["Private", "Government", "Charity"] as const;
+export const CUSTOMER_TYPES = ["Private", "Government", "Charity", "Bank"] as const;
 export const PAGE_SIZE = 50;
 
 type RequestFilters = {
