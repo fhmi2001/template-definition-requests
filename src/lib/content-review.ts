@@ -6,7 +6,6 @@ export type ContentFinding =
   | "promoAsNonAd" // محتوى دعائي مصنَّف خدمياً أو توعوياً أو تحذيرياً
   | "serviceAsAwareness" // محتوى خدمي مصنَّف توعوياً
   | "abuse" // إساءة صريحة
-  | "donation" // طلب تبرعات
   | "bankTransfer"; // رابط أو طلب تحويل بنكي
 
 /** مطابقة كلمة كاملة (حدود الأحرف تشمل العربية). */
@@ -27,9 +26,9 @@ const ABUSE = word(
   "كلب|كلاب|حمار|حمير|غبي|غبية|أحمق|حقير|حقيرة|وسخ|قذر|ملعون|لعنة|ابن\\s+الكلب|يا\\s+ثور|خنزير|تافه|سافل|منحط|زفت|fuck\\w*|shit\\w*|bitch\\w*|idiot|stupid|asshole|bastard",
 );
 
-const DONATION = word(
-  "تبرع|تبرعات|تبرّع|تبرعك|ساهم\\s+(?:معنا|بدعم)|ادعم\\s+(?:حملة|مشروع)|حملة\\s+(?:ال)?تبرع|صدقة|صدقات|زكاة|زكاتك|كفالة|donat\\w*|charity|fundrais\\w*",
-);
+/** أي ذكر للتبرع (تبرع، تبرعات، التبرع، بالتبرع، طلب تبرع، donate...). شرط إلزامي: النوع إعلاني. */
+const DONATION = word("(?:[وفبلك]?(?:ال)?)تبر\\p{M}*ع\\p{L}*|donat\\p{L}*");
+export const mentionsDonation = (text: string) => DONATION.test(text.replace(/#\s*var\s*\d{1,3}\s*#|\{\{\s*\d{1,3}\s*\}\}/gi, " "));
 
 const BANK = [
   word("تحويل\\s+بنكي|حوّل\\s+(?:المبلغ|إلى\\s+حساب)|حول\\s+(?:المبلغ|إلى\\s+حساب)|رقم\\s+(?:ال)?حساب|آيبان|ايبان|رقم\\s+(?:ال)?آيبان|iban|bank\\s+transfer|wire\\s+transfer|account\\s+number"),
@@ -46,7 +45,6 @@ export function reviewContent(text: string, senderType: string | null): ContentF
   if (senderType && senderType !== "Advertisement" && any(PROMO, t)) out.push("promoAsNonAd");
   if (senderType === "Awareness" && any(SERVICE, t)) out.push("serviceAsAwareness");
   if (ABUSE.test(t)) out.push("abuse");
-  if (DONATION.test(t)) out.push("donation");
   if (any(BANK, text)) out.push("bankTransfer");
   return out;
 }

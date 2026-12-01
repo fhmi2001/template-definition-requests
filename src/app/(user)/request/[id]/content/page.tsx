@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/dal";
 import { draftSpecs, isFromReview, loadDraftForPage, requestPath, stepsDone } from "@/server/requests";
 import { AWARENESS, senderTypeDisplay, customerTypeDisplay } from "@/lib/sender-types";
-import { isGovernment, messageSignature } from "@/lib/template-rules";
+import { allowsLengthException, isGovernment, messageSignature } from "@/lib/template-rules";
 import { UserShell } from "@/components/user-shell";
 import { ChosenSender, SenderGone, StepHeader } from "../../request-ui";
 import { ContentEditor } from "./content-editor";
@@ -53,6 +53,7 @@ export default async function RequestContentPage({
             customerType={ct}
             customerTypeText={customerTypeText}
             government={isGovernment(ct)}
+            lengthExempt={allowsLengthException(ct)}
             pledge={pledge ? { fileName: pledge.fileName, size: pledge.size, href: requestPath.attachment(draft.id, pledge.id) } : null}
             pledgeTemplateHref={requestPath.pledgeTemplate(draft.id)}
             backHref={review ? requestPath.summary(draft.id) : requestPath.template(draft.id)}

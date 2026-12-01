@@ -38,6 +38,6 @@ export const REQUIRED_COLUMNS: ColumnKey[] = [
 export const IMPORTED_STATUS = "paid";
 
 export const KNOWN_SENDER_TYPES = ["Advertisement", "Service", "Awareness", "Warning"];
-export const KNOWN_CUSTOMER_TYPES = ["Private", "Government", "Charity"];
+export const KNOWN_CUSTOMER_TYPES = ["Private", "Government", "Charity", "Bank"];
 
 export const normalizeHeader = (h: string) => h.replace(/\s+/g, " ").trim().toLowerCase();
