@@ -51,7 +51,6 @@ async function callClaude(token: string, model: string, text: string) {
     body: JSON.stringify({
       model,
       max_tokens: 120,
-      temperature: 0,
       system: SYSTEM,
       messages: [{ role: "user", content: `<template>\n${text}\n</template>` }],
     }),
@@ -63,7 +62,7 @@ async function callClaude(token: string, model: string, text: string) {
     usage?: { input_tokens?: number; output_tokens?: number };
     error?: { message?: string; type?: string };
   } | null;
-  if (!res.ok) throw Object.assign(new Error(body?.error?.type ?? `HTTP ${res.status}`), { latencyMs, usage: body?.usage });
+  if (!res.ok) throw Object.assign(new Error(`${body?.error?.type ?? "HTTP " + res.status}: ${body?.error?.message ?? ""}`.slice(0, 250)), { latencyMs, usage: body?.usage });
   const raw = body?.content?.find((c) => c.type === "text")?.text ?? "";
   const json = /\{[\s\S]*\}/.exec(raw)?.[0];
   if (!json) throw Object.assign(new Error("bad_output"), { latencyMs, usage: body?.usage });
@@ -108,7 +107,7 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
     const err = e as Error & { latencyMs?: number; usage?: { input_tokens?: number; output_tokens?: number } };
     const i = err.usage?.input_tokens ?? 0;
     const o = err.usage?.output_tokens ?? 0;
-    const code = err.name === "TimeoutError" ? "timeout" : err.message.slice(0, 120);
+    const code = err.name === "TimeoutError" ? "timeout" : err.message.slice(0, 250);
     await db.aiCheck
       .create({ data: { requestId: input.requestId ?? null, kind, model: s.model, status: "error", inputTokens: i, outputTokens: o, costUsd: costOf(s, i, o), latencyMs: err.latencyMs ?? 0, error: code } })
       .catch(() => {});
