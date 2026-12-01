@@ -15,6 +15,7 @@ type S = {
   priceInPerM: number;
   priceOutPerM: number;
   usdToSar: number;
+  workspaceId: string;
   tokenMasked: string | null;
   tokenBroken: boolean;
 };
@@ -44,6 +45,10 @@ export function AiSettingsForm({ s }: { s: S }) {
             {t("ai.f.clearToken")}
           </label>
         ) : null}
+
+        <Field id="workspaceId" label={t("ai.f.workspace")} error={f?.workspaceId} hint={t("ai.f.workspaceHint")}>
+          <input id="workspaceId" name="workspaceId" type="text" dir="ltr" autoComplete="off" defaultValue={s.workspaceId} placeholder="wrkspc_…" className={`${inputClass(!!f?.workspaceId)} text-left font-mono`} />
+        </Field>
 
         <div className="grid gap-5 md:grid-cols-3">
           <Field id="model" label={t("ai.f.model")} error={f?.model} hint={t("ai.f.modelHint")}>

@@ -5,6 +5,7 @@ import { authenticateAgent, json } from "@/server/agent-api/auth";
 import { mobilyClassification, mobilyVariables } from "@/server/agent-api/mobily";
 import { composeMessage, messageSignature } from "@/lib/template-rules";
 import { referenceText } from "@/server/requests";
+import { signPledgeLink } from "@/server/agent-api/pledge-link";
 
 export const dynamic = "force-dynamic";
 
@@ -40,11 +41,13 @@ export async function GET(request: Request) {
     include: {
       client: { select: { name: true } },
       sender: { select: { clientName: true, customerType: true, enterpriseUnifiedNumber: true, crNumber: true } },
+      attachments: { where: { mimeType: "application/pdf" }, orderBy: { createdAt: "desc" }, take: 1, select: { id: true, fileName: true, size: true } },
     },
   });
 
   await audit({ adminId: null, action: "agent.requests_read", entityType: "template_request", metadata: { status, count: rows.length, via: "agent-api" }, ip: (await requestMeta()).ip });
 
+  const origin = new URL(request.url).origin;
   return json({
     count: rows.length,
     requests: rows.map((r) => ({
@@ -66,6 +69,10 @@ export async function GET(request: Request) {
         enterpriseUnifiedNumber: r.sender?.enterpriseUnifiedNumber ?? null,
         crNumber: r.sender?.crNumber ?? null,
       },
+      /** خطاب التعهد (PDF) إن وُجد: url رابط مؤقت (10 دقائق) يُقرأ بـ fetch من صفحة STC ثم يُرفع في Supporting Document. */
+      pledge: r.attachments[0]
+        ? { fileName: r.attachments[0].fileName, size: r.attachments[0].size, url: `${origin}/api/agent/pledge?t=${signPledgeLink(r.attachments[0].id)}` }
+        : null,
       template: {
         name: r.templateName,
         description: r.templateDescription,

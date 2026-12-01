@@ -5,13 +5,15 @@ import { looksSensitive } from "@/lib/otp";
 import { getAiSettings, getAiToken, type AiSettings } from "./settings";
 
 /** رموز الملاحظات: المنصة هي التي تحوّلها إلى رسائل للعميل (لا يُعرض أي نص من النموذج). */
-export const AI_FLAGS = ["OTP_NO_ENTITY", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD"] as const;
+export const AI_FLAGS = ["OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD"] as const;
 export type AiFlag = (typeof AI_FLAGS)[number];
 
 const verdictSchema = z.object({
   isOtp: z.boolean(),
   hasFinancialInfo: z.boolean(),
   hasEntityName: z.boolean(),
+  entityMatchesOfficial: z.boolean(),
+  hasPurpose: z.boolean(),
   hasAmount: z.boolean(),
   hasBeneficiary: z.boolean(),
   isPromotional: z.boolean(),
@@ -24,6 +26,8 @@ Answer with ONE JSON object and nothing else, with exactly these boolean keys:
 isOtp: the message delivers a verification / one-time / login code or asks to verify.
 hasFinancialInfo: it concerns a financial operation (payment, purchase, transfer, card, account balance).
 hasEntityName: the name of the sending entity/brand/service appears in the text (Arabic or English), not just a generic word.
+entityMatchesOfficial: the entity named in the text is the same organisation as <official_client_name> or <sender_name> (allow Arabic/English translation, transliteration, abbreviation, or a well-known brand of that organisation). If no entity name appears, or no official name was given, answer true.
+hasPurpose: the message states WHY the code is requested (login, password reset, confirming a purchase or transfer, etc.), not just "your code is X".
 hasAmount: the transaction amount appears (a number with currency, or a placeholder in an amount role).
 hasBeneficiary: the merchant (for purchases) or the beneficiary (for transfers) is named or is a placeholder in that role.
 isPromotional: the message advertises, offers, discounts, or asks for donations.`;
@@ -43,16 +47,21 @@ export async function monthSpendUsd(): Promise<number> {
   return Number(r._sum.costUsd ?? 0);
 }
 
-async function callClaude(token: string, model: string, text: string) {
+async function callClaude(token: string, model: string, text: string, workspaceId: string, ctx: { clientName?: string | null; senderName?: string | null }) {
   const t0 = Date.now();
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": token, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: {
+      "x-api-key": token,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+      ...(workspaceId ? { "anthropic-workspace-id": workspaceId } : {}),
+    },
     body: JSON.stringify({
       model,
       max_tokens: 120,
       system: SYSTEM,
-      messages: [{ role: "user", content: `<template>\n${text}\n</template>` }],
+      messages: [{ role: "user", content: `<official_client_name>${ctx.clientName ?? ""}</official_client_name>\n<sender_name>${ctx.senderName ?? ""}</sender_name>\n<template>\n${text}\n</template>` }],
     }),
     signal: AbortSignal.timeout(15_000),
   });
@@ -74,6 +83,8 @@ async function callClaude(token: string, model: string, text: string) {
 function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null): AiFlag[] {
   const flags: AiFlag[] = [];
   if (v.isOtp && !v.hasEntityName) flags.push("OTP_NO_ENTITY");
+  else if (v.isOtp && !v.entityMatchesOfficial) flags.push("OTP_NAME_MISMATCH");
+  if (v.isOtp && !v.hasPurpose) flags.push("OTP_NO_PURPOSE");
   if (v.isOtp && v.hasFinancialInfo) {
     if (!v.hasAmount) flags.push("OTP_NO_AMOUNT");
     if (!v.hasBeneficiary) flags.push("OTP_NO_BENEFICIARY");
@@ -83,7 +94,7 @@ function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null):
 }
 
 /** يفحص نص قالب بـ Claude. لا يرمي أخطاء: أي فشل يُسجَّل ويُعاد error دون تعطيل العميل. */
-export async function runAiCheck(input: { text: string; senderType: string | null; requestId?: string | null; kind?: "check" | "test" }): Promise<AiCheckResult> {
+export async function runAiCheck(input: { text: string; senderType: string | null; requestId?: string | null; kind?: "check" | "test"; clientName?: string | null; senderName?: string | null }): Promise<AiCheckResult> {
   const kind = input.kind ?? "check";
   // قبل تطبيق الترحيل (جدول الإعدادات غير موجود) لا يجوز أن يتعطل التقديم: يُعامل الفحص كأنه معطّل
   const s = await getAiSettings().catch(() => null);
@@ -95,7 +106,7 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
   if (kind === "check" && s.monthlyBudgetUsd > 0 && (await monthSpendUsd()) >= s.monthlyBudgetUsd) return { ran: false, reason: "budget" };
 
   try {
-    const r = await callClaude(token, s.model, input.text);
+    const r = await callClaude(token, s.model, input.text, s.workspaceId, { clientName: input.clientName, senderName: input.senderName });
     const flags = flagsFrom(r.verdict, input.senderType);
     const i = r.usage?.input_tokens ?? 0;
     const o = r.usage?.output_tokens ?? 0;

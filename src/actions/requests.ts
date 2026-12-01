@@ -173,7 +173,7 @@ async function storeContent(draftId: string, text: string, specs: VariableSpec[]
 
 /** «التالي»: يُحفظ النص، ولا ينتقل للمراجعة إلا إذا تحققت كل الشروط. */
 export async function saveContentAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { found } = await loadContentDraft(draftId);
+  const { client, found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
   if (!found.sender) return { error: t("req.err.senderGone") };
@@ -196,15 +196,20 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
   }
   // فحص الذكاء الاصطناعي (إن فُعّل): رسائل التحقق والمعاملات المالية. في الوضع الإلزامي يمنع التقديم ولا يُتجاوز بالتأكيد
   const confirmed = formData.get("confirmReview") === "1";
-  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id });
+  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id, clientName: client.name, senderName: found.draft.senderName });
   if (ai.ran && !ai.error && ai.flags.length) {
     const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
-    if (blocking || !confirmed) {
-      return {
-        error: t(blocking ? "req.ai.introBlock" : "req.ai.intro"),
-        tone: blocking ? "error" : "warning",
-        warnings: ai.flags.map((f) => t(`req.ai.${f}`)),
-      };
+    // إلزامي دائماً: اسم الجهة وغرض الرمز في رسالة التحقق. اختياري دائماً: اختلاف الاسم، ومبلغ العملية والمستفيد. وضع «إلزامي» يمنع الترويجي بنوع غير إعلاني.
+    const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || f === "OTP_NO_PURPOSE" || (blocking && f === "PROMO_NOT_AD"));
+    const label = (f: (typeof ai.flags)[number]) => t(`req.ai.${f}`, { name: client.name });
+    const notes = ai.flags.map(label);
+    const got: readonly string[] = ai.flags;
+    if (got.includes("OTP_NO_AMOUNT") || got.includes("OTP_NO_BENEFICIARY")) notes.push(t("req.ai.PURCHASE_EXAMPLE", { name: client.name }));
+    if (hard.length) {
+      return { error: t("req.ai.introBlock"), tone: "error", warnings: notes };
+    }
+    if (!confirmed) {
+      return { error: t("req.ai.intro"), tone: "warning", warnings: notes };
     }
   }
   // تحقق اختياري من المحتوى: يُعرض للعميل مرة، وله أن يؤكد المتابعة أو يعدّل
