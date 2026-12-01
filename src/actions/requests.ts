@@ -196,7 +196,7 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
   const confirmed = formData.get("confirmReview") === "1";
   const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id });
   if (ai.ran && !ai.error && ai.flags.length) {
-    const blocking = (await getAiSettings()).mode === "blocking";
+    const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
     if (blocking || !confirmed) {
       return {
         error: t(blocking ? "req.ai.introBlock" : "req.ai.intro"),

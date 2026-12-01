@@ -86,7 +86,9 @@ function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null):
 /** يفحص نص قالب بـ Claude. لا يرمي أخطاء: أي فشل يُسجَّل ويُعاد error دون تعطيل العميل. */
 export async function runAiCheck(input: { text: string; senderType: string | null; requestId?: string | null; kind?: "check" | "test" }): Promise<AiCheckResult> {
   const kind = input.kind ?? "check";
-  const s = await getAiSettings();
+  // قبل تطبيق الترحيل (جدول الإعدادات غير موجود) لا يجوز أن يتعطل التقديم: يُعامل الفحص كأنه معطّل
+  const s = await getAiSettings().catch(() => null);
+  if (!s) return { ran: false, reason: "disabled" };
   if (kind === "check" && !s.enabled) return { ran: false, reason: "disabled" };
   const token = getAiToken(s);
   if (!token) return { ran: false, reason: "no-token" };
