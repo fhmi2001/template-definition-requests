@@ -43,11 +43,16 @@ export async function monthSpendUsd(): Promise<number> {
   return Number(r._sum.costUsd ?? 0);
 }
 
-async function callClaude(token: string, model: string, text: string) {
+async function callClaude(token: string, model: string, text: string, workspaceId: string) {
   const t0 = Date.now();
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "x-api-key": token, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: {
+      "x-api-key": token,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+      ...(workspaceId ? { "anthropic-workspace-id": workspaceId } : {}),
+    },
     body: JSON.stringify({
       model,
       max_tokens: 120,
@@ -95,7 +100,7 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
   if (kind === "check" && s.monthlyBudgetUsd > 0 && (await monthSpendUsd()) >= s.monthlyBudgetUsd) return { ran: false, reason: "budget" };
 
   try {
-    const r = await callClaude(token, s.model, input.text);
+    const r = await callClaude(token, s.model, input.text, s.workspaceId);
     const flags = flagsFrom(r.verdict, input.senderType);
     const i = r.usage?.input_tokens ?? 0;
     const o = r.usage?.output_tokens ?? 0;

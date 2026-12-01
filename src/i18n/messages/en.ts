@@ -1147,6 +1147,8 @@ export const en: Record<MessageKey, Entry> = {
   "ai.f.tokenSaved": "Saved ({mask}). Leave empty to keep it, or enter a new key to replace it.",
   "ai.f.tokenBroken": "The saved key can't be decrypted (session secret changed). Enter the key again.",
   "ai.f.clearToken": "Delete the saved key",
+  "ai.f.workspace": "Workspace ID (optional)",
+  "ai.f.workspaceHint": "Required if you see the “not scoped to a workspace” error. Find it in Anthropic Console under Settings → Workspaces.",
   "ai.f.model": "Model",
   "ai.f.modelHint": "Haiku is cheapest and fastest; Sonnet is more accurate.",
   "ai.f.mode": "Check mode",

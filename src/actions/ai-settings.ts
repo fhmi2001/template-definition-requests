@@ -19,6 +19,7 @@ const schema = z.object({
   priceInPerM: num(0, 1000),
   priceOutPerM: num(0, 1000),
   usdToSar: num(0.1, 100),
+  workspaceId: z.string().trim().max(80).regex(/^[\w-]*$/),
 });
 
 /** حفظ إعدادات الربط مع Claude. الرمز اختياري: الفارغ يُبقي المحفوظ، وخانة الحذف تمسحه. */

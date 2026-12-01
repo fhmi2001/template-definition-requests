@@ -1148,6 +1148,8 @@ export const ar = {
   "ai.f.tokenSaved": "محفوظ ({mask}). اتركه فارغاً للإبقاء عليه، أو أدخل مفتاحاً جديداً لاستبداله.",
   "ai.f.tokenBroken": "تعذّر فك تشفير المفتاح المحفوظ (تغيّر سر الجلسة). أدخل المفتاح من جديد.",
   "ai.f.clearToken": "حذف المفتاح المحفوظ",
+  "ai.f.workspace": "معرّف مساحة العمل (اختياري)",
+  "ai.f.workspaceHint": "يلزم إذا ظهر خطأ «not scoped to a workspace». تجده في Anthropic Console ضمن Settings ثم Workspaces.",
   "ai.f.model": "النموذج",
   "ai.f.modelHint": "Haiku الأرخص والأسرع، وSonnet أدق.",
   "ai.f.mode": "وضع الفحص",

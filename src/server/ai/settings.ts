@@ -23,6 +23,8 @@ const schema = z.object({
   priceInPerM: z.number().min(0).max(1000).default(1),
   priceOutPerM: z.number().min(0).max(1000).default(5),
   usdToSar: z.number().min(0.1).max(100).default(3.75),
+  /** معرّف مساحة العمل في Anthropic (wrkspc_…): يلزم إن كان المفتاح غير مرتبط بمساحة عمل */
+  workspaceId: z.string().max(80).default(""),
   tokenEnc: z.string().nullable().default(null),
 });
 export type AiSettings = z.infer<typeof schema>;
