@@ -751,7 +751,7 @@ export function ContentEditor({
               <>
                 <div className="relative h-3 overflow-hidden rounded-full bg-line" aria-hidden="true">
                   <div
-                    className={`h-full rounded-full ${ratio <= 0.4 + 1e-9 ? "bg-brand-600" : government ? "bg-info-700" : "bg-danger-600"}`}
+                    className={`h-full rounded-full ${ratio <= 0.4 + 1e-9 ? "bg-brand-600" : "bg-danger-600"}`}
                     style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
                   />
                   <div className="absolute inset-y-0 w-0.5 bg-ink/60" style={{ insetInlineStart: "40%" }} />

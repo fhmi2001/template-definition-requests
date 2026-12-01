@@ -306,7 +306,7 @@ export const en: Record<MessageKey, Entry> = {
   "rs.pending": "Waiting for input",
   "rs.note": "Note",
   "rs.exception": "Government exception",
-  "content.govBanner": "Government entity: exceeding the variable-count limit, variables above 40% of the fixed text and variables longer than 30 characters are allowed, provided a signed and stamped pledge letter is uploaded.",
+  "content.govBanner": "Government entity: exceeding the variable-count limit and variables longer than 30 characters are allowed (variables must still stay within 40% of the fixed text), provided a signed and stamped pledge letter is uploaded.",
   "content.bankBanner": "Bank: variables longer than 30 characters are allowed, provided a signed and stamped pledge letter is uploaded.",
   "content.addVar": "Add variable",
   "content.maxReached": (p) => `You've reached the maximum: ${p.max} variables.`,
