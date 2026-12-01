@@ -171,7 +171,7 @@ async function storeContent(draftId: string, text: string, specs: VariableSpec[]
 
 /** «التالي»: يُحفظ النص، ولا ينتقل للمراجعة إلا إذا تحققت كل الشروط. */
 export async function saveContentAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { found } = await loadContentDraft(draftId);
+  const { client, found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
   if (!found.sender) return { error: t("req.err.senderGone") };
@@ -194,15 +194,17 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
   }
   // فحص الذكاء الاصطناعي (إن فُعّل): رسائل التحقق والمعاملات المالية. في الوضع الإلزامي يمنع التقديم ولا يُتجاوز بالتأكيد
   const confirmed = formData.get("confirmReview") === "1";
-  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id });
+  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id, clientName: client.name, senderName: found.draft.senderName });
   if (ai.ran && !ai.error && ai.flags.length) {
     const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
-    if (blocking || !confirmed) {
-      return {
-        error: t(blocking ? "req.ai.introBlock" : "req.ai.intro"),
-        tone: blocking ? "error" : "warning",
-        warnings: ai.flags.map((f) => t(`req.ai.${f}`)),
-      };
+    // اسم الجهة في رسالة التحقق إلزامي دائماً؛ اختلافه عن الاسم الرسمي تنبيه اختياري؛ والباقي يتبع وضع الفحص
+    const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || (blocking && f !== "OTP_NAME_MISMATCH"));
+    const label = (f: (typeof ai.flags)[number]) => t(`req.ai.${f}`, { name: client.name });
+    if (hard.length) {
+      return { error: t("req.ai.introBlock"), tone: "error", warnings: ai.flags.map(label) };
+    }
+    if (!confirmed) {
+      return { error: t("req.ai.intro"), tone: "warning", warnings: ai.flags.map(label) };
     }
   }
   // تحقق اختياري من المحتوى: يُعرض للعميل مرة، وله أن يؤكد المتابعة أو يعدّل
