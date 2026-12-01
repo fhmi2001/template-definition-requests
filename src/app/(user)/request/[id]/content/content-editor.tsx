@@ -11,7 +11,7 @@ import {
 } from "@/actions/requests";
 import { initialState } from "@/lib/action-state";
 import {
-  MAX_VARIABLES,
+  maxVariablesFor,
   MAX_VARIABLE_LENGTH,
   TEMPLATE_MAX_LENGTH,
   VARIABLE_LENGTH_CEILING,
@@ -214,8 +214,8 @@ export function ContentEditor({
   const display = useMemo(() => markTokens(text), [text]);
   const [renderTick, forceRender] = useReducer((x: number) => x + 1, 0);
   const live = useMemo(
-    () => evaluateTemplate({ text, signature, variables: specs, customerType, hasPledge: !!pledge }),
-    [text, signature, specs, customerType, pledge],
+    () => evaluateTemplate({ text, signature, variables: specs, customerType, senderType, hasPledge: !!pledge }),
+    [text, signature, specs, customerType, senderType, pledge],
   );
 
   // ما يتحقق يظهر فوراً، أما الإخفاق فينتظر توقف الكتابة (أو مغادرة المربع)
@@ -226,8 +226,8 @@ export function ContentEditor({
     return () => window.clearTimeout(id);
   }, [text]);
   const settled = useMemo(
-    () => (settledText === text ? live : evaluateTemplate({ text: settledText, signature, variables: specs, customerType, hasPledge: !!pledge })),
-    [settledText, text, live, signature, specs, customerType, pledge],
+    () => (settledText === text ? live : evaluateTemplate({ text: settledText, signature, variables: specs, customerType, senderType, hasPledge: !!pledge })),
+    [settledText, text, live, signature, specs, customerType, senderType, pledge],
   );
   const rules = useMemo(() => {
     const before = new Map(settled.rules.map((r) => [r.id, r]));
@@ -383,7 +383,7 @@ export function ContentEditor({
   // ما يُعلَن لقارئ الشاشة: الحالة بعد التوقف فقط
   const settledMet = counted - settled.rules.filter(blocking).length;
   const showPledge = government && (settled.exceptions.length > 0 || !!pledge);
-  const addDisabled = !government && tokens.length >= MAX_VARIABLES;
+  const addDisabled = !government && tokens.length >= maxVariablesFor(senderType);
   const stats = live.stats;
   const ratio = stats.variableRatio;
   const maxLength = stats.variablesLength === null ? null : stats.staticLength + stats.variablesLength;

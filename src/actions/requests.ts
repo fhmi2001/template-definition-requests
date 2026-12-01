@@ -181,6 +181,7 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
     signature: messageSignature(found.draft.senderType, found.draft.awarenessClientName),
     variables: specs,
     customerType: found.sender.customerType,
+    senderType: found.draft.senderType,
     hasPledge: !!found.pledge,
   });
   await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions);
@@ -237,6 +238,7 @@ export async function saveContentDraftAction(draftId: string, _prev: ActionState
     signature: messageSignature(found.draft.senderType, found.draft.awarenessClientName),
     variables: specs,
     customerType: found.sender.customerType,
+    senderType: found.draft.senderType,
     hasPledge: false,
   });
   await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions);
