@@ -477,3 +477,33 @@ model AuditLog {
   @@index([adminId, createdAt(sort: Desc)])
   @@map("audit_logs")
 }
+
+/// إعدادات المنصة (صف واحد لكل مفتاح). مفتاح "ai": إعدادات الربط مع Claude، والرمز مشفّر.
+model AppSetting {
+  key         String   @id @db.VarChar(60)
+  value       Json
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  @@map("app_settings")
+}
+
+/// سجل كل استدعاء للذكاء الاصطناعي (للتقارير والتكلفة). لا يُخزَّن نص الرسالة.
+model AiCheck {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  requestId    String?  @map("request_id") @db.Uuid
+  kind         String   @db.VarChar(10) /// check | test
+  model        String   @db.VarChar(60)
+  status       String   @db.VarChar(10) /// ok | flagged | error
+  flags        String[] @default([]) /// رموز الملاحظات التي رصدها الفحص
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  costUsd      Decimal  @default(0) @map("cost_usd") @db.Decimal(10, 6)
+  latencyMs    Int      @default(0) @map("latency_ms")
+  error        String?  @db.VarChar(300)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt(sort: Desc)])
+  @@index([requestId])
+  @@map("ai_checks")
+}

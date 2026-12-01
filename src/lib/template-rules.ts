@@ -8,6 +8,7 @@
  */
 import { isShortenerHost, URL_SHORTENERS } from "./url-shorteners";
 import { mentionsDonation } from "./content-review";
+import { isFinancialOtp } from "./otp";
 import type { Msg, T } from "@/i18n/translate";
 
 export const TEMPLATE_MAX_LENGTH = 1000;
@@ -244,7 +245,7 @@ export const hasLinkPrefix = (before: string) => /https:\/\/[a-z0-9](?:[a-z0-9-]
 // -----------------------------------------------------------------------------
 
 export type RuleStatus = "pass" | "fail" | "pending" | "note" | "exception";
-export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "pledge";
+export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "pledge";
 export type RuleResult = { id: RuleId; number: number | null; title: Msg; status: RuleStatus; details: Msg[] };
 
 export type TemplateStats = {
@@ -495,11 +496,22 @@ export function evaluateTemplate(input: {
     });
   }
 
-  // 10) خطاب التعهد عند استخدام استثناءات الجهات الحكومية
+  // 10) رسالة تحقق (OTP) فيها معلومات مالية: لا روابط
+  if (isFinancialOtp(text) && (findLinks(text).length > 0 || specs.some((v) => v.type === "URL"))) {
+    rules.push({
+      id: "otp",
+      number: 10,
+      title: m("rules.otp.title"),
+      status: "fail",
+      details: [m("rules.otp.noLinks")],
+    });
+  }
+
+  // 11) خطاب التعهد عند استخدام استثناءات الجهات الحكومية
   if (exceptions.length) {
     rules.push({
       id: "pledge",
-      number: 10,
+      number: 11,
       title: m("rules.pledge.title"),
       status: input.hasPledge ? "pass" : "fail",
       details: [
