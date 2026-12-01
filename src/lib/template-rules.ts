@@ -7,10 +7,17 @@
  * الصيغة القديمة {{1}} تُقبل أيضاً وتُحوَّل تلقائياً إلى #Var1#.
  */
 import { isShortenerHost, URL_SHORTENERS } from "./url-shorteners";
+import { mentionsDonation } from "./content-review";
+import { isFinancialOtp } from "./otp";
 import type { Msg, T } from "@/i18n/translate";
 
 export const TEMPLATE_MAX_LENGTH = 1000;
+/** الحد الأساسي لعدد المتغيرات (غير الخدمي). */
 export const MAX_VARIABLES = 2;
+/** الحد للمرسل الخدمي (التجاري والخيري والبنوك). الجهة الحكومية تتجاوزه بخطاب تعهد. */
+export const MAX_VARIABLES_SERVICE = 5;
+/** الحد الأقصى لعدد المتغيرات حسب نوع المرسل (Service | Awareness | Warning | Advertisement). */
+export const maxVariablesFor = (senderType: string | null | undefined) => (senderType === "Service" ? MAX_VARIABLES_SERVICE : MAX_VARIABLES);
 /** المزود يحسب: مجموع أطوال المتغيرات ÷ طول النص الثابت (بمسافاته)، ولا يقبل أكثر من 40%. */
 const MAX_VARIABLE_RATIO = 0.4;
 export const MAX_VARIABLE_LENGTH = 30;
@@ -43,6 +50,9 @@ export type ExceptionId = keyof typeof EXCEPTIONS;
 export const exceptionLabel = (t: T, id: string) => (id in EXCEPTIONS ? t(EXCEPTIONS[id as ExceptionId]) : id);
 
 export const isGovernment = (customerType: string | null | undefined) => customerType?.trim().toLowerCase() === "government";
+export const isBank = (customerType: string | null | undefined) => customerType?.trim().toLowerCase() === "bank";
+/** البنك يُستثنى من حد طول المتغير فقط (بخطاب تعهد)، أما الحكومي فمن الحدود الثلاثة. */
+export const allowsLengthException = (customerType: string | null | undefined) => isGovernment(customerType) || isBank(customerType);
 
 // -----------------------------------------------------------------------------
 // المتغيرات في النص
@@ -248,7 +258,7 @@ export const hasLinkPrefix = (before: string) => /https:\/\/[a-z0-9](?:[a-z0-9-]
 // -----------------------------------------------------------------------------
 
 export type RuleStatus = "pass" | "fail" | "pending" | "note" | "exception";
-export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "pledge";
+export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "pledge";
 export type RuleResult = { id: RuleId; number: number | null; title: Msg; status: RuleStatus; details: Msg[] };
 
 export type TemplateStats = {
@@ -278,12 +288,16 @@ export function evaluateTemplate(input: {
   signature?: string | null;
   variables: VariableSpec[];
   customerType: string | null;
+  /** نوع المرسل: يحدد حد المتغيرات (الخدمي 5) ويُلزم الإعلاني عند ذكر التبرع. */
+  senderType?: string | null;
   hasPledge: boolean;
 }): Evaluation {
   const text = composeMessage(input.text, input.signature);
   const trimmed = text.trim();
   const bodyEmpty = !input.text.trim();
   const government = isGovernment(input.customerType);
+  const lengthExempt = allowsLengthException(input.customerType);
+  const maxVars = maxVariablesFor(input.senderType);
   const tokens = findTokens(text);
   const specs = tokens.map((_, i) => input.variables[i] ?? { type: null, length: null });
   const names = tokens.map((_, i) => tokenText(i + 1));
@@ -320,17 +334,17 @@ export function evaluateTemplate(input: {
     const n = tokens.length;
     let status: RuleStatus = "pass";
     const details = [n === 0 ? m("rules.noVars") : m("rules.maxVars.count", { n })];
-    if (n > MAX_VARIABLES) {
+    if (n > maxVars) {
       if (government) {
         status = "exception";
         exceptions.push("MAX_VARIABLES");
         details.push(m("rules.govAllowed"));
       } else {
         status = "fail";
-        details.push(m("rules.maxVars.over", { max: MAX_VARIABLES, n: n - MAX_VARIABLES }));
+        details.push(m("rules.maxVars.over", { max: maxVars, n: n - maxVars }));
       }
     }
-    rules.push({ id: "maxVars", number: 1, title: m("rules.maxVars.title"), status, details });
+    rules.push({ id: "maxVars", number: 1, title: m("rules.maxVars.title", { max: maxVars }), status, details });
   }
 
   // 2) نوع كل متغير
@@ -405,7 +419,7 @@ export function evaluateTemplate(input: {
     const details: Msg[] = tokens.length === 0 ? [m("rules.noVars")] : [];
     if (tooLong.length) {
       details.push(m("rules.maxLength.tooLong", { max: MAX_VARIABLE_LENGTH, names: tooLong }));
-      if (government) {
+      if (lengthExempt) {
         status = "exception";
         exceptions.push("VARIABLE_LENGTH");
         details.push(m("rules.govAllowed"));
@@ -489,11 +503,33 @@ export function evaluateTemplate(input: {
     rules.push({ id: "links", number: 8, title: m("rules.links.title"), status, details: [...details, ...notes] });
   }
 
-  // 10) خطاب التعهد عند استخدام استثناءات الجهات الحكومية
+  // 9) التبرع: أي ذكر للتبرع يلزم أن يكون نوع القالب إعلانياً
+  if (input.senderType && input.senderType !== "Advertisement" && mentionsDonation(text)) {
+    rules.push({
+      id: "donation",
+      number: 9,
+      title: m("rules.donation.title"),
+      status: "fail",
+      details: [m("rules.donation.mustBeAd")],
+    });
+  }
+
+  // 10) رسالة تحقق (OTP) فيها معلومات مالية: لا روابط
+  if (isFinancialOtp(text) && (findLinks(text).length > 0 || specs.some((v) => v.type === "URL"))) {
+    rules.push({
+      id: "otp",
+      number: 10,
+      title: m("rules.otp.title"),
+      status: "fail",
+      details: [m("rules.otp.noLinks")],
+    });
+  }
+
+  // 11) خطاب التعهد عند استخدام استثناءات الجهات الحكومية
   if (exceptions.length) {
     rules.push({
       id: "pledge",
-      number: 10,
+      number: 11,
       title: m("rules.pledge.title"),
       status: input.hasPledge ? "pass" : "fail",
       details: [

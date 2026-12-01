@@ -230,6 +230,7 @@ export async function checkDraftComplete(
     signature: messageSignature(draft.senderType, draft.awarenessClientName),
     variables: normalized.specs,
     customerType: sender.customerType,
+    senderType: draft.senderType,
     hasPledge: pledge !== undefined ? !!pledge : !!(await getPledge(draft.id)),
   });
   if (!evaluation.ok) return { ok: false, step: "content", message: "req.check.content" };

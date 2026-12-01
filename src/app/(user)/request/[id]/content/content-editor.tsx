@@ -11,7 +11,7 @@ import {
 } from "@/actions/requests";
 import { initialState } from "@/lib/action-state";
 import {
-  MAX_VARIABLES,
+  maxVariablesFor,
   MAX_VARIABLE_LENGTH,
   TEMPLATE_MAX_LENGTH,
   VARIABLE_LENGTH_CEILING,
@@ -165,6 +165,7 @@ export function ContentEditor({
   customerType,
   customerTypeText,
   government,
+  lengthExempt,
   pledge,
   pledgeTemplateHref,
   backHref,
@@ -181,6 +182,8 @@ export function ContentEditor({
   customerType: string | null;
   customerTypeText: string;
   government: boolean;
+  /** حكومي أو بنك: يُستثنى من حد طول المتغير بخطاب تعهد */
+  lengthExempt: boolean;
   pledge: Pledge;
   pledgeTemplateHref: string;
   backHref: string;
@@ -214,8 +217,8 @@ export function ContentEditor({
   const display = useMemo(() => markTokens(text), [text]);
   const [renderTick, forceRender] = useReducer((x: number) => x + 1, 0);
   const live = useMemo(
-    () => evaluateTemplate({ text, signature, variables: specs, customerType, hasPledge: !!pledge }),
-    [text, signature, specs, customerType, pledge],
+    () => evaluateTemplate({ text, signature, variables: specs, customerType, senderType, hasPledge: !!pledge }),
+    [text, signature, specs, customerType, senderType, pledge],
   );
 
   // ما يتحقق يظهر فوراً، أما الإخفاق فينتظر توقف الكتابة (أو مغادرة المربع)
@@ -226,8 +229,8 @@ export function ContentEditor({
     return () => window.clearTimeout(id);
   }, [text]);
   const settled = useMemo(
-    () => (settledText === text ? live : evaluateTemplate({ text: settledText, signature, variables: specs, customerType, hasPledge: !!pledge })),
-    [settledText, text, live, signature, specs, customerType, pledge],
+    () => (settledText === text ? live : evaluateTemplate({ text: settledText, signature, variables: specs, customerType, senderType, hasPledge: !!pledge })),
+    [settledText, text, live, signature, specs, customerType, senderType, pledge],
   );
   const rules = useMemo(() => {
     const before = new Map(settled.rules.map((r) => [r.id, r]));
@@ -382,8 +385,8 @@ export function ContentEditor({
   const allMet = failing === 0;
   // ما يُعلَن لقارئ الشاشة: الحالة بعد التوقف فقط
   const settledMet = counted - settled.rules.filter(blocking).length;
-  const showPledge = government && (settled.exceptions.length > 0 || !!pledge);
-  const addDisabled = !government && tokens.length >= MAX_VARIABLES;
+  const showPledge = lengthExempt && (settled.exceptions.length > 0 || !!pledge);
+  const addDisabled = !government && tokens.length >= maxVariablesFor(senderType);
   const stats = live.stats;
   const ratio = stats.variableRatio;
   const maxLength = stats.variablesLength === null ? null : stats.staticLength + stats.variablesLength;
@@ -398,7 +401,7 @@ export function ContentEditor({
             {t("content.title")}
           </h2>
           <span
-            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-meta ${government ? "bg-info-50 text-info-700" : "bg-chip text-ink-2"}`}
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-meta ${lengthExempt ? "bg-info-50 text-info-700" : "bg-chip text-ink-2"}`}
           >
             <span dir="ltr" className="opacity-75">
               Customer Type
@@ -406,9 +409,9 @@ export function ContentEditor({
             <span className="font-semibold">{customerTypeText}</span>
           </span>
         </div>
-        {government ? (
+        {lengthExempt ? (
           <p className="rounded-xl bg-info-25 px-3.5 py-2.5 text-meta text-info-700">
-            {t("content.govBanner")}
+            {government ? t("content.govBanner") : t("content.bankBanner")}
           </p>
         ) : null}
 
@@ -426,7 +429,7 @@ export function ContentEditor({
           </button>
           <span className="text-meta text-muted">
             {addDisabled ? (
-              t("content.maxReached")
+              t("content.maxReached", { max: maxVariablesFor(senderType) })
             ) : (
               <>
                 {t("content.addHint")} <span dir="ltr" className="font-mono">{tokenText(1)}</span>
@@ -511,7 +514,7 @@ export function ContentEditor({
             {t("content.varsTitle")}
           </h2>
           <p className="text-meta text-muted">
-            {government ? t("content.varsIntro") : t("content.varsIntroMax", { max: MAX_VARIABLE_LENGTH })}
+            {lengthExempt ? t("content.varsIntro") : t("content.varsIntroMax", { max: MAX_VARIABLE_LENGTH })}
           </p>
         </div>
         {tokens.length === 0 ? (
@@ -574,14 +577,14 @@ export function ContentEditor({
                         type="number"
                         inputMode="numeric"
                         min={1}
-                        max={government ? VARIABLE_LENGTH_CEILING : MAX_VARIABLE_LENGTH}
+                        max={lengthExempt ? VARIABLE_LENGTH_CEILING : MAX_VARIABLE_LENGTH}
                         step={1}
                         dir="ltr"
                         value={spec.length ?? ""}
                         onChange={(e) => setSpec(i, { length: e.target.value === "" ? null : Number(e.target.value) })}
                         aria-invalid={!spec.length}
                         className={`h-11 w-full rounded-xl border bg-white px-3 font-mono text-id ${
-                          spec.length && (government || spec.length <= MAX_VARIABLE_LENGTH) ? "border-field" : "border-warn-600"
+                          spec.length && (lengthExempt || spec.length <= MAX_VARIABLE_LENGTH) ? "border-field" : "border-warn-600"
                         }`}
                       />
                     </div>

@@ -1,5 +1,7 @@
 "use server";
 
+import { runAiCheck } from "@/server/ai/check";
+import { getAiSettings } from "@/server/ai/settings";
 import { DAILY_SUBMIT_LIMIT, riyadhTodayStart } from "@/lib/request-limits";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -28,6 +30,7 @@ import {
   TEMPLATE_MAX_LENGTH,
   charCount,
   cleanTemplateText,
+  composeMessage,
   evaluateTemplate,
   messageSignature,
   normalizeTemplate,
@@ -183,6 +186,7 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
     signature: messageSignature(found.draft.senderType, found.draft.awarenessClientName),
     variables: specs,
     customerType: found.sender.customerType,
+    senderType: found.draft.senderType,
     hasPledge: !!found.pledge,
   });
   await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions);
@@ -190,8 +194,21 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
     const failed = evaluation.rules.filter((r) => r.status === "fail" || r.status === "pending").map((r) => msg(t, r.title));
     return { error: t("req.err.rulesFailed", { list: failed }) };
   }
+  // فحص الذكاء الاصطناعي (إن فُعّل): رسائل التحقق والمعاملات المالية. في الوضع الإلزامي يمنع التقديم ولا يُتجاوز بالتأكيد
+  const confirmed = formData.get("confirmReview") === "1";
+  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id });
+  if (ai.ran && !ai.error && ai.flags.length) {
+    const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
+    if (blocking || !confirmed) {
+      return {
+        error: t(blocking ? "req.ai.introBlock" : "req.ai.intro"),
+        tone: blocking ? "error" : "warning",
+        warnings: ai.flags.map((f) => t(`req.ai.${f}`)),
+      };
+    }
+  }
   // تحقق اختياري من المحتوى: يُعرض للعميل مرة، وله أن يؤكد المتابعة أو يعدّل
-  if (formData.get("confirmReview") !== "1") {
+  if (!confirmed) {
     const findings = reviewContent(text, found.draft.senderType);
     if (findings.length) {
       return {
@@ -239,6 +256,7 @@ export async function saveContentDraftAction(draftId: string, _prev: ActionState
     signature: messageSignature(found.draft.senderType, found.draft.awarenessClientName),
     variables: specs,
     customerType: found.sender.customerType,
+    senderType: found.draft.senderType,
     hasPledge: false,
   });
   await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions);
