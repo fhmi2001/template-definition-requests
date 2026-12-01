@@ -59,7 +59,7 @@ async function callClaude(token: string, model: string, text: string, workspaceI
     },
     body: JSON.stringify({
       model,
-      max_tokens: 120,
+      max_tokens: 600,
       system: SYSTEM,
       messages: [{ role: "user", content: `<official_client_name>${ctx.clientName ?? ""}</official_client_name>\n<sender_name>${ctx.senderName ?? ""}</sender_name>\n<template>\n${text}\n</template>` }],
     }),
@@ -75,7 +75,8 @@ async function callClaude(token: string, model: string, text: string, workspaceI
   const raw = body?.content?.find((c) => c.type === "text")?.text ?? "";
   const json = /\{[\s\S]*\}/.exec(raw)?.[0];
   if (!json) throw Object.assign(new Error("bad_output"), { latencyMs, usage: body?.usage });
-  const verdict = verdictSchema.safeParse(JSON.parse(json));
+  let parsed: unknown; try { parsed = JSON.parse(json); } catch { throw Object.assign(new Error("bad_output"), { latencyMs, usage: body?.usage }); }
+  const verdict = verdictSchema.safeParse(parsed);
   if (!verdict.success) throw Object.assign(new Error("bad_output"), { latencyMs, usage: body?.usage });
   return { verdict: verdict.data, usage: body?.usage, latencyMs };
 }
