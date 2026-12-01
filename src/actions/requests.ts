@@ -197,14 +197,17 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
   const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id, clientName: client.name, senderName: found.draft.senderName });
   if (ai.ran && !ai.error && ai.flags.length) {
     const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
-    // اسم الجهة في رسالة التحقق إلزامي دائماً؛ اختلافه عن الاسم الرسمي تنبيه اختياري؛ والباقي يتبع وضع الفحص
-    const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || (blocking && f !== "OTP_NAME_MISMATCH"));
+    // إلزامي دائماً: اسم الجهة وغرض الرمز في رسالة التحقق. اختياري دائماً: اختلاف الاسم، ومبلغ العملية والمستفيد. وضع «إلزامي» يمنع الترويجي بنوع غير إعلاني.
+    const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || f === "OTP_NO_PURPOSE" || (blocking && f === "PROMO_NOT_AD"));
     const label = (f: (typeof ai.flags)[number]) => t(`req.ai.${f}`, { name: client.name });
+    const notes = ai.flags.map(label);
+    const got: readonly string[] = ai.flags;
+    if (got.includes("OTP_NO_AMOUNT") || got.includes("OTP_NO_BENEFICIARY")) notes.push(t("req.ai.PURCHASE_EXAMPLE", { name: client.name }));
     if (hard.length) {
-      return { error: t("req.ai.introBlock"), tone: "error", warnings: ai.flags.map(label) };
+      return { error: t("req.ai.introBlock"), tone: "error", warnings: notes };
     }
     if (!confirmed) {
-      return { error: t("req.ai.intro"), tone: "warning", warnings: ai.flags.map(label) };
+      return { error: t("req.ai.intro"), tone: "warning", warnings: notes };
     }
   }
   // تحقق اختياري من المحتوى: يُعرض للعميل مرة، وله أن يؤكد المتابعة أو يعدّل

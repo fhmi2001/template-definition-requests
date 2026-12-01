@@ -5,7 +5,7 @@ import { looksSensitive } from "@/lib/otp";
 import { getAiSettings, getAiToken, type AiSettings } from "./settings";
 
 /** رموز الملاحظات: المنصة هي التي تحوّلها إلى رسائل للعميل (لا يُعرض أي نص من النموذج). */
-export const AI_FLAGS = ["OTP_NO_ENTITY", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD"] as const;
+export const AI_FLAGS = ["OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD"] as const;
 export type AiFlag = (typeof AI_FLAGS)[number];
 
 const verdictSchema = z.object({
@@ -13,6 +13,7 @@ const verdictSchema = z.object({
   hasFinancialInfo: z.boolean(),
   hasEntityName: z.boolean(),
   entityMatchesOfficial: z.boolean(),
+  hasPurpose: z.boolean(),
   hasAmount: z.boolean(),
   hasBeneficiary: z.boolean(),
   isPromotional: z.boolean(),
@@ -26,6 +27,7 @@ isOtp: the message delivers a verification / one-time / login code or asks to ve
 hasFinancialInfo: it concerns a financial operation (payment, purchase, transfer, card, account balance).
 hasEntityName: the name of the sending entity/brand/service appears in the text (Arabic or English), not just a generic word.
 entityMatchesOfficial: the entity named in the text is the same organisation as <official_client_name> or <sender_name> (allow Arabic/English translation, transliteration, abbreviation, or a well-known brand of that organisation). If no entity name appears, or no official name was given, answer true.
+hasPurpose: the message states WHY the code is requested (login, password reset, confirming a purchase or transfer, etc.), not just "your code is X".
 hasAmount: the transaction amount appears (a number with currency, or a placeholder in an amount role).
 hasBeneficiary: the merchant (for purchases) or the beneficiary (for transfers) is named or is a placeholder in that role.
 isPromotional: the message advertises, offers, discounts, or asks for donations.`;
@@ -82,6 +84,7 @@ function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null):
   const flags: AiFlag[] = [];
   if (v.isOtp && !v.hasEntityName) flags.push("OTP_NO_ENTITY");
   else if (v.isOtp && !v.entityMatchesOfficial) flags.push("OTP_NAME_MISMATCH");
+  if (v.isOtp && !v.hasPurpose) flags.push("OTP_NO_PURPOSE");
   if (v.isOtp && v.hasFinancialInfo) {
     if (!v.hasAmount) flags.push("OTP_NO_AMOUNT");
     if (!v.hasBeneficiary) flags.push("OTP_NO_BENEFICIARY");
