@@ -14,7 +14,7 @@ export function normalizeMobile(input: unknown): string | null {
   return MOBILE_PATTERN.test(text) ? text : null;
 }
 
-/** 966•••••••89 للعرض في الواجهة. */
+/** 966XXXXXX989 للعرض في الواجهة (الرمز الدولي وآخر 3 أرقام فقط). */
 export function maskMobile(mobile: string) {
-  return `${mobile.slice(0, 3)}${"•".repeat(Math.max(0, mobile.length - 5))}${mobile.slice(-2)}`;
+  return `${mobile.slice(0, 3)}${"X".repeat(Math.max(0, mobile.length - 6))}${mobile.slice(-3)}`;
 }

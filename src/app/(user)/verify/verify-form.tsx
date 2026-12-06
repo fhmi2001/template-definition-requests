@@ -21,6 +21,7 @@ export function VerifyForm({
   verifyAction = verifyOtpAction,
   resendAction = resendOtpAction,
   smsMobile = null,
+  via = "email",
 }: {
   expiresAt: string | null;
   resendAvailableAt: string | null;
@@ -28,6 +29,8 @@ export function VerifyForm({
   resendAction?: ResendAction;
   /** الجوال مقنّعاً إن كان خيار SMS متاحاً لهذا المستخدم، وإلا null فلا يظهر الزر */
   smsMobile?: string | null;
+  /** القناة التي أُرسل عبرها الرمز الحالي */
+  via?: "email" | "sms";
 }) {
   const [state, verify] = useActionState(verifyAction, initialState);
   const [resendState, resend] = useActionState(resendAction, initialState);
@@ -122,29 +125,46 @@ export function VerifyForm({
         </SubmitButton>
       </form>
 
-      <form action={resend} className="flex min-h-11 items-center justify-center gap-1.5 text-small text-muted">
-        <span>{t("verify.notReceived")}</span>
-        {cooldown > 0 ? (
-          <span aria-live="off">{t("verify.resendIn", { n: cooldown })}</span>
-        ) : (
-          <SubmitButton variant="ghost" pendingText={t("login.sending")} className="min-h-11 px-2 text-small text-brand-600 underline">
-            {t("verify.resend")}
-          </SubmitButton>
-        )}
-      </form>
-
-      {smsMobile ? (
-        <form action={sendSms} className="flex flex-col items-center gap-1 border-t border-hair pt-4 text-small text-muted">
-          <span>{t("verify.smsHint")}</span>
+      {via === "sms" ? (
+        // رمز الجوال: الإعادة عبر الجوال فقط
+        <form action={sendSms} className="flex min-h-11 items-center justify-center gap-1.5 text-small text-muted">
+          <span>{t("verify.notReceived")}</span>
           {cooldown > 0 ? (
             <span aria-live="off">{t("verify.resendIn", { n: cooldown })}</span>
           ) : (
             <SubmitButton variant="ghost" pendingText={t("login.sending")} className="min-h-11 px-2 text-small text-brand-600 underline">
-              {t("verify.smsBtn")} <span dir="ltr">{smsMobile}</span>
+              {t("verify.resend")}
             </SubmitButton>
           )}
         </form>
-      ) : null}
+      ) : smsMobile ? (
+        // بعد انتهاء مهلة البريد: يظهر خيار الرسالة النصية فقط
+        <form action={sendSms} className="flex flex-col items-center gap-1 text-small text-muted">
+          {cooldown > 0 ? (
+            <span aria-live="off">
+              {t("verify.notReceived")} {t("verify.resendIn", { n: cooldown })}
+            </span>
+          ) : (
+            <>
+              <span>{t("verify.smsHint")}</span>
+              <SubmitButton variant="ghost" pendingText={t("login.sending")} className="min-h-11 px-2 text-small text-brand-600 underline">
+                {t("verify.smsBtn")} <span dir="ltr">{smsMobile}</span>
+              </SubmitButton>
+            </>
+          )}
+        </form>
+      ) : (
+        <form action={resend} className="flex min-h-11 items-center justify-center gap-1.5 text-small text-muted">
+          <span>{t("verify.notReceived")}</span>
+          {cooldown > 0 ? (
+            <span aria-live="off">{t("verify.resendIn", { n: cooldown })}</span>
+          ) : (
+            <SubmitButton variant="ghost" pendingText={t("login.sending")} className="min-h-11 px-2 text-small text-brand-600 underline">
+              {t("verify.resend")}
+            </SubmitButton>
+          )}
+        </form>
+      )}
     </div>
   );
 }

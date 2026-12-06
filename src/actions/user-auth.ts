@@ -156,8 +156,7 @@ export async function sendSmsOtpAction(_prev: ActionState): Promise<ActionState>
   if (!email) redirect("/login");
   const result = await issueOtp(email, { reuseRecent: false, channel: "sms" });
   if (!result.ok) return result.state;
-  const { t } = await getT();
-  return { ok: true, message: t("auth.smsSent") };
+  redirect("/verify?via=sms"); // شاشة إدخال رمز الرسالة النصية
 }
 
 /** شاشة الرمز: يتحقق من الرمز وينشئ الجلسة. */
