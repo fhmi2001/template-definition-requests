@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
 import { getUserSession } from "@/server/auth/dal";
 import { LoginForm } from "./login-form";
-import { turnstileEnabled, turnstileSiteKey } from "@/server/auth/turnstile";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -25,7 +24,7 @@ export default async function LoginPage() {
           <h1 className="text-page font-bold">{t("login.title")}</h1>
           <p className="text-body text-muted">{t("login.intro")}</p>
         </div>
-        <LoginForm turnstileSiteKey={turnstileEnabled() ? turnstileSiteKey() : null} />
+        <LoginForm />
       </div>
     </AuthShell>
   );

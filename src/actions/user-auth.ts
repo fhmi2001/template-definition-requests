@@ -22,7 +22,6 @@ import {
 import { EmailSendError, sendOtpEmail } from "@/server/email/otp-email";
 import { getSmsSettings, smsReady } from "@/server/sms/settings";
 import { withinSendCap } from "@/server/auth/send-caps";
-import { verifyTurnstile } from "@/server/auth/turnstile";
 import { otpSmsText, sendSms } from "@/server/sms/send";
 import { emailSchema, otpCodeSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/action-state";
@@ -130,10 +129,6 @@ export async function requestOtpAction(_prev: ActionState, formData: FormData): 
     return { fields: { email: t.x(parsed.error.issues[0].message) }, values: { email: raw } };
   }
   const email = parsed.data;
-
-  const { t } = await getT();
-  const human = await verifyTurnstile(String(formData.get("cf-turnstile-response") ?? ""), (await requestMeta()).ip);
-  if (!human) return { error: t("auth.captchaFailed"), tone: "warning", values: { email } };
 
   const result = await issueOtp(email, { reuseRecent: true });
   if (!result.ok) return result.state;
