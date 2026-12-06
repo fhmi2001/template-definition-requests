@@ -57,22 +57,20 @@ function ruleNotes(e: Evaluation): Note[] {
   return out;
 }
 
-const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /**
- * يستبدل اسم كل متغير في النص بـ #VarN# (رقم عموده). يقبل الاسم محاطاً بـ {} أو {{}} أو [] أو <> أو ##، أو مجرداً.
- * الأطول أولاً حتى لا يلتهم اسم قصير جزءاً من اسم أطول. #VarN# المكتوب يدوياً يبقى كما هو.
+ * يستبدل اسم كل متغير في النص بـ #VarN# (رقم عموده). المطابقة تامة حرفياً (حالة الأحرف والأقواس وكل ما في الاسم)،
+ * ويجوز أن يرد الاسم داخل كلمة أخرى. الأطول أولاً حتى لا يلتهم اسم قصير جزءاً من اسم أطول. يعيد عدد مرات ورود كل اسم.
  */
-function substituteNames(text: string, names: { n: number; name: string }[]): string {
+function substituteNames(text: string, names: { n: number; name: string }[]): { text: string; counts: Map<number, number> } {
   const mark = (n: number) => `\uE000${String.fromCharCode(0xe100 + n)}\uE001`;
-  const sorted = [...names].sort((a, b) => b.name.length - a.name.length);
+  const counts = new Map<number, number>();
   let out = text;
-  for (const { n, name } of sorted) {
-    const e = escapeRe(name);
-    out = out.replace(new RegExp(`\\{\\{\\s*${e}\\s*\\}\\}|\\{\\s*${e}\\s*\\}|\\[\\s*${e}\\s*\\]|<\\s*${e}\\s*>|#\\s*${e}\\s*#`, "gi"), mark(n));
+  for (const { n, name } of [...names].sort((x, y) => y.name.length - x.name.length)) {
+    const parts = out.split(name);
+    counts.set(n, parts.length - 1);
+    out = parts.join(mark(n));
   }
-  for (const { n, name } of sorted) out = out.replace(new RegExp(escapeRe(name), "gi"), mark(n));
-  return out.replace(/\uE000([\uE100-\uE1FF])\uE001/g, (_, c: string) => tokenText(c.charCodeAt(0) - 0xe100));
+  return { text: out.replace(/\uE000([\uE100-\uE1FF])\uE001/g, (_, c: string) => tokenText(c.charCodeAt(0) - 0xe100)), counts };
 }
 
 type Prepared = {
@@ -164,19 +162,23 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
       declared.push({ n, name: v.name, type, length });
     });
     const names = declared.filter((d) => d.name);
-    const dup = names.find((d, i) => names.findIndex((x) => x.name.toLowerCase() === d.name.toLowerCase()) !== i);
+    const dup = names.find((d, i) => names.findIndex((x) => x.name === d.name) !== i);
     if (dup) (notes.push(err("ri.err.varDup", { name: dup.name })), (varsOk = false));
 
-    const replaced = substituteNames(raw, names);
+    const sub = substituteNames(raw, names);
+    const replaced = sub.text;
+    // الاسم في Var Name يجب أن يرد في النص مرة واحدة بالضبط
+    for (const d of names) {
+      const c = sub.counts.get(d.n) ?? 0;
+      if (c === 0) (notes.push(err("ri.err.varNotInText", { name: d.name })), (varsOk = false));
+      else if (c > 1) (notes.push(err("ri.err.varRepeated", { name: d.name, n: c })), (varsOk = false));
+    }
     const tokens = findTokens(replaced);
     const highest = Math.max(0, ...tokens.map((x) => x.number));
     if (highest > IMPORT_MAX_VARIABLES || tokens.length > IMPORT_MAX_VARIABLES) {
       notes.push(err("ri.err.tooManyVars", { max: IMPORT_MAX_VARIABLES }));
     } else if (varsOk) {
       const used = new Set(tokens.map((x) => x.number));
-      for (const d of declared) {
-        if (!used.has(d.n)) notes.push({ level: "warning", k: "ri.warn.unusedVar", p: { name: d.name || `Var${d.n}` } });
-      }
       const missing = [...used].filter((n) => !declared.some((d) => d.n === n && d.name));
       if (missing.length) {
         for (const n of missing) notes.push(err("ri.err.varNotDeclared", { n }));
@@ -191,10 +193,6 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
         });
         text += replaced.slice(last);
         const norm = { text, specs };
-        for (const d of declared) {
-          const times = tokens.filter((tk) => tk.number === d.n).length;
-          if (times > 1) notes.push({ level: "info", k: "ri.note.varRepeated", p: { name: d.name || `Var${d.n}`, n: times } });
-        }
         p.varNames = tokens.map((tk) => declared.find((d) => d.n === tk.number)?.name ?? "");
         p.text = norm.text;
         p.specs = norm.specs;

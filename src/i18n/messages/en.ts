@@ -1264,7 +1264,7 @@ export const en: Record<MessageKey, Entry> = {
   "ri.downloadTemplate": "Download template",
   "ri.howTitle": "How it works",
   "ri.how1": "Download the template and fill one row per template: sender name (chosen from your senders list), type, template name and description, and the message text.",
-  "ri.how2": "For each variable enter its name in the Var Name columns and choose its type and maximum length, then write the same name in the message. After upload we replace it with #Var1# and so on; no type or length is assumed.",
+  "ri.how2": "For each variable enter its name in the Var Name columns and choose its type and maximum length, then write the same name in the message, exactly and only once. After upload we replace it with #Var1# and so on.",
   "ri.how3": "Upload the file to check it: passed and failed templates are listed with notes for each.",
   "ri.how4": "Government and bank clients: if a template uses an exception (number, length or ratio of variables), upload the pledge letter as a condition for accepting it.",
   "ri.how5": "Download the check results (failed only, or all), fix them and upload again, then confirm submitting the passed ones.",
@@ -1331,8 +1331,8 @@ export const en: Record<MessageKey, Entry> = {
   "ri.tpl.l2": "Sender Name: pick from the dropdown (your account's senders only).",
   "ri.tpl.l3": "Sender Type: Service, Awareness, Warning or Advertisement. For Awareness the client name is requested after the file is uploaded.",
   "ri.tpl.l4": "Each variable has three required columns together: VarN Name (the variable's name), VarN Type (NUMBER, TEXT, ALPHANUMERIC or URL) and VarN Length (maximum length).",
-  "ri.tpl.l5": "Message: write the variable name where it belongs, exactly as in Var Name; it may be wrapped in {} [] or <>. Up to {vars} variables.",
-  "ri.tpl.l6": "Do not type #Var1# yourself; variable names are replaced automatically after upload.",
+  "ri.tpl.l5": "Message: write the variable name where it belongs, exactly as in Var Name (letter case and brackets), and only once. Up to {vars} variables.",
+  "ri.tpl.l6": "Every defined variable must appear in the text, and a name must not appear more than once. For a second position, define a variable with another name.",
   "ri.tpl.l7": "Every template is checked with the platform's own rules, and for an existing identical request.",
   "ri.tpl.l8": "Government and bank clients: a template that uses an exception needs a PDF pledge letter, uploaded after the check.",
   "ri.tpl.example": "Example",
@@ -1395,5 +1395,7 @@ export const en: Record<MessageKey, Entry> = {
   "ri.col.senderInfo": "Sender and type",
   "ri.col.variables": "Variables",
   "ri.note.varRepeated": "Variable \"{name}\" appears {n} times in the text, so it counts as {n} variables with the same type and length.",
+  "ri.err.varNotInText": "Variable name \"{name}\" is not in the message text. It must appear exactly as written (letter case and brackets).",
+  "ri.err.varRepeated": "Variable name \"{name}\" appears {n} times in the text. It must appear only once, so use a different variable name for each position.",
   // ── end ──
 };
