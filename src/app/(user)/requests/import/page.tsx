@@ -7,7 +7,7 @@ import { LinkButton } from "@/components/link-button";
 import { RequestsUploadForm } from "./upload-form";
 
 /** الفحص بالذكاء الاصطناعي لعدة قوالب قد يطول. */
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();

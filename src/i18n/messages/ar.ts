@@ -1374,6 +1374,15 @@ export const ar = {
   "start.excel": "رفع الطلبات عبر Excel",
   "start.excelBody": "سجّل عدة قوالب دفعة واحدة من ملف Excel، مع فحص كل قالب وملاحظاته قبل التقديم.",
   "start.excelCta": "رفع ملف Excel",
+  "ri.uploading": "جارٍ رفع الملف…",
+  "ri.uploadFile": "رفع الملف",
+  "ri.checkingTitle": "جارٍ فحص القوالب",
+  "ri.phaseRules": "فحص الشروط وعدم التكرار…",
+  "ri.phaseAi": "الفحص الذكي للقوالب: {done} من {total}",
+  "ri.retry": "إعادة المحاولة",
+  "ri.checkFailed": "تعذّر إكمال الفحص. اضغط إعادة المحاولة ويُكمل من حيث توقف.",
+  "ri.err.notChecked": "لم يكتمل فحص الملف بعد.",
+  "ri.status.pending": "قيد الفحص",
   // ── end ──
 } satisfies Record<string, Entry>;
 
