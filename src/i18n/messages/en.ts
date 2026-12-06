@@ -1386,11 +1386,13 @@ export const en: Record<MessageKey, Entry> = {
   "ri.col.clientName": "Client name",
   "ri.col.customerType": "Customer type",
   "ri.col.description": "Template description",
-  "ri.col.message": "Message (after variable replacement)",
+  "ri.col.message": "Message",
   "ri.col.variable": "Variable",
   "ri.col.varName": "Name",
   "ri.col.varType": "Type",
   "ri.col.varLength": "Max length",
   "ri.col.exceptions": "Exceptions used",
+  "ri.col.senderInfo": "Sender and type",
+  "ri.col.variables": "Variables",
   // ── end ──
 };

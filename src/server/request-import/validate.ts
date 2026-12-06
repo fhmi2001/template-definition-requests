@@ -70,9 +70,9 @@ function substituteNames(text: string, names: { n: number; name: string }[]): st
   let out = text;
   for (const { n, name } of sorted) {
     const e = escapeRe(name);
-    out = out.replace(new RegExp(`\\{\\{\\s*${e}\\s*\\}\\}|\\{\\s*${e}\\s*\\}|\\[\\s*${e}\\s*\\]|<\\s*${e}\\s*>|#\\s*${e}\\s*#`, "g"), mark(n));
+    out = out.replace(new RegExp(`\\{\\{\\s*${e}\\s*\\}\\}|\\{\\s*${e}\\s*\\}|\\[\\s*${e}\\s*\\]|<\\s*${e}\\s*>|#\\s*${e}\\s*#`, "gi"), mark(n));
   }
-  for (const { n, name } of sorted) out = out.replace(new RegExp(escapeRe(name), "g"), mark(n));
+  for (const { n, name } of sorted) out = out.replace(new RegExp(escapeRe(name), "gi"), mark(n));
   return out.replace(/\uE000([\uE100-\uE1FF])\uE001/g, (_, c: string) => tokenText(c.charCodeAt(0) - 0xe100));
 }
 
@@ -165,7 +165,7 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
       declared.push({ n, name: v.name, type, length });
     });
     const names = declared.filter((d) => d.name);
-    const dup = names.find((d, i) => names.findIndex((x) => x.name === d.name) !== i);
+    const dup = names.find((d, i) => names.findIndex((x) => x.name.toLowerCase() === d.name.toLowerCase()) !== i);
     if (dup) (notes.push(err("ri.err.varDup", { name: dup.name })), (varsOk = false));
 
     const replaced = substituteNames(raw, names);
