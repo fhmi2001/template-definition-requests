@@ -1300,10 +1300,9 @@ export const ar = {
   "ri.pledgeUploaded": "الخطاب المرفوع",
   "ri.blockedByPledge": "ارفع خطاب التعهد أولاً لتتمكن من تقديم الطلبات.",
   "ri.decision": "تقديم الطلبات",
-  "ri.limitWarn": "المجتاز {n} قالباً والمتبقي من حدك اليومي {remaining} من {max}. ما يتجاوز الحد لن يُقدَّم.",
   "ri.submitN": "تقديم {n} طلباً",
   "ri.submitting": "جارٍ التقديم…",
-  "ri.confirmSubmit": "سيُقدَّم {n} طلباً ويصل لكل منها بريد الاستلام. متابعة؟",
+  "ri.confirmSubmit":"سيُقدَّم {n} طلباً، ويصلك بريد واحد بملخص الدفعة. متابعة؟",
   "ri.cancelConfirm": "إلغاء هذه الدفعة دون تقديم أي طلب؟",
   "ri.cancelled": "أُلغيت هذه الدفعة ولم يُقدَّم منها شيء.",
   "ri.applied": "قُدّم {created} طلباً ولم يُقدَّم {skipped}.",
@@ -1342,6 +1341,14 @@ export const ar = {
   "ri.tpl.senders": "أسماء المرسلين المتاحة لحسابك",
   "ri.xl.status": "Status",
   "ri.xl.notes": "Notes",
+  "mail.bulk.subject": "ملخص رفع الطلبات عبر Excel: قُدّم {n} طلباً",
+  "mail.bulk.heading": "استلمنا طلباتك المرفوعة عبر Excel",
+  "mail.bulk.body": "قُدّم {n} طلباً ويظهر كل منها في «طلباتي» بحالة «مستلم». سنراسلك عند تغيّر حالة أي طلب.",
+  "mail.bulk.skipped": "لم يُقدَّم {n} صفاً من الملف لعدم اجتيازه الفحص.",
+  "mail.bulk.ref": "رقم الطلب",
+  "mail.bulk.sender": "المرسل",
+  "mail.bulk.type": "النوع",
+  "mail.bulk.template": "القالب",
   // ── end ──
 } satisfies Record<string, Entry>;
 
