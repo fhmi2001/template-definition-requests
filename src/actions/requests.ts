@@ -89,6 +89,14 @@ export async function chooseSenderAction(_prev: ActionState, formData: FormData)
   redirect(draft && isFromReview(formData.get("from")) ? requestPath.summary(draftId) : requestPath.type(draftId));
 }
 
+/** «إعادة تعيين»: يلغي المسودة الحالية ويعيد العميل لبدء طلب جديد. لا يمس الطلبات المقدَّمة. */
+export async function cancelRequestAction(draftId: string): Promise<void> {
+  const { client } = await requireUser();
+  const found = await getDraftWithSender(client.id, draftId);
+  if (found) await db.templateRequest.deleteMany({ where: { id: found.draft.id, clientId: client.id, status: "DRAFT" } });
+  redirect("/home");
+}
+
 /** المرحلة 2: نوع مرسل واحد (من أنواع المرسل المسجّلة)، و Client Name إلزامي عند Awareness. */
 export async function saveSenderTypeAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { client } = await requireUser();
