@@ -385,7 +385,7 @@ export function ContentEditor({
   const settledMet = counted - settled.rules.filter(blocking).length;
   const unlocked = exempt;
   const showPledge = exempt;
-  const addDisabled = !unlocked && tokens.length >= maxVariablesFor(senderType);
+  const addDisabled = !unlocked && tokens.length >= maxVariablesFor(senderType, customerType);
   const stats = live.stats;
   const ratio = stats.variableRatio;
   const maxLength = stats.variablesLength === null ? null : stats.staticLength + stats.variablesLength;
@@ -423,7 +423,7 @@ export function ContentEditor({
           </button>
           <span className="text-meta text-muted">
             {addDisabled ? (
-              t("content.maxReached", { max: maxVariablesFor(senderType) })
+              t("content.maxReached", { max: maxVariablesFor(senderType, customerType) })
             ) : (
               <>
                 {t("content.addHint")} <span dir="ltr" className="font-mono">{tokenText(1)}</span>
