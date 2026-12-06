@@ -1,14 +1,26 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import Script from "next/script";
 import { requestOtpAction } from "@/actions/user-auth";
 import { initialState } from "@/lib/action-state";
 import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
 
-export function LoginForm() {
+declare global {
+  interface Window {
+    turnstile?: { reset: () => void };
+  }
+}
+
+export function LoginForm({ turnstileSiteKey = null }: { turnstileSiteKey?: string | null }) {
   const [state, action] = useActionState(requestOtpAction, initialState);
   const t = useT();
+
+  // الرمز يُستعمل مرة واحدة: بعد كل محاولة نطلب تحدياً جديداً
+  useEffect(() => {
+    if (state !== initialState) window.turnstile?.reset();
+  }, [state]);
 
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
@@ -30,6 +42,13 @@ export function LoginForm() {
           className={`${inputClass(!!state.fields?.email)} text-left`}
         />
       </Field>
+
+      {turnstileSiteKey ? (
+        <>
+          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" async defer />
+          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-language="auto" />
+        </>
+      ) : null}
 
       <div className="flex flex-col gap-3.5">
         <SubmitButton pendingText={t("login.sending")} className="h-12 text-body">

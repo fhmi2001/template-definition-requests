@@ -145,6 +145,8 @@ export const en: Record<MessageKey, Entry> = {
   "auth.waitBeforeNew": "Wait {wait} before requesting a new code.",
   "auth.sendFailed": "We couldn't send the verification code right now. Try again shortly.",
   "auth.resent": "A new code was sent and the previous one was cancelled.",
+  "auth.captchaFailed": "We couldn't verify that you're not a robot. Please try again.",
+  "auth.busy": "The service is busy right now. Please try again shortly.",
   "auth.smsUnavailable": "The SMS option isn't available for this email. Use email instead.",
   "auth.smsFailed": "We couldn't send the text message right now. Try again later or resend the code by email.",
   "auth.smsSent": "A new code was sent by SMS to your registered mobile and the previous one was cancelled.",

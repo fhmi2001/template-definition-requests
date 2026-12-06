@@ -21,6 +21,8 @@ import {
 } from "@/server/auth/session";
 import { EmailSendError, sendOtpEmail } from "@/server/email/otp-email";
 import { getSmsSettings, smsReady } from "@/server/sms/settings";
+import { withinSendCap } from "@/server/auth/send-caps";
+import { verifyTurnstile } from "@/server/auth/turnstile";
 import { otpSmsText, sendSms } from "@/server/sms/send";
 import { emailSchema, otpCodeSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/action-state";
@@ -41,15 +43,13 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "
     return { ok: false, state: { error: t("auth.tooManyDevice", { wait: waitText(byIp.retryAfterSec, t) }), tone: "warning" } };
   }
 
-  // البريد غير المسجّل لا يُرسل له شيء
+  // البريد غير المسجّل: الرد نفسه تماماً (لا يكشف التسجيل) لكن لا يُرسل له شيء
   const user = await db.user.findUnique({ where: { email }, include: { client: true } });
-  if (!user || !user.isActive || !user.client.isActive) {
-    return { ok: false, state: { error: t("auth.notRegistered"), tone: "warning", values: { email } } };
-  }
+  const registered = !!user && user.isActive && user.client.isActive;
 
   // SMS: يلزم جوال مسجّل وتفعيل الخدمة، وحد أدق (يكلّف رصيداً)
   if (channel === "sms") {
-    if (!user.mobile || !smsReady(await getSmsSettings())) {
+    if (!registered || !user?.mobile || !smsReady(await getSmsSettings())) {
       return { ok: false, state: { error: t("auth.smsUnavailable"), tone: "warning", values: { email } } };
     }
     const bySms = await hitRateLimit(`sms:email:${email}`, 3, 15 * 60);
@@ -79,6 +79,11 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "
     }
   }
 
+  // سقف إجمالي لرصيد الإرسال (المسجّلون فقط؛ غير المسجّل لا يُرسل له شيء فلا يستهلك الرصيد)
+  if (registered && !(await withinSendCap(channel === "sms" ? "sms" : "email"))) {
+    return { ok: false, state: { error: t("auth.busy"), tone: "warning", values: { email } } };
+  }
+
   const code = generateOtpCode();
   const now = new Date();
   const [, otp] = await db.$transaction([
@@ -94,8 +99,10 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "
     }),
   ]);
 
+  if (!registered) return { ok: true }; // رمز وهمي بلا إرسال: الشاشة التالية متطابقة
+
   if (channel === "sms") {
-    const sent = await sendSms({ to: user.mobile as string, text: otpSmsText(code), purpose: "login", email, ip });
+    const sent = await sendSms({ to: user!.mobile as string, text: otpSmsText(code), purpose: "login", email, ip });
     if (!sent.ok) {
       await db.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
       console.error("[otp] فشل إرسال SMS", sent.error);
@@ -123,6 +130,10 @@ export async function requestOtpAction(_prev: ActionState, formData: FormData): 
     return { fields: { email: t.x(parsed.error.issues[0].message) }, values: { email: raw } };
   }
   const email = parsed.data;
+
+  const { t } = await getT();
+  const human = await verifyTurnstile(String(formData.get("cf-turnstile-response") ?? ""), (await requestMeta()).ip);
+  if (!human) return { error: t("auth.captchaFailed"), tone: "warning", values: { email } };
 
   const result = await issueOtp(email, { reuseRecent: true });
   if (!result.ok) return result.state;
