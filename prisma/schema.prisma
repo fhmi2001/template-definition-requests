@@ -510,3 +510,22 @@ model AiCheck {
   @@index([requestId])
   @@map("ai_checks")
 }
+
+/// سجل رسائل SMS (رمز الدخول) للتقارير. لا يُخزَّن الرمز ولا نص الرسالة، والجوال مقنّع.
+model SmsLog {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  purpose           String   @db.VarChar(20) /// login | test
+  email             String?  @db.VarChar(254)
+  mobileMasked      String   @map("mobile_masked") @db.VarChar(12)
+  status            String   @db.VarChar(10) /// sent | failed
+  providerMessageId String?  @map("provider_message_id") @db.VarChar(80)
+  replyCode         Int?     @map("reply_code")
+  error             String?  @db.VarChar(300)
+  latencyMs         Int      @default(0) @map("latency_ms")
+  requestIp         String?  @map("request_ip") @db.VarChar(45)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt(sort: Desc)])
+  @@index([email, createdAt(sort: Desc)])
+  @@map("sms_logs")
+}

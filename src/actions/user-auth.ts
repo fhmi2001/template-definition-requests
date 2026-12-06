@@ -20,6 +20,8 @@ import {
   setPendingOtpEmail,
 } from "@/server/auth/session";
 import { EmailSendError, sendOtpEmail } from "@/server/email/otp-email";
+import { getSmsSettings, smsReady } from "@/server/sms/settings";
+import { otpSmsText, sendSms } from "@/server/sms/send";
 import { emailSchema, otpCodeSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/action-state";
 import { getT } from "@/i18n/server";
@@ -29,7 +31,8 @@ import { purgeAbandonedDrafts } from "@/server/requests";
 type IssueResult = { ok: true } | { ok: false; state: ActionState };
 
 /** يتحقق من التسجيل وحد المحاولات، ثم يولّد الرمز ويرسله. */
-async function issueOtp(email: string, opts: { reuseRecent: boolean }): Promise<IssueResult> {
+async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "email" | "sms" }): Promise<IssueResult> {
+  const channel = opts.channel ?? "email";
   const { ip } = await requestMeta();
   const { t, locale } = await getT();
 
@@ -42,6 +45,19 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean }): Promise<
   const user = await db.user.findUnique({ where: { email }, include: { client: true } });
   if (!user || !user.isActive || !user.client.isActive) {
     return { ok: false, state: { error: t("auth.notRegistered"), tone: "warning", values: { email } } };
+  }
+
+  // SMS: يلزم جوال مسجّل وتفعيل الخدمة، وحد أدق (يكلّف رصيداً)
+  if (channel === "sms") {
+    if (!user.mobile || !smsReady(await getSmsSettings())) {
+      return { ok: false, state: { error: t("auth.smsUnavailable"), tone: "warning", values: { email } } };
+    }
+    const bySms = await hitRateLimit(`sms:email:${email}`, 3, 15 * 60);
+    const bySmsIp = await hitRateLimit(`sms:ip:${ip}`, 10, 15 * 60);
+    if (!bySms.allowed || !bySmsIp.allowed) {
+      const wait = Math.max(bySms.allowed ? 0 : bySms.retryAfterSec, bySmsIp.allowed ? 0 : bySmsIp.retryAfterSec);
+      return { ok: false, state: { error: t("auth.tooManyEmail", { wait: waitText(wait, t) }), tone: "warning", values: { email } } };
+    }
   }
 
   const byEmail = await hitRateLimit(`otp:email:${email}`, 5, 15 * 60);
@@ -57,7 +73,7 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean }): Promise<
   if (latest && latest.expiresAt > new Date()) {
     const ageSec = (Date.now() - latest.createdAt.getTime()) / 1000;
     if (ageSec < OTP_RESEND_COOLDOWN_SEC) {
-      if (opts.reuseRecent) return { ok: true }; // نفس الرمز ما زال صالحاً، ننتقل لشاشة الإدخال
+      if (opts.reuseRecent && channel === "email") return { ok: true }; // نفس الرمز ما زال صالحاً، ننتقل لشاشة الإدخال
       const wait = Math.ceil(OTP_RESEND_COOLDOWN_SEC - ageSec);
       return { ok: false, state: { error: t("auth.waitBeforeNew", { wait: waitText(wait, t) }), tone: "info" } };
     }
@@ -77,6 +93,16 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean }): Promise<
       },
     }),
   ]);
+
+  if (channel === "sms") {
+    const sent = await sendSms({ to: user.mobile as string, text: otpSmsText(code), purpose: "login", email, ip });
+    if (!sent.ok) {
+      await db.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
+      console.error("[otp] فشل إرسال SMS", sent.error);
+      return { ok: false, state: { error: t("auth.smsFailed"), values: { email } } };
+    }
+    return { ok: true };
+  }
 
   try {
     await sendOtpEmail(email, code, locale);
@@ -114,6 +140,16 @@ export async function resendOtpAction(_prev: ActionState): Promise<ActionState> 
   if (!result.ok) return result.state;
   const { t } = await getT();
   return { ok: true, message: t("auth.resent") };
+}
+
+/** زر «أرسل الرمز عبر SMS»: بديل ثانٍ لمن لم يصله البريد، إلى الجوال المسجّل فقط. */
+export async function sendSmsOtpAction(_prev: ActionState): Promise<ActionState> {
+  const email = await getPendingOtpEmail();
+  if (!email) redirect("/login");
+  const result = await issueOtp(email, { reuseRecent: false, channel: "sms" });
+  if (!result.ok) return result.state;
+  const { t } = await getT();
+  return { ok: true, message: t("auth.smsSent") };
 }
 
 /** شاشة الرمز: يتحقق من الرمز وينشئ الجلسة. */

@@ -6,6 +6,8 @@ import { db } from "@/server/db";
 import { getPendingOtpEmail } from "@/server/auth/session";
 import { getUserSession } from "@/server/auth/dal";
 import { OTP_RESEND_COOLDOWN_SEC, maskEmail } from "@/server/auth/otp";
+import { maskMobile } from "@/lib/mobile";
+import { getSmsSettings, smsReady } from "@/server/sms/settings";
 import { VerifyForm } from "./verify-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,6 +26,10 @@ export default async function VerifyPage() {
     orderBy: { createdAt: "desc" },
     select: { createdAt: true, expiresAt: true },
   });
+
+  // خيار SMS يظهر فقط لمن له جوال محفوظ وكانت الخدمة مفعّلة
+  const owner = await db.user.findUnique({ where: { email }, select: { mobile: true } });
+  const smsMobile = owner?.mobile && smsReady(await getSmsSettings()) ? maskMobile(owner.mobile) : null;
 
   return (
     <AuthShell
@@ -48,6 +54,7 @@ export default async function VerifyPage() {
           </p>
         </div>
         <VerifyForm
+          smsMobile={smsMobile}
           expiresAt={otp?.expiresAt.toISOString() ?? null}
           resendAvailableAt={
             otp ? new Date(otp.createdAt.getTime() + OTP_RESEND_COOLDOWN_SEC * 1000).toISOString() : null
