@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
-import { applyRequestImportAction, cancelRequestImportAction, saveAwarenessNamesAction, uploadImportPledgeAction } from "@/actions/request-imports";
+import { applyRequestImportAction, cancelRequestImportAction, checkImportStepAction, saveAwarenessNamesAction, uploadImportPledgeAction } from "@/actions/request-imports";
 import { initialState } from "@/lib/action-state";
 import { Alert, ConfirmButton, SubmitButton } from "@/components/ui";
 
@@ -83,5 +84,64 @@ export function AwarenessNames({ importId, rows }: { importId: string; rows: { r
         </SubmitButton>
       </div>
     </form>
+  );
+}
+
+/** يشغّل الفحص خطوة بخطوة مع شريط تقدم، ثم يحدّث الصفحة لعرض النتيجة. */
+export function CheckProgress({ importId, total, initialDone }: { importId: string; total: number; initialDone: number }) {
+  const router = useRouter();
+  const t = useT();
+  const [done, setDone] = useState(initialDone);
+  const [phase, setPhase] = useState<"rules" | "ai">(initialDone === 0 ? "rules" : "ai");
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const started = useRef(-1);
+
+  useEffect(() => {
+    if (started.current === attempt) return;
+    started.current = attempt;
+    let cancelled = false;
+    (async () => {
+      try {
+        for (let guard = 0; guard < 500 && !cancelled; guard++) {
+          const r = await checkImportStepAction(importId);
+          if (!r.ok) return setError(r.error);
+          if (r.phase === "done") {
+            setDone(r.total);
+            return router.refresh();
+          }
+          setPhase("ai");
+          setDone(r.done);
+        }
+      } catch {
+        if (!cancelled) setError(t("ri.checkFailed"));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt, importId, router, t]);
+
+  // الخطوة الأولى (الشروط) تُحسب 10% من الشريط، والباقي للفحص الذكي
+  const pct = phase === "rules" ? 5 : Math.min(100, Math.round(10 + (total ? (done / total) * 90 : 90)));
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6" aria-live="polite">
+      <h2 className="text-title font-bold">{t("ri.checkingTitle")}</h2>
+      <p className="text-meta text-ink-2">{phase === "rules" ? t("ri.phaseRules") : t("ri.phaseAi", { done, total })}</p>
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-3 w-full overflow-hidden rounded-full bg-canvas-2">
+        <div className="h-full rounded-full bg-brand-600 transition-all duration-500" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-meta tabular-nums text-muted">{pct}%</span>
+      {error ? (
+        <div className="flex flex-col gap-2">
+          <Alert>{error}</Alert>
+          <div>
+            <button type="button" className="rounded-xl border border-field px-4 py-2 text-small" onClick={() => (setError(null), setAttempt((a) => a + 1))}>
+              {t("ri.retry")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }

@@ -215,7 +215,7 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
 }
 
 /** الفحوص التي تحتاج قاعدة البيانات والذكاء الاصطناعي. */
-async function finish(ctx: ImportContext, p: Prepared, opts: { ai: boolean; blocking: boolean }) {
+async function finish(p: Prepared) {
   if (p.notes.some((n) => n.level === "error") || !p.sender || !p.senderType || !p.evaluation) return;
   const draft = {
     id: randomUUID(),
@@ -231,20 +231,6 @@ async function finish(ctx: ImportContext, p: Prepared, opts: { ai: boolean; bloc
     );
     return;
   }
-  const message = composeMessage(p.text, messageSignature(p.senderType, p.awareness));
-  if (opts.ai) {
-    const ai = await runAiCheck({ text: message, senderType: p.senderType, requestId: null, clientName: ctx.client.name, senderName: p.sender.name });
-    if (ai.ran && !ai.error && ai.flags.length) {
-      const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || f === "OTP_NO_PURPOSE" || (opts.blocking && f === "PROMO_NOT_AD"));
-      const level = hard.length ? "error" : "warning";
-      p.notes.push({ level, k: hard.length ? "req.ai.introBlock" : "req.ai.intro" });
-      for (const f of ai.flags) p.notes.push({ level, k: `req.ai.${f}`, p: { name: ctx.client.name }, sub: true });
-      const got: readonly string[] = ai.flags;
-      if (got.includes("OTP_NO_AMOUNT") || got.includes("OTP_NO_BENEFICIARY")) {
-        p.notes.push({ level, k: "req.ai.PURCHASE_EXAMPLE", p: { name: ctx.client.name }, sub: true });
-      }
-    }
-  }
   const findings = reviewContent(p.text, p.senderType);
   if (findings.length) {
     p.notes.push({ level: "warning", k: "req.review.intro" });
@@ -256,8 +242,7 @@ async function finish(ctx: ImportContext, p: Prepared, opts: { ai: boolean; bloc
  * يفحص صفوف الملف بنفس شروط المنصة (المرسل، النوع، القالب، الشروط، التكرار، فحص الذكاء الاصطناعي).
  * التكرار داخل الملف: يُقبل أول صف ويُرفض ما يطابقه بعده.
  */
-export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts: { ai: boolean; /** فحص الذكاء الاصطناعي لهذه الصفوف فقط (أرقام صفوف الإكسل) */ aiRows?: Set<number> }): Promise<RowResult[]> {
-  const blocking = opts.ai ? (await getAiSettings().catch(() => null))?.mode === "blocking" : false;
+export async function validateRows(ctx: ImportContext, inputs: RowInput[]): Promise<RowResult[]> {
   const prepared = inputs.map((i) => prepare(ctx, i));
 
   const seen = new Map<string, number>();
@@ -272,7 +257,7 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts:
   // قاعدة البيانات والذكاء الاصطناعي بالتوازي المحدود
   const queue = [...prepared];
   const worker = async () => {
-    for (let p = queue.shift(); p; p = queue.shift()) await finish(ctx, p, { ai: opts.ai && (!opts.aiRows || opts.aiRows.has(p.input.row)), blocking });
+    for (let p = queue.shift(); p; p = queue.shift()) await finish(p);
   };
   await Promise.all(Array.from({ length: Math.min(10, queue.length) }, worker));
 
@@ -284,6 +269,7 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts:
       notes: p.notes,
       senderName: p.sender?.name,
       exceptions: failed ? undefined : p.evaluation?.exceptions,
+      ...(!failed && !p.needsName && p.evaluation ? { aiPending: true } : {}),
       data:
         failed || !p.sender || !p.senderType
           ? undefined
@@ -301,3 +287,22 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts:
   });
 }
 
+
+/** فحص الذكاء الاصطناعي لصف واحد (بنفس منطق المنصة): الإلزامي يُسقط الصف، والبقية ملاحظات. */
+export async function runRowAi(ctx: ImportContext, row: RowResult, blocking: boolean): Promise<RowResult> {
+  const d = row.data;
+  const done: RowResult = { ...row, aiPending: false };
+  if (!d || row.verdict === "fail" || row.verdict === "needsName") return done;
+  const message = composeMessage(d.content, messageSignature(d.senderType, d.awarenessClientName));
+  const ai = await runAiCheck({ text: message, senderType: d.senderType, requestId: null, clientName: ctx.client.name, senderName: row.senderName ?? null });
+  if (!(ai.ran && !ai.error && ai.flags.length)) return done;
+  const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || f === "OTP_NO_PURPOSE" || (blocking && f === "PROMO_NOT_AD"));
+  const level = hard.length ? "error" : "warning";
+  const notes: Note[] = [{ level, k: hard.length ? "req.ai.introBlock" : "req.ai.intro" }];
+  for (const f of ai.flags) notes.push({ level, k: `req.ai.${f}`, p: { name: ctx.client.name }, sub: true });
+  const got: readonly string[] = ai.flags;
+  if (got.includes("OTP_NO_AMOUNT") || got.includes("OTP_NO_BENEFICIARY")) notes.push({ level, k: "req.ai.PURCHASE_EXAMPLE", p: { name: ctx.client.name }, sub: true });
+  return { ...done, verdict: hard.length ? "fail" : row.verdict, notes: [...row.notes, ...notes], ...(hard.length ? { data: undefined, exceptions: undefined } : {}) };
+}
+
+export const aiBlocking = async () => (await getAiSettings().catch(() => null))?.mode === "blocking";

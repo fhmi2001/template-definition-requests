@@ -21,6 +21,7 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
   if (importIsExpired(imp.createdAt)) return { ok: false, error: "ri.err.expired" };
 
   const stored = imp.rows as unknown as RowResult[];
+  if (stored.some((r) => r.verdict === "pending" || r.aiPending)) return { ok: false, error: "ri.err.notChecked" };
   const hasPledge = !!imp.pledgeData;
   if (!hasPledge && stored.some((r) => r.verdict === "needsPledge")) return { ok: false, error: "ri.err.pledgeRequired" };
 
@@ -29,7 +30,7 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
   if (claimed.count !== 1) return { ok: false, error: "ri.err.notPreview" };
 
   const candidates = stored.filter((r) => r.verdict !== "fail" && r.verdict !== "needsName");
-  const fresh = await validateRows(await loadContext(actor.client), candidates.map((r) => r.input), { ai: false });
+  const fresh = await validateRows(await loadContext(actor.client), candidates.map((r) => r.input));
   const freshByRow = new Map(fresh.map((r) => [r.input.row, r]));
 
   const outcomes: ApplyOutcome[] = [];

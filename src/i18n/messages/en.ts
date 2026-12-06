@@ -1388,5 +1388,14 @@ export const en: Record<MessageKey, Entry> = {
   "start.excel": "Upload requests via Excel",
   "start.excelBody": "Register several templates at once from an Excel file, with each template checked and annotated before submission.",
   "start.excelCta": "Upload Excel file",
+  "ri.uploading": "Uploading file…",
+  "ri.uploadFile": "Upload file",
+  "ri.checkingTitle": "Checking templates",
+  "ri.phaseRules": "Checking rules and duplicates…",
+  "ri.phaseAi": "Smart check of templates: {done} of {total}",
+  "ri.retry": "Retry",
+  "ri.checkFailed": "The check could not finish. Press Retry and it continues where it stopped.",
+  "ri.err.notChecked": "The file check has not finished yet.",
+  "ri.status.pending": "Checking",
   // ── end ──
 };

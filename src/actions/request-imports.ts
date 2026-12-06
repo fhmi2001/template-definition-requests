@@ -11,7 +11,7 @@ import type { ActionState } from "@/lib/action-state";
 import { uuidSchema } from "@/lib/validation";
 import { IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES, type RowResult } from "@/lib/request-import";
 import { RequestFileError, readRequestsFile } from "@/server/request-import/read";
-import { loadContext, validateRows } from "@/server/request-import/validate";
+import { aiBlocking, loadContext, runRowAi, validateRows } from "@/server/request-import/validate";
 import { applyRequestImport, importIsExpired } from "@/server/request-import/apply";
 
 const BASE = "/requests/import";
@@ -36,7 +36,8 @@ export async function uploadRequestsFileAction(_prev: ActionState, formData: For
     return { error: t("upload.unreadable") };
   }
 
-  const rows = await validateRows(await loadContext(client), inputs, { ai: true });
+  // الرفع أولاً: الصفوف تُحفظ «قيد الفحص»، ثم تتولى صفحة المعاينة الفحص بشريط تقدم
+  const rows: RowResult[] = inputs.map((input) => ({ input, verdict: "pending", notes: [] }));
   const imp = await db.requestImport.create({
     data: {
       clientId: client.id,
@@ -94,10 +95,46 @@ export async function saveAwarenessNamesAction(importId: string, _prev: ActionSt
     return { ...r.input, awarenessClientName: v };
   });
   if (changed.size === 0) return { error: t("ri.err.nameEmpty") };
-  const rows = await validateRows(await loadContext(client), inputs, { ai: true, aiRows: changed });
+  // الصفوف التي أُضيف لها الاسم فقط تُعاد فحوصها (والذكاء الاصطناعي لها يجري بعدها بشريط التقدم)
+  const fresh = await validateRows(await loadContext(client), inputs);
+  const rows = stored.map((r, i) => (changed.has(r.input.row) ? fresh[i] : r));
   await db.requestImport.update({ where: { id: imp.id }, data: { rows: rows as unknown as Prisma.InputJsonValue } });
   revalidatePath(`${BASE}/${imp.id}`);
   return { ok: true, message: t("ri.nameSaved") };
+}
+
+export type CheckProgress = { ok: true; phase: "rules" | "ai" | "done"; done: number; total: number } | { ok: false; error: string };
+const AI_CHUNK = 8;
+
+/**
+ * خطوة فحص واحدة تستدعيها صفحة المعاينة بالتتابع: الأولى تفحص الشروط والتكرار لكل الصفوف،
+ * ثم كل خطوة تالية تفحص دفعة صغيرة بالذكاء الاصطناعي. التقدم محفوظ في الصفوف نفسها.
+ */
+export async function checkImportStepAction(importId: string): Promise<CheckProgress> {
+  const { client } = await requireUser();
+  const { t } = await getT();
+  const imp = await ownPreview(importId, client.id);
+  if (!imp) return { ok: false, error: t("ri.err.notPreview") };
+  const full = await db.requestImport.findUnique({ where: { id: imp.id }, select: { rows: true } });
+  let rows = (full?.rows ?? []) as unknown as RowResult[];
+  const ctx = await loadContext(client);
+  const save = (r: RowResult[]) => db.requestImport.update({ where: { id: imp.id }, data: { rows: r as unknown as Prisma.InputJsonValue } });
+
+  if (rows.some((r) => r.verdict === "pending")) {
+    rows = await validateRows(ctx, rows.map((r) => r.input));
+    await save(rows);
+    return { ok: true, phase: "ai", done: rows.filter((r) => !r.aiPending).length, total: rows.length };
+  }
+  const pending = rows.filter((r) => r.aiPending);
+  if (pending.length === 0) return { ok: true, phase: "done", done: rows.length, total: rows.length };
+  const blocking = await aiBlocking();
+  const batch = pending.slice(0, AI_CHUNK);
+  const checked = await Promise.all(batch.map((r) => runRowAi(ctx, r, blocking).catch(() => ({ ...r, aiPending: false }))));
+  const byRow = new Map(checked.map((r) => [r.input.row, r]));
+  rows = rows.map((r) => byRow.get(r.input.row) ?? r);
+  await save(rows);
+  const left = rows.filter((r) => r.aiPending).length;
+  return { ok: true, phase: left ? "ai" : "done", done: rows.length - left, total: rows.length };
 }
 
 export async function applyRequestImportAction(importId: string, _prev: ActionState): Promise<ActionState> {

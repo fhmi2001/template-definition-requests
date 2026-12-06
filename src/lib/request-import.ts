@@ -25,7 +25,7 @@ export type RowInput = {
 };
 
 /** pass: مجتاز. needsPledge: مجتاز بشرط خطاب التعهد (استثناء). needsName: توعوي ينتظر اسم الجهة. fail: غير مجتاز. */
-export type Verdict = "pass" | "needsPledge" | "needsName" | "fail";
+export type Verdict = "pending" | "pass" | "needsPledge" | "needsName" | "fail";
 
 export type RowResult = {
   input: RowInput;
@@ -34,6 +34,8 @@ export type RowResult = {
   /** اسم المرسل كما هو مسجّل عند العميل */
   senderName?: string;
   exceptions?: string[];
+  /** ينتظر فحص الذكاء الاصطناعي (يجري على دفعات مع شريط تقدم) */
+  aiPending?: boolean;
   /** البيانات المنظَّفة التي تُقدَّم كما هي (للصفوف غير الفاشلة) */
   data?: {
     senderId: string;

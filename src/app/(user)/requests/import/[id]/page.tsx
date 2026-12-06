@@ -11,9 +11,9 @@ import { markTokens } from "@/lib/template-rules";
 import { PageHeader, UserShell } from "@/components/user-shell";
 import { LinkButton } from "@/components/link-button";
 import { Alert } from "@/components/ui";
-import { AwarenessNames, ImportDecision, PledgeUpload } from "./controls";
+import { AwarenessNames, CheckProgress, ImportDecision, PledgeUpload } from "./controls";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -24,6 +24,7 @@ const CHIP = {
   pass: "bg-brand-50 text-brand-700",
   needsPledge: "bg-warn-50 text-warn-700",
   needsName: "bg-warn-50 text-warn-700",
+  pending: "bg-canvas-2 text-muted",
   fail: "bg-danger-50 text-danger-700",
 } as const;
 const NOTE_STYLE = { error: "text-danger-700", warning: "text-warn-700", info: "text-muted" } as const;
@@ -42,6 +43,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   const rows = imp.rows as unknown as RowResult[];
   const outcomes = (imp.result as unknown as ApplyOutcome[] | null) ?? null;
   const outcomeByRow = new Map(outcomes?.map((o) => [o.row, o]));
+  const checking = imp.status === "PREVIEW" && rows.some((r) => r.verdict === "pending" || r.aiPending);
   const pledged = !!imp.pledgeSha256;
   const count = (v: RowResult["verdict"]) => rows.filter((r) => r.verdict === v).length;
   const pass = count("pass");
@@ -80,6 +82,12 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
         </LinkButton>
       </PageHeader>
 
+      {checking ? (
+        <CheckProgress importId={imp.id} total={rows.length} initialDone={rows.filter((r) => r.verdict !== "pending" && !r.aiPending).length} />
+      ) : null}
+
+      {checking ? null : (
+      <>
       <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {tile(t("ri.tile.total"), rows.length)}
         {tile(t("ri.tile.pass"), pass, "text-brand-700")}
@@ -178,6 +186,8 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
           </tbody>
         </table>
       </section>
+      </>
+      )}
     </UserShell>
   );
 }

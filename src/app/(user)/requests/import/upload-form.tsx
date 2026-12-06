@@ -40,8 +40,8 @@ export function RequestsUploadForm() {
         <input id="requests-file" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={onChange} className="sr-only" />
       </label>
       <div>
-        <SubmitButton pendingText={t("ri.checking")} disabled={!file || !!localError}>
-          {t("ri.uploadCheck")}
+        <SubmitButton pendingText={t("ri.uploading")} disabled={!file || !!localError}>
+          {t("ri.uploadFile")}
         </SubmitButton>
       </div>
     </form>
