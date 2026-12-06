@@ -51,7 +51,7 @@ export const exceptionLabel = (t: T, id: string) => (id in EXCEPTIONS ? t(EXCEPT
 
 export const isGovernment = (customerType: string | null | undefined) => customerType?.trim().toLowerCase() === "government";
 export const isBank = (customerType: string | null | undefined) => customerType?.trim().toLowerCase() === "bank";
-/** الجهة الحكومية والبنك لهما الحكم نفسه: استثناءات (عدد المتغيرات وطول المتغير) لا تُفتح إلا بخطاب تعهد PDF مرفوع. */
+/** الجهة الحكومية والبنك لهما الحكم نفسه: يُسمح لهما باستثناءات (عدد المتغيرات وطول المتغير)، ويلزم لتقديم الطلب خطاب تعهد PDF مرفوع عند استخدام أي منها. */
 export const allowsExceptions = (customerType: string | null | undefined) => isGovernment(customerType) || isBank(customerType);
 
 // -----------------------------------------------------------------------------
@@ -275,8 +275,6 @@ export type Evaluation = {
   exceptions: ExceptionId[];
   /** جهة لها استثناءات (حكومي أو بنك) */
   exempt: boolean;
-  /** الاستثناءات مفتوحة (خطاب التعهد مرفوع) */
-  unlocked: boolean;
   /** كل الشروط محققة (ولا يوجد ما ينتظر الإكمال)، وخطاب التعهد مرفوع إن لزم. */
   ok: boolean;
 };
@@ -299,8 +297,7 @@ export function evaluateTemplate(input: {
   const trimmed = text.trim();
   const bodyEmpty = !input.text.trim();
   const exempt = allowsExceptions(input.customerType);
-  // الاستثناءات لا تُفتح إلا بعد رفع خطاب التعهد بنجاح
-  const unlocked = exempt && input.hasPledge;
+  // الجهة الحكومية والبنك يُسمح لهما بالاستثناءات، وكل استثناء مستخدم يُضيف شرط رفع خطاب التعهد (الشرط 11)
   const maxVars = maxVariablesFor(input.senderType);
   const tokens = findTokens(text);
   const specs = tokens.map((_, i) => input.variables[i] ?? { type: null, length: null });
@@ -339,14 +336,13 @@ export function evaluateTemplate(input: {
     let status: RuleStatus = "pass";
     const details = [n === 0 ? m("rules.noVars") : m("rules.maxVars.count", { n })];
     if (n > maxVars) {
-      if (unlocked) {
+      if (exempt) {
         status = "exception";
         exceptions.push("MAX_VARIABLES");
         details.push(m("rules.govAllowed"));
       } else {
         status = "fail";
         details.push(m("rules.maxVars.over", { max: maxVars, n: n - maxVars }));
-        if (exempt) details.push(m("rules.exemptNeedsPledge"));
       }
     }
     rules.push({ id: "maxVars", number: 1, title: m("rules.maxVars.title", { max: maxVars }), status, details });
@@ -419,13 +415,12 @@ export function evaluateTemplate(input: {
     const details: Msg[] = tokens.length === 0 ? [m("rules.noVars")] : [];
     if (tooLong.length) {
       details.push(m("rules.maxLength.tooLong", { max: MAX_VARIABLE_LENGTH, names: tooLong }));
-      if (unlocked) {
+      if (exempt) {
         status = "exception";
         exceptions.push("VARIABLE_LENGTH");
         details.push(m("rules.govAllowed"));
       } else {
         status = "fail";
-        if (exempt) details.push(m("rules.exemptNeedsPledge"));
       }
     } else if (status === "pending") {
       details.push(m("rules.maxLength.needLengths"));
@@ -546,7 +541,6 @@ export function evaluateTemplate(input: {
     stats: { variableCount: tokens.length, staticLength, variablesLength, variableRatio },
     exceptions,
     exempt,
-    unlocked,
     ok,
   };
 }
