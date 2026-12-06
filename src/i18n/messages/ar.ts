@@ -1348,6 +1348,7 @@ export const ar = {
   "mail.bulk.sender": "المرسل",
   "mail.bulk.type": "النوع",
   "mail.bulk.template": "القالب",
+  "ri.nav": "رفع Excel",
   // ── end ──
 } satisfies Record<string, Entry>;
 

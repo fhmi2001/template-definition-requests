@@ -70,7 +70,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   );
 
   return (
-    <UserShell email={user.email} clientName={client.name} section="mine">
+    <UserShell email={user.email} clientName={client.name} section="import">
       <PageHeader title={t(outcomes ? "ri.resultTitle" : "ri.previewTitle")} intro={<span dir="ltr" className="font-mono text-sm">{imp.fileName}</span>}>
         <LinkButton href="/requests/import" variant="outline">
           {t("ri.newUpload")}

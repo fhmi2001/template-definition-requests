@@ -7,11 +7,12 @@ import { SkipLink } from "@/components/skip-link";
 import { getT } from "@/i18n/server";
 import type { MessageKey } from "@/i18n/translate";
 
-type Section = "new" | "mine" | "guide";
+type Section = "new" | "mine" | "import" | "guide";
 
 const NAV: { key: Section; href: string; label: MessageKey }[] = [
   { key: "new", href: "/home", label: "unav.new" },
   { key: "mine", href: "/requests", label: "unav.mine" },
+  { key: "import", href: "/requests/import", label: "ri.nav" },
   { key: "guide", href: "/guide", label: "unav.guide" },
 ];
 

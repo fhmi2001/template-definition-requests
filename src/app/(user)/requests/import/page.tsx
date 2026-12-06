@@ -19,7 +19,7 @@ export default async function ImportRequestsPage() {
   const { t } = await getT();
   const lines = ["ri.how1", "ri.how2", "ri.how3", "ri.how4", "ri.how5"] as const;
   return (
-    <UserShell email={user.email} clientName={client.name} section="mine">
+    <UserShell email={user.email} clientName={client.name} section="import">
       <PageHeader title={t("ri.title")} intro={t("ri.intro", { max: IMPORT_MAX_ROWS, vars: IMPORT_MAX_VARIABLES })}>
         <LinkButton href="/requests/import/template.xlsx" variant="outline" prefetch={false}>
           {t("ri.downloadTemplate")}

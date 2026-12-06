@@ -1347,5 +1347,6 @@ export const en: Record<MessageKey, Entry> = {
   "mail.bulk.sender": "Sender",
   "mail.bulk.type": "Type",
   "mail.bulk.template": "Template",
+  "ri.nav": "Excel upload",
   // ── end ──
 };
