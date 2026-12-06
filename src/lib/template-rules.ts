@@ -17,7 +17,9 @@ export const MAX_VARIABLES = 2;
 /** الحد للمرسل الخدمي (التجاري والخيري والبنوك). الجهة الحكومية تتجاوزه بخطاب تعهد. */
 export const MAX_VARIABLES_SERVICE = 5;
 /** الحد الأقصى لعدد المتغيرات حسب نوع المرسل (Service | Awareness | Warning | Advertisement). */
-export const maxVariablesFor = (senderType: string | null | undefined) => (senderType === "Service" ? MAX_VARIABLES_SERVICE : MAX_VARIABLES);
+export const maxVariablesFor = (senderType: string | null | undefined, customerType?: string | null) =>
+  // حد الخدمي (5) للتجاري والخيري فقط. الحكومي والبنك حدهما متغيران، وما فوقهما استثناء بخطاب تعهد.
+  senderType === "Service" && !allowsExceptions(customerType) ? MAX_VARIABLES_SERVICE : MAX_VARIABLES;
 /** المزود يحسب: مجموع أطوال المتغيرات ÷ طول النص الثابت (بمسافاته)، ولا يقبل أكثر من 40%. */
 const MAX_VARIABLE_RATIO = 0.4;
 export const MAX_VARIABLE_LENGTH = 30;
@@ -285,7 +287,7 @@ export function evaluateTemplate(input: {
   const bodyEmpty = !input.text.trim();
   const exempt = allowsExceptions(input.customerType);
   // الجهة الحكومية والبنك يُسمح لهما بالاستثناءات، وكل استثناء مستخدم يُضيف شرط رفع خطاب التعهد (الشرط 11)
-  const maxVars = maxVariablesFor(input.senderType);
+  const maxVars = maxVariablesFor(input.senderType, input.customerType);
   const tokens = findTokens(text);
   const specs = tokens.map((_, i) => input.variables[i] ?? { type: null, length: null });
   const names = tokens.map((_, i) => tokenText(i + 1));
@@ -382,9 +384,15 @@ export function evaluateTemplate(input: {
         m("rules.ratio.stats", { varPct: pct(variableRatio), staticLength, varLength: variablesLength ?? 0 }),
       );
       if (variableRatio > MAX_VARIABLE_RATIO + 1e-9) {
-        // نسبة المتغيرات 40% تسري على الجميع بما فيهم الحكومي (تحديث STC)
-        status = "fail";
-        details.push(m("rules.ratio.fix"));
+        if (exempt) {
+          // الحكومي والبنك: تجاوز النسبة استثناء بخطاب تعهد
+          status = "exception";
+          exceptions.push("STATIC_RATIO");
+          details.push(m("rules.govAllowed"));
+        } else {
+          status = "fail";
+          details.push(m("rules.ratio.fix"));
+        }
       }
     }
     rules.push({ id: "ratio", number: 4, title: m("rules.ratio.title"), status, details });
