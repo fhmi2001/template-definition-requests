@@ -149,7 +149,7 @@ export const en: Record<MessageKey, Entry> = {
   "auth.smsFailed": "We couldn't send the text message right now. Try again later or resend the code by email.",
   "auth.smsSent": "A new code was sent by SMS to your registered mobile and the previous one was cancelled.",
   "verify.smsBtn": "Send the verification code to your mobile number registered with us",
-  "verify.sentToMobile": "The verification code was sent by SMS to",
+  "verify.sentToMobile": "Enter the verification code sent to the mobile",
   "verify.smsHint": "Didn't get the verification code on your email?",
   "sms.title": "SMS verification",
   "sms.intro": "A second fallback for client sign-in when the email code doesn't arrive: the code goes only to the mobile registered for that email, and the button is hidden for users without a mobile. The token is stored encrypted and never shown in full.",
