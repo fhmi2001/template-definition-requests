@@ -6,14 +6,13 @@ import { getT } from "@/i18n/server";
 import { referenceText } from "@/server/requests";
 import { importIsExpired } from "@/server/request-import/apply";
 import { uuidSchema } from "@/lib/validation";
-import { DAILY_SUBMIT_LIMIT, riyadhTodayStart } from "@/lib/request-limits";
 import type { ApplyOutcome, Note, RowResult } from "@/lib/request-import";
 import { PageHeader, UserShell } from "@/components/user-shell";
 import { LinkButton } from "@/components/link-button";
 import { Alert } from "@/components/ui";
 import { ImportDecision, PledgeUpload } from "./controls";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -51,10 +50,6 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   const acceptable = pass + (pledged ? needsPledge : 0);
   const blockedByPledge = needsPledge > 0 && !pledged;
   const canApply = preview && !expired && acceptable > 0 && !blockedByPledge;
-  const todayCount = preview
-    ? await db.templateRequest.count({ where: { clientId: client.id, status: "SUBMITTED", submittedAt: { gte: riyadhTodayStart() } } })
-    : 0;
-  const remaining = Math.max(0, DAILY_SUBMIT_LIMIT - todayCount);
   const created = outcomes?.filter((o) => o.status === "created").length ?? 0;
 
   const noteList = (notes: Note[]) => (
@@ -75,7 +70,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   );
 
   return (
-    <UserShell email={user.email} clientName={client.name} section="mine">
+    <UserShell email={user.email} clientName={client.name} section="import">
       <PageHeader title={t(outcomes ? "ri.resultTitle" : "ri.previewTitle")} intro={<span dir="ltr" className="font-mono text-sm">{imp.fileName}</span>}>
         <LinkButton href="/requests/import" variant="outline">
           {t("ri.newUpload")}
@@ -106,7 +101,6 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       {preview && !expired ? (
         <section className="flex flex-col gap-3 rounded-2xl border border-brand-200 bg-white p-5">
           <h2 className="text-title font-bold">{t("ri.decision")}</h2>
-          {acceptable > remaining ? <Alert tone="warning">{t("ri.limitWarn", { n: acceptable, remaining, max: DAILY_SUBMIT_LIMIT })}</Alert> : null}
           {blockedByPledge ? <Alert tone="warning">{t("ri.blockedByPledge")}</Alert> : null}
           <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} />
         </section>

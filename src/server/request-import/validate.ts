@@ -234,7 +234,7 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts:
   const worker = async () => {
     for (let p = queue.shift(); p; p = queue.shift()) await finish(ctx, p, { ai: opts.ai, blocking });
   };
-  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(10, queue.length) }, worker));
 
   return prepared.map((p): RowResult => {
     const failed = p.notes.some((n) => n.level === "error");

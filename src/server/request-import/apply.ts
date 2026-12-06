@@ -2,9 +2,8 @@ import "server-only";
 import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
-import { DAILY_SUBMIT_LIMIT, riyadhTodayStart } from "@/lib/request-limits";
 import { IMPORT_TTL_HOURS, type ApplyOutcome, type RowResult } from "@/lib/request-import";
-import { notifyMany } from "@/server/request-review";
+import { sendImportSummary } from "@/server/email/import-summary";
 import type { MessageKey } from "@/i18n/translate";
 import { loadContext, validateRows } from "./validate";
 
@@ -34,7 +33,7 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
   const freshByRow = new Map(fresh.map((r) => [r.input.row, r]));
 
   const outcomes: ApplyOutcome[] = [];
-  const changeIds: string[] = [];
+  const created: { referenceNo: number; senderName: string; senderType: string; templateName: string }[] = [];
   for (const row of stored) {
     if (row.verdict === "fail") {
       outcomes.push({ row: row.input.row, status: "skipped", reason: { level: "error", k: "ri.res.failed" } });
@@ -54,10 +53,6 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
     const exceptions = now.exceptions ?? [];
     const result = await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${actor.client.id}))`;
-      const today = await tx.templateRequest.count({
-        where: { clientId: actor.client.id, status: "SUBMITTED", submittedAt: { gte: riyadhTodayStart() } },
-      });
-      if (today >= DAILY_SUBMIT_LIMIT) return "limit" as const;
       const [{ n }] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('template_request_ref_seq') AS n`;
       const at = new Date();
       const req = await tx.templateRequest.create({
@@ -96,24 +91,19 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
           },
         });
       }
-      const change = await tx.requestStatusChange.create({
-        data: { requestId: req.id, fromStatus: null, toStatus: "RECEIVED", createdAt: at },
-        select: { id: true },
+      await tx.requestStatusChange.create({
+        data: { requestId: req.id, fromStatus: null, toStatus: "RECEIVED", createdAt: at, emailStatus: "SKIPPED", emailError: "bulk-summary" },
       });
-      return { referenceNo: Number(n), changeId: change.id };
+      return { referenceNo: Number(n) };
     });
-    if (result === "limit") {
-      outcomes.push({ row: row.input.row, status: "skipped", reason: { level: "error", k: "req.err.dailyLimit", p: { max: DAILY_SUBMIT_LIMIT } } });
-    } else {
-      outcomes.push({ row: row.input.row, status: "created", referenceNo: result.referenceNo });
-      changeIds.push(result.changeId);
-    }
+    outcomes.push({ row: row.input.row, status: "created", referenceNo: result.referenceNo });
+    created.push({ referenceNo: result.referenceNo, senderName: now.senderName!, senderType: d.senderType, templateName: d.templateName });
   }
 
   await db.requestImport.update({
     where: { id: imp.id },
     data: { result: outcomes as unknown as Prisma.InputJsonValue, finishedAt: new Date(), pledgeData: null },
   });
-  if (changeIds.length) after(() => notifyMany(changeIds));
+  if (created.length) after(() => sendImportSummary({ clientId: actor.client.id, userId: actor.userId, locale: actor.locale, created, skipped: outcomes.length - created.length }));
   return { ok: true, outcomes };
 }

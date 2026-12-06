@@ -3,7 +3,7 @@ import type { Params } from "@/i18n/types";
 /** الحد الأقصى لعدد المتغيرات في ملف الإكسل (لكل العملاء). الشروط نفسها تُطبَّق على كل قالب كما في المنصة. */
 export const IMPORT_MAX_VARIABLES = 10;
 /** الحد الأقصى لعدد القوالب في الملف الواحد (الفحص بالذكاء الاصطناعي وزمن الاستجابة). */
-export const IMPORT_MAX_ROWS = 50;
+export const IMPORT_MAX_ROWS = 200;
 export const MAX_REQUEST_FILE_BYTES = 2 * 1024 * 1024;
 export const IMPORT_PLEDGE_MAX_BYTES = 4 * 1024 * 1024;
 /** صلاحية المعاينة بالساعات. */
