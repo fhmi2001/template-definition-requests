@@ -26,18 +26,18 @@ const norm = (h: string) =>
 
 type Field = "senderName" | "senderType" | "awarenessClientName" | "templateName" | "templateDescription" | "message";
 
-export const COLUMNS: { field: Field; label: string; aliases: string[] }[] = [
+export const COLUMNS: { field: Field; label: string; aliases: string[]; hidden?: boolean }[] = [
   { field: "senderName", label: "Sender Name", aliases: ["Sender Name", "Sender", "اسم المرسل", "المرسل"] },
   { field: "senderType", label: "Sender Type", aliases: ["Sender Type", "Type", "نوع المرسل", "النوع"] },
-  { field: "awarenessClientName", label: "Client Name (Awareness)", aliases: ["Client Name (Awareness)", "Client Name", "Awareness Client Name", "اسم العميل"] },
+  { field: "awarenessClientName", label: "Client Name (Awareness)", hidden: true, aliases: ["Client Name (Awareness)", "Client Name", "Awareness Client Name", "اسم العميل"] },
   { field: "templateName", label: "Template Name", aliases: ["Template Name", "اسم القالب"] },
   { field: "templateDescription", label: "Description", aliases: ["Description", "Template Description", "وصف القالب", "الوصف"] },
   { field: "message", label: "Message", aliases: ["Message", "Template", "Content", "Template Text", "نص القالب", "الرسالة", "النص"] },
 ];
-export const varHeader = (n: number, part: "Type" | "Length") => `Var${n} ${part}`;
+export const varHeader = (n: number, part: "Name" | "Type" | "Length") => `Var${n} ${part}`;
 
 const FIELD_INDEX = new Map(COLUMNS.flatMap((c) => c.aliases.map((a) => [norm(a), c.field] as const)));
-const VAR_RE = /^(?:var|variable|متغير)(\d{1,2})(type|length|نوع|طول|الطول|النوع)$/;
+const VAR_RE = /^(?:var|variable|متغير)(\d{1,2})(name|type|length|اسم|نوع|طول|الاسم|الطول|النوع)$/;
 
 function cellText(value: unknown): string {
   const v = plainCell(value);
@@ -61,7 +61,7 @@ export async function readRequestsFile(buffer: Buffer): Promise<RowInput[]> {
     if (sheet.actualRowCount === 0) continue;
     for (let r = 1; r <= Math.min(10, sheet.rowCount); r++) {
       const cols = new Map<Field, number>();
-      const varCols = new Map<number, { type?: number; length?: number }>();
+      const varCols = new Map<number, { name?: number; type?: number; length?: number }>();
       sheet.getRow(r).eachCell((cell, col) => {
         const h = norm(cellText(cell.value));
         if (!h) return;
@@ -70,9 +70,10 @@ export async function readRequestsFile(buffer: Buffer): Promise<RowInput[]> {
         const m = VAR_RE.exec(h);
         if (m) {
           const n = Number(m[1]);
-          const isType = m[2] === "type" || m[2] === "نوع" || m[2] === "النوع";
+          const part = m[2];
           const e = varCols.get(n) ?? {};
-          if (isType) e.type ??= col;
+          if (part === "name" || part === "اسم" || part === "الاسم") e.name ??= col;
+          else if (part === "type" || part === "نوع" || part === "النوع") e.type ??= col;
           else e.length ??= col;
           varCols.set(n, e);
         }
@@ -85,7 +86,11 @@ export async function readRequestsFile(buffer: Buffer): Promise<RowInput[]> {
         const get = (f: Field) => (cols.has(f) ? cellText(row.getCell(cols.get(f)!).value) : "");
         const vars = Array.from({ length: IMPORT_MAX_VARIABLES }, (_, k) => {
           const c = varCols.get(k + 1);
-          return { type: c?.type ? cellText(row.getCell(c.type).value) : "", length: c?.length ? cellText(row.getCell(c.length).value) : "" };
+          return {
+            name: c?.name ? cellText(row.getCell(c.name).value) : "",
+            type: c?.type ? cellText(row.getCell(c.type).value) : "",
+            length: c?.length ? cellText(row.getCell(c.length).value) : "",
+          };
         });
         const input: RowInput = {
           row: i,
@@ -97,7 +102,7 @@ export async function readRequestsFile(buffer: Buffer): Promise<RowInput[]> {
           message: get("message"),
           vars,
         };
-        const blank = !input.senderName && !input.senderType && !input.templateName && !input.templateDescription && !input.message && vars.every((v) => !v.type && !v.length);
+        const blank = !input.senderName && !input.senderType && !input.templateName && !input.templateDescription && !input.message && vars.every((v) => !v.name && !v.type && !v.length);
         if (blank) continue;
         rows.push(input);
         if (rows.length > IMPORT_MAX_ROWS) throw new RequestFileError("ri.file.tooManyRows", { max: IMPORT_MAX_ROWS });

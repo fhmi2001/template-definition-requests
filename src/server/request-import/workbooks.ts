@@ -17,10 +17,10 @@ function styleHeader(row: ExcelJS.Row) {
 function addDataSheet(wb: ExcelJS.Workbook) {
   const sheet = wb.addWorksheet("Requests");
   const headers = [
-    ...COLUMNS.map((c) => c.label),
-    ...Array.from({ length: IMPORT_MAX_VARIABLES }, (_, i) => [varHeader(i + 1, "Type"), varHeader(i + 1, "Length")]).flat(),
+    ...COLUMNS.filter((c) => !c.hidden).map((c) => c.label),
+    ...Array.from({ length: IMPORT_MAX_VARIABLES }, (_, i) => [varHeader(i + 1, "Name"), varHeader(i + 1, "Type"), varHeader(i + 1, "Length")]).flat(),
   ];
-  sheet.columns = headers.map((h, i) => ({ header: h, key: `c${i}`, width: i === 5 ? 60 : i === 4 ? 36 : i < 4 ? 24 : 14 }));
+  sheet.columns = headers.map((h, i) => ({ header: h, key: `c${i}`, width: i === 4 ? 60 : i === 3 ? 36 : i < 3 ? 24 : 16 }));
   styleHeader(sheet.getRow(1));
   sheet.views = [{ state: "frozen", ySplit: 1, xSplit: 1 }];
   return { sheet, headers };
@@ -31,13 +31,29 @@ export async function buildRequestsTemplate(t: T, locale: string, senderNames: s
   const wb = new ExcelJS.Workbook();
   wb.creator = "Template Definition Requests";
   const { sheet, headers } = addDataSheet(wb);
-  const typeCol = (n: number) => headers.indexOf(varHeader(n, "Type")) + 1;
+  const col = (n: number, part: "Name" | "Type" | "Length") => headers.indexOf(varHeader(n, part)) + 1;
+  // أسماء المرسلين في ورقة مستقلة وقائمة منسدلة صارمة: لا يمكن إدخال اسم غير موجود
+  const list = wb.addWorksheet("Senders");
+  list.columns = [{ header: "Sender Name", key: "n", width: 30 }];
+  styleHeader(list.getRow(1));
+  senderNames.forEach((n) => list.addRow([n]));
   for (let r = 2; r <= IMPORT_MAX_ROWS + 1; r++) {
+    if (senderNames.length) {
+      sheet.getCell(r, 1).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`Senders!$A$2:$A$${senderNames.length + 1}`],
+        showErrorMessage: true,
+        errorStyle: "stop",
+        errorTitle: "Sender Name",
+        error: t("ri.tpl.senderError"),
+      };
+    }
     sheet.getCell(r, 2).dataValidation = { type: "list", allowBlank: true, formulae: [`"${SENDER_TYPES.join(",")}"`] };
     for (let n = 1; n <= IMPORT_MAX_VARIABLES; n++) {
-      sheet.getCell(r, typeCol(n)).dataValidation = { type: "list", allowBlank: true, formulae: ['"NUMBER,TEXT,ALPHANUMERIC,URL"'] };
+      sheet.getCell(r, col(n, "Type")).dataValidation = { type: "list", allowBlank: true, formulae: ['"NUMBER,TEXT,ALPHANUMERIC,URL"'] };
     }
-    sheet.getCell(r, 6).alignment = { wrapText: true, vertical: "top" };
+    sheet.getCell(r, 5).alignment = { wrapText: true, vertical: "top" };
   }
 
   const help = wb.addWorksheet(t("ri.tpl.help"), { views: [{ rightToLeft: locale === "ar" }] });
@@ -49,11 +65,9 @@ export async function buildRequestsTemplate(t: T, locale: string, senderNames: s
   help.addRow([]);
   help.addRow([t("ri.tpl.example")]).font = { bold: true };
   help.addRow(["Sender Name: EXAMPLE | Sender Type: Service | Template Name: Order ready"]);
-  help.addRow(["Message: Your order #Var1# is ready. Pick it up by #Var2#."]);
-  help.addRow(["Var1 Type: ALPHANUMERIC | Var1 Length: 10 | Var2 Type: TEXT | Var2 Length: 12"]);
-  help.addRow([]);
-  help.addRow([t("ri.tpl.senders")]).font = { bold: true };
-  for (const n of senderNames) help.addRow([n]);
+  help.addRow(["Message: Dear customer, your order ORDER_NO is ready. Pick it up by PICKUP_DATE."]);
+  help.addRow(["Var1 Name: ORDER_NO | Var1 Type: ALPHANUMERIC | Var1 Length: 10"]);
+  help.addRow(["Var2 Name: PICKUP_DATE | Var2 Type: TEXT | Var2 Length: 12"]);
   return wb.xlsx.writeBuffer();
 }
 
@@ -76,13 +90,15 @@ export async function buildResultsWorkbook(args: {
   const start = headers.length;
   sheet.getColumn(start + 1).width = 24;
   sheet.getColumn(start + 2).width = 80;
+  sheet.getColumn(start + 3).width = 28;
+  sheet.getCell(1, start + 3).value = "Client Name (Awareness)";
   sheet.getCell(1, start + 1).value = t("ri.xl.status");
   sheet.getCell(1, start + 2).value = t("ri.xl.notes");
   styleHeader(sheet.getRow(1));
 
   for (const r of rows) {
     const o = out.get(r.input.row);
-    const failed = o ? o.status === "skipped" : r.verdict === "fail" || (r.verdict === "needsPledge" && !pledgeUploaded);
+    const failed = o ? o.status === "skipped" : r.verdict === "fail" || r.verdict === "needsName" || (r.verdict === "needsPledge" && !pledgeUploaded);
     if (scope === "failed" && !failed) continue;
     const status = o
       ? o.status === "created"
@@ -92,19 +108,21 @@ export async function buildResultsWorkbook(args: {
         ? t("ri.status.pass")
         : r.verdict === "needsPledge"
           ? t("ri.status.needsPledge")
-          : t("ri.status.fail");
+          : r.verdict === "needsName"
+            ? t("ri.status.needsName")
+            : t("ri.status.fail");
     const notes = o?.status === "skipped" && o.reason ? [o.reason, ...r.notes] : r.notes;
     const i = r.input;
     const row = sheet.addRow([
       i.senderName,
       i.senderType,
-      i.awarenessClientName,
       i.templateName,
       i.templateDescription,
       i.message,
-      ...i.vars.flatMap((v) => [v.type, v.length]),
+      ...i.vars.flatMap((v) => [v.name, v.type, v.length]),
       status,
       notesText(t.x, notes),
+      i.awarenessClientName,
     ]);
     row.alignment = { wrapText: true, vertical: "top" };
     row.getCell(start + 1).fill = {

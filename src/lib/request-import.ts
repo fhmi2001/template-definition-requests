@@ -21,11 +21,11 @@ export type RowInput = {
   templateName: string;
   templateDescription: string;
   message: string;
-  vars: { type: string; length: string }[];
+  vars: { name: string; type: string; length: string }[];
 };
 
-/** pass: مجتاز. needsPledge: مجتاز بشرط خطاب التعهد (استثناء). fail: غير مجتاز. */
-export type Verdict = "pass" | "needsPledge" | "fail";
+/** pass: مجتاز. needsPledge: مجتاز بشرط خطاب التعهد (استثناء). needsName: توعوي ينتظر اسم الجهة. fail: غير مجتاز. */
+export type Verdict = "pass" | "needsPledge" | "needsName" | "fail";
 
 export type RowResult = {
   input: RowInput;

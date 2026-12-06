@@ -222,7 +222,7 @@ export async function verifyOtpAction(_prev: ActionState, formData: FormData): P
   // كل دخول يبدأ من جديد: الطلبات غير المكتملة من زيارة سابقة تُحذف
   await purgeAbandonedDrafts(user.id);
   await clearPendingOtpEmail();
-  redirect("/home");
+  redirect("/start");
 }
 
 export async function logoutUserAction() {

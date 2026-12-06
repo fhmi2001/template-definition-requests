@@ -9,7 +9,7 @@ import { requireUser } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import type { ActionState } from "@/lib/action-state";
 import { uuidSchema } from "@/lib/validation";
-import { IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES } from "@/lib/request-import";
+import { IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES, type RowResult } from "@/lib/request-import";
 import { RequestFileError, readRequestsFile } from "@/server/request-import/read";
 import { loadContext, validateRows } from "@/server/request-import/validate";
 import { applyRequestImport, importIsExpired } from "@/server/request-import/apply";
@@ -75,6 +75,29 @@ export async function uploadImportPledgeAction(importId: string, _prev: ActionSt
   });
   revalidatePath(`${BASE}/${imp.id}`);
   return { ok: true, message: t("req.ok.pledgeUploaded") };
+}
+
+/** أسماء الجهات (Client Name) لقوالب Awareness: شرط لقبولها. تُعاد فحوص الصفوف التي أُضيف لها الاسم. */
+export async function saveAwarenessNamesAction(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { client } = await requireUser();
+  const { t } = await getT();
+  const imp = await ownPreview(importId, client.id);
+  if (!imp) return { error: t("ri.err.notPreview") };
+  const full = await db.requestImport.findUnique({ where: { id: imp.id }, select: { rows: true } });
+  const stored = (full?.rows ?? []) as unknown as RowResult[];
+  const changed = new Set<number>();
+  const inputs = stored.map((r) => {
+    if (r.verdict !== "needsName") return r.input;
+    const v = String(formData.get(`name_${r.input.row}`) ?? "").trim();
+    if (!v) return r.input;
+    changed.add(r.input.row);
+    return { ...r.input, awarenessClientName: v };
+  });
+  if (changed.size === 0) return { error: t("ri.err.nameEmpty") };
+  const rows = await validateRows(await loadContext(client), inputs, { ai: true, aiRows: changed });
+  await db.requestImport.update({ where: { id: imp.id }, data: { rows: rows as unknown as Prisma.InputJsonValue } });
+  revalidatePath(`${BASE}/${imp.id}`);
+  return { ok: true, message: t("ri.nameSaved") };
 }
 
 export async function applyRequestImportAction(importId: string, _prev: ActionState): Promise<ActionState> {

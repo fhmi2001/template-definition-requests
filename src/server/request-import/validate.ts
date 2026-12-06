@@ -17,6 +17,7 @@ import {
   findTokens,
   messageSignature,
   normalizeTemplate,
+  tokenText,
   sanitizeSpecs,
   type Evaluation,
 } from "@/lib/template-rules";
@@ -57,6 +58,24 @@ function ruleNotes(e: Evaluation): Note[] {
   return out;
 }
 
+const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * يستبدل اسم كل متغير في النص بـ #VarN# (رقم عموده). يقبل الاسم محاطاً بـ {} أو {{}} أو [] أو <> أو ##، أو مجرداً.
+ * الأطول أولاً حتى لا يلتهم اسم قصير جزءاً من اسم أطول. #VarN# المكتوب يدوياً يبقى كما هو.
+ */
+function substituteNames(text: string, names: { n: number; name: string }[]): string {
+  const mark = (n: number) => `\uE000${String.fromCharCode(0xe100 + n)}\uE001`;
+  const sorted = [...names].sort((a, b) => b.name.length - a.name.length);
+  let out = text;
+  for (const { n, name } of sorted) {
+    const e = escapeRe(name);
+    out = out.replace(new RegExp(`\\{\\{\\s*${e}\\s*\\}\\}|\\{\\s*${e}\\s*\\}|\\[\\s*${e}\\s*\\]|<\\s*${e}\\s*>|#\\s*${e}\\s*#`, "g"), mark(n));
+  }
+  for (const { n, name } of sorted) out = out.replace(new RegExp(escapeRe(name), "g"), mark(n));
+  return out.replace(/\uE000([\uE100-\uE1FF])\uE001/g, (_, c: string) => tokenText(c.charCodeAt(0) - 0xe100));
+}
+
 type Prepared = {
   input: RowInput;
   notes: Note[];
@@ -69,12 +88,13 @@ type Prepared = {
   specs: ReturnType<typeof sanitizeSpecs>;
   evaluation?: Evaluation;
   needsPledge: boolean;
+  needsName: boolean;
 };
 
 /** الفحوص التي لا تحتاج قاعدة البيانات ولا الذكاء الاصطناعي: بنفس ترتيب مراحل المنصة. */
 function prepare(ctx: ImportContext, input: RowInput): Prepared {
   const notes: Note[] = [];
-  const p: Prepared = { input, notes, awareness: null, templateName: "", templateDescription: "", text: "", specs: [], needsPledge: false };
+  const p: Prepared = { input, notes, awareness: null, templateName: "", templateDescription: "", text: "", specs: [], needsPledge: false, needsName: false };
 
   // 1) اسم المرسل
   let adSuffix = false;
@@ -104,9 +124,15 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
     }
   }
   if (p.senderType === AWARENESS) {
-    const a = awarenessClientNameSchema.safeParse(input.awarenessClientName);
-    if (a.success) p.awareness = a.data;
-    else notes.push(err(a.error.issues[0].message));
+    // اسم الجهة يُطلب من العميل بعد الرفع، وهو شرط لقبول القالب
+    if (!input.awarenessClientName.trim()) {
+      p.needsName = true;
+      notes.push({ level: "warning", k: "ri.note.needsName" });
+    } else {
+      const a = awarenessClientNameSchema.safeParse(input.awarenessClientName);
+      if (a.success) p.awareness = a.data;
+      else notes.push(err(a.error.issues[0].message));
+    }
   }
 
   // 3) اسم القالب ووصفه
@@ -118,39 +144,53 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
     for (const i of t.error.issues) notes.push(err(i.message));
   }
 
-  // 4) نص القالب ومتغيراته
+  // 4) نص القالب ومتغيراته: لكل متغير اسم ونوع وطول أقصى (كلها إلزامية)، والاسم يُستبدل في النص بـ #VarN# بعد الرفع
   const raw = cleanTemplateText(input.message);
   if (!raw.trim()) notes.push(err("ri.err.messageEmpty"));
   else if (charCount(raw) > TEMPLATE_MAX_LENGTH) notes.push(err("req.err.contentTooLong", { max: TEMPLATE_MAX_LENGTH }));
   else {
-    const tokens = findTokens(raw);
+    const declared: { n: number; name: string; type: string; length: number | null }[] = [];
+    let varsOk = true;
+    input.vars.forEach((v, i) => {
+      const n = i + 1;
+      if (!v.name && !v.type && !v.length) return;
+      const type = v.type.toUpperCase().replace(/[\s_-]+/g, "");
+      const length = v.length.trim() === "" ? null : Number(v.length.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
+      if (!v.name) (notes.push(err("ri.err.varNameMissing", { n })), (varsOk = false));
+      if (!v.type) (notes.push(err("ri.err.varTypeMissing", { n })), (varsOk = false));
+      else if (!["NUMBER", "TEXT", "ALPHANUMERIC", "URL"].includes(type)) (notes.push(err("ri.err.varType", { n, value: v.type })), (varsOk = false));
+      if (!v.length) (notes.push(err("ri.err.varLengthMissing", { n })), (varsOk = false));
+      else if (length === null || !Number.isInteger(length) || length < 1) (notes.push(err("ri.err.varLength", { n, value: v.length })), (varsOk = false));
+      declared.push({ n, name: v.name, type, length });
+    });
+    const names = declared.filter((d) => d.name);
+    const dup = names.find((d, i) => names.findIndex((x) => x.name === d.name) !== i);
+    if (dup) (notes.push(err("ri.err.varDup", { name: dup.name })), (varsOk = false));
+
+    const replaced = substituteNames(raw, names);
+    const tokens = findTokens(replaced);
     const highest = Math.max(0, ...tokens.map((x) => x.number));
     if (highest > IMPORT_MAX_VARIABLES || tokens.length > IMPORT_MAX_VARIABLES) {
       notes.push(err("ri.err.tooManyVars", { max: IMPORT_MAX_VARIABLES }));
-    } else {
-      const rawSpecs = input.vars.map((v, i) => {
-        const type = v.type.toUpperCase().replace(/[\s_-]+/g, "");
-        const length = v.length.trim() === "" ? null : Number(v.length.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
-        return { n: i + 1, v, type, length };
-      });
+    } else if (varsOk) {
       const used = new Set(tokens.map((x) => x.number));
-      for (const s of rawSpecs) {
-        if (!used.has(s.n)) {
-          if (s.v.type || s.v.length) notes.push({ level: "warning", k: "ri.warn.unusedVar", p: { n: s.n } });
-          continue;
-        }
-        if (s.v.type && !["NUMBER", "TEXT", "ALPHANUMERIC", "URL"].includes(s.type)) notes.push(err("ri.err.varType", { n: s.n, value: s.v.type }));
-        if (s.v.length && (s.length === null || !Number.isInteger(s.length) || s.length < 1)) notes.push(err("ri.err.varLength", { n: s.n, value: s.v.length }));
+      for (const d of declared) {
+        if (!used.has(d.n)) notes.push({ level: "warning", k: "ri.warn.unusedVar", p: { name: d.name || `Var${d.n}` } });
       }
-      const specs = sanitizeSpecs(rawSpecs.map((s) => ({ type: s.type, length: s.length })));
-      const norm = normalizeTemplate(raw, specs);
-      p.text = norm.text;
-      p.specs = norm.specs;
+      const missing = [...used].filter((n) => !declared.some((d) => d.n === n && d.name));
+      if (missing.length) {
+        for (const n of missing) notes.push(err("ri.err.varNotDeclared", { n }));
+      } else {
+        const specs = sanitizeSpecs(Array.from({ length: IMPORT_MAX_VARIABLES }, (_, i) => declared.find((d) => d.n === i + 1) ?? { type: null, length: null }));
+        const norm = normalizeTemplate(replaced, specs);
+        p.text = norm.text;
+        p.specs = norm.specs;
+      }
     }
   }
 
   // 5) الشروط (بنفس محرك المنصة): الاستثناء يتطلب خطاب التعهد
-  if (p.sender && p.senderType && p.text) {
+  if (p.sender && p.senderType && p.text && !p.needsName) {
     const base = {
       text: p.text,
       signature: messageSignature(p.senderType, p.awareness),
@@ -216,13 +256,13 @@ async function finish(ctx: ImportContext, p: Prepared, opts: { ai: boolean; bloc
  * يفحص صفوف الملف بنفس شروط المنصة (المرسل، النوع، القالب، الشروط، التكرار، فحص الذكاء الاصطناعي).
  * التكرار داخل الملف: يُقبل أول صف ويُرفض ما يطابقه بعده.
  */
-export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts: { ai: boolean }): Promise<RowResult[]> {
+export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts: { ai: boolean; /** فحص الذكاء الاصطناعي لهذه الصفوف فقط (أرقام صفوف الإكسل) */ aiRows?: Set<number> }): Promise<RowResult[]> {
   const blocking = opts.ai ? (await getAiSettings().catch(() => null))?.mode === "blocking" : false;
   const prepared = inputs.map((i) => prepare(ctx, i));
 
   const seen = new Map<string, number>();
   for (const p of prepared) {
-    if (p.notes.some((n) => n.level === "error") || !p.sender || !p.senderType) continue;
+    if (p.notes.some((n) => n.level === "error") || !p.sender || !p.senderType || p.needsName) continue;
     const key = `${p.sender.name}\u0000${p.senderType}\u0000${comparableMessage(p.text, messageSignature(p.senderType, p.awareness))}`;
     const first = seen.get(key);
     if (first !== undefined) p.notes.push(err("ri.err.dupInFile", { row: first }));
@@ -232,7 +272,7 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts:
   // قاعدة البيانات والذكاء الاصطناعي بالتوازي المحدود
   const queue = [...prepared];
   const worker = async () => {
-    for (let p = queue.shift(); p; p = queue.shift()) await finish(ctx, p, { ai: opts.ai, blocking });
+    for (let p = queue.shift(); p; p = queue.shift()) await finish(ctx, p, { ai: opts.ai && (!opts.aiRows || opts.aiRows.has(p.input.row)), blocking });
   };
   await Promise.all(Array.from({ length: Math.min(10, queue.length) }, worker));
 
@@ -240,7 +280,7 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[], opts:
     const failed = p.notes.some((n) => n.level === "error");
     return {
       input: p.input,
-      verdict: failed ? "fail" : p.needsPledge ? "needsPledge" : "pass",
+      verdict: failed ? "fail" : p.needsName ? "needsName" : p.needsPledge ? "needsPledge" : "pass",
       notes: p.notes,
       senderName: p.sender?.name,
       exceptions: failed ? undefined : p.evaluation?.exceptions,

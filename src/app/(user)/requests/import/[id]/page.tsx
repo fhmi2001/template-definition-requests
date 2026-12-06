@@ -7,10 +7,11 @@ import { referenceText } from "@/server/requests";
 import { importIsExpired } from "@/server/request-import/apply";
 import { uuidSchema } from "@/lib/validation";
 import type { ApplyOutcome, Note, RowResult } from "@/lib/request-import";
+import { markTokens } from "@/lib/template-rules";
 import { PageHeader, UserShell } from "@/components/user-shell";
 import { LinkButton } from "@/components/link-button";
 import { Alert } from "@/components/ui";
-import { ImportDecision, PledgeUpload } from "./controls";
+import { AwarenessNames, ImportDecision, PledgeUpload } from "./controls";
 
 export const maxDuration = 300;
 
@@ -22,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const CHIP = {
   pass: "bg-brand-50 text-brand-700",
   needsPledge: "bg-warn-50 text-warn-700",
+  needsName: "bg-warn-50 text-warn-700",
   fail: "bg-danger-50 text-danger-700",
 } as const;
 const NOTE_STYLE = { error: "text-danger-700", warning: "text-warn-700", info: "text-muted" } as const;
@@ -44,6 +46,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   const count = (v: RowResult["verdict"]) => rows.filter((r) => r.verdict === v).length;
   const pass = count("pass");
   const needsPledge = count("needsPledge");
+  const needsName = count("needsName");
   const fail = count("fail");
   const preview = imp.status === "PREVIEW";
   const expired = preview && importIsExpired(imp.createdAt);
@@ -77,10 +80,11 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
         </LinkButton>
       </PageHeader>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {tile(t("ri.tile.total"), rows.length)}
         {tile(t("ri.tile.pass"), pass, "text-brand-700")}
         {tile(t("ri.tile.needsPledge"), needsPledge, "text-warn-700")}
+        {tile(t("ri.tile.needsName"), needsName, "text-warn-700")}
         {tile(t("ri.tile.fail"), fail, "text-danger-700")}
       </section>
 
@@ -88,6 +92,17 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       {expired ? <Alert tone="warning">{t("ri.err.expired")}</Alert> : null}
       {outcomes ? (
         <Alert tone={created > 0 ? "success" : "warning"}>{t("ri.applied", { created, skipped: outcomes.length - created })}</Alert>
+      ) : null}
+
+      {preview && !expired && needsName > 0 ? (
+        <section className="flex flex-col gap-3 rounded-2xl border border-warn-200 bg-white p-5">
+          <h2 className="text-title font-bold">{t("ri.nameTitle")}</h2>
+          <p className="text-meta text-ink-2">{t("ri.nameBody", { n: needsName })}</p>
+          <AwarenessNames
+            importId={imp.id}
+            rows={rows.filter((r) => r.verdict === "needsName").map((r) => ({ row: r.input.row, sender: r.senderName ?? r.input.senderName, template: r.input.templateName }))}
+          />
+        </section>
       ) : null}
 
       {preview && !expired && needsPledge > 0 ? (
@@ -101,6 +116,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       {preview && !expired ? (
         <section className="flex flex-col gap-3 rounded-2xl border border-brand-200 bg-white p-5">
           <h2 className="text-title font-bold">{t("ri.decision")}</h2>
+          {needsName > 0 ? <Alert tone="warning">{t("ri.nameSkipWarn", { n: needsName })}</Alert> : null}
           {blockedByPledge ? <Alert tone="warning">{t("ri.blockedByPledge")}</Alert> : null}
           <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} />
         </section>
@@ -139,6 +155,11 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
                   </td>
                   <td className="px-4 py-3">
                     <div dir="auto">{r.input.templateName || "—"}</div>
+                    {r.data ? (
+                      <div dir="auto" className="mt-1 max-w-[320px] whitespace-pre-wrap text-meta text-muted">
+                        {markTokens(r.data.content)}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex rounded-full px-2.5 py-1 text-meta font-semibold ${CHIP[verdict]}`}>

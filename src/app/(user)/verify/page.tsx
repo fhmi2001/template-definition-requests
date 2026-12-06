@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ via?: string }> }) {
-  if (await getUserSession()) redirect("/home");
+  if (await getUserSession()) redirect("/start");
   const email = await getPendingOtpEmail();
   if (!email) redirect("/login");
   const { t } = await getT();
