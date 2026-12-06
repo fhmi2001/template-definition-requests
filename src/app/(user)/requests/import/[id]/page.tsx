@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import type React from "react";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requireUser } from "@/server/auth/dal";
@@ -149,90 +148,89 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       </section>
       ) : null}
 
-      <section className="flex flex-col gap-4">
-        {rows.map((r) => {
-          const o = outcomeByRow.get(r.input.row);
-          const i = r.input;
-          const d = r.data;
-          const kv = (label: string, value: React.ReactNode) => (
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-meta text-muted">{label}</dt>
-              <dd className="text-small">{value}</dd>
-            </div>
-          );
-          return (
-            <article key={i.row} className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
-              <header className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-lg bg-canvas-2 px-2.5 py-1 text-meta font-semibold tabular-nums">
-                    {t("ri.col.row")} {i.row}
-                  </span>
-                  <span dir="auto" className="text-title font-bold">{i.templateName || "—"}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {o ? (
-                    <span className="text-meta text-muted">{o.status === "created" ? referenceText(o.referenceNo ?? null) : t("ri.status.skipped")}</span>
-                  ) : null}
-                  <span className={`inline-flex rounded-full px-2.5 py-1 text-meta font-semibold ${CHIP[r.verdict]}`}>{t(`ri.status.${r.verdict}`)}</span>
-                </div>
-              </header>
-
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {kv(t("ri.col.sender"), <bdi dir="ltr" className="font-mono">{r.senderName ?? i.senderName ?? "—"}</bdi>)}
-                {kv(t("ri.col.type"), <bdi dir="ltr">{d?.senderType ?? (i.senderType || "—")}</bdi>)}
-                {d?.senderType === "Awareness" || i.awarenessClientName
-                  ? kv(t("ri.col.clientName"), <bdi>{d?.awarenessClientName ?? (i.awarenessClientName || "—")}</bdi>)
-                  : null}
-                {kv(t("ri.col.customerType"), <bdi dir="ltr">{d?.customerType ?? "—"}</bdi>)}
-              </dl>
-
-              <dl className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {kv(t("ri.col.description"), <span dir="auto" className="whitespace-pre-wrap">{i.templateDescription || "—"}</span>)}
-                {kv(
-                  t("ri.col.message"),
-                  <div dir="auto" className="whitespace-pre-wrap rounded-xl border border-line bg-canvas-2 px-3 py-2.5 leading-relaxed">
-                    {markTokens(d?.content ?? i.message)}
-                  </div>,
-                )}
-              </dl>
-
-              {d && d.variables.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[420px] text-small">
-                    <thead className="text-meta text-muted">
-                      <tr>
-                        <th className="py-1.5 pe-4 text-start font-medium">{t("ri.col.variable")}</th>
-                        <th className="py-1.5 pe-4 text-start font-medium">{t("ri.col.varName")}</th>
-                        <th className="py-1.5 pe-4 text-start font-medium">{t("ri.col.varType")}</th>
-                        <th className="py-1.5 text-start font-medium">{t("ri.col.varLength")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.variables.map((v, k) => (
-                        <tr key={k} className="border-t border-line">
-                          <td dir="ltr" className="py-1.5 pe-4 font-mono">#Var{k + 1}#</td>
-                          <td dir="auto" className="py-1.5 pe-4">{d.varNames?.[k] || "—"}</td>
-                          <td dir="ltr" className="py-1.5 pe-4 font-mono">{v.type ?? "—"}</td>
-                          <td className="py-1.5 tabular-nums">{v.length ?? "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
-
-              {r.exceptions && r.exceptions.length > 0 ? (
-                <p className="text-meta text-warn-700">{t("ri.col.exceptions")}: {r.exceptions.map((e) => t.x(`exception.${e}`)).join(" · ")}</p>
-              ) : null}
-              {r.notes.length > 0 || (o?.status === "skipped" && o.reason) ? (
-                <div className="flex flex-col gap-1 border-t border-line pt-3">
-                  <span className="text-meta font-semibold text-muted">{t("ri.col.notes")}</span>
-                  {noteList(o?.status === "skipped" && o.reason ? [o.reason, ...r.notes] : r.notes)}
-                </div>
-              ) : null}
-            </article>
-          );
-        })}
+      <section className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <table className="w-full min-w-[1240px] table-fixed border-collapse text-small">
+          <colgroup>
+            <col className="w-[56px]" />
+            <col className="w-[210px]" />
+            <col className="w-[170px]" />
+            <col className="w-[260px]" />
+            <col className="w-[240px]" />
+            <col className="w-[130px]" />
+            <col className="w-[260px]" />
+          </colgroup>
+          <thead className="bg-canvas-2 text-meta text-muted">
+            <tr>
+              {(["ri.col.row", "ri.col.template", "ri.col.senderInfo", "ri.col.message", "ri.col.variables", "ri.col.status", "ri.col.notes"] as const).map((k) => (
+                <th key={k} className="border-b border-line px-3 py-3 text-start font-semibold">
+                  {t(k)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const o = outcomeByRow.get(r.input.row);
+              const i = r.input;
+              const d = r.data;
+              const notes = o?.status === "skipped" && o.reason ? [o.reason, ...r.notes] : r.notes;
+              return (
+                <tr key={i.row} className="border-b border-line align-top last:border-b-0">
+                  <td className="px-3 py-3 tabular-nums text-muted">{i.row}</td>
+                  <td className="px-3 py-3">
+                    <div dir="auto" className="font-semibold">{i.templateName || "—"}</div>
+                    <div dir="auto" className="mt-1 whitespace-pre-wrap text-meta text-muted">{i.templateDescription || "—"}</div>
+                  </td>
+                  <td className="px-3 py-3">
+                    <div dir="ltr" className="font-mono">{r.senderName ?? (i.senderName || "—")}</div>
+                    <div dir="ltr" className="mt-1 text-meta text-ink-2">{d?.senderType ?? (i.senderType || "—")}</div>
+                    {d?.customerType ? <div dir="ltr" className="text-meta text-muted">{d.customerType}</div> : null}
+                    {d?.awarenessClientName || i.awarenessClientName ? (
+                      <div dir="auto" className="mt-1 text-meta">
+                        <span className="text-muted">{t("ri.col.clientName")}: </span>
+                        {d?.awarenessClientName ?? i.awarenessClientName}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="px-3 py-3">
+                    <div dir="auto" className="whitespace-pre-wrap rounded-lg border border-line bg-canvas-2 px-2.5 py-2 leading-relaxed">
+                      {markTokens(d?.content ?? i.message)}
+                    </div>
+                  </td>
+                  <td className="px-3 py-3">
+                    {d && d.variables.length > 0 ? (
+                      <ul className="flex flex-col gap-2">
+                        {d.variables.map((v, k) => (
+                          <li key={k} className="flex flex-col rounded-lg bg-canvas-2 px-2 py-1.5">
+                            <span className="flex items-center justify-between gap-2">
+                              <span dir="ltr" className="font-mono text-meta font-semibold">#Var{k + 1}#</span>
+                              <span dir="auto" className="truncate text-meta">{d.varNames?.[k] || "—"}</span>
+                            </span>
+                            <span dir="ltr" className="text-meta text-muted">
+                              {v.type ?? "—"} · {t("ri.col.varLength")} {v.length ?? "—"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                    {r.exceptions && r.exceptions.length > 0 ? (
+                      <p className="mt-2 text-meta text-warn-700">{r.exceptions.map((e) => t.x(`exception.${e}`)).join(" · ")}</p>
+                    ) : null}
+                  </td>
+                  <td className="px-3 py-3">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-meta font-semibold ${CHIP[r.verdict]}`}>{t(`ri.status.${r.verdict}`)}</span>
+                    {o ? (
+                      <div className="mt-1 text-meta text-muted">{o.status === "created" ? referenceText(o.referenceNo ?? null) : t("ri.status.skipped")}</div>
+                    ) : null}
+                  </td>
+                  <td className="px-3 py-3">{notes.length ? noteList(notes) : <span className="text-muted">—</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </section>
       </>
       )}

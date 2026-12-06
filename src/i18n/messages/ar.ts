@@ -1402,12 +1402,14 @@ export const ar = {
   "ri.col.clientName": "اسم الجهة (Client Name)",
   "ri.col.customerType": "نوع العميل",
   "ri.col.description": "وصف القالب",
-  "ri.col.message": "نص الرسالة (بعد استبدال المتغيرات)",
+  "ri.col.message": "نص الرسالة",
   "ri.col.variable": "المتغير",
   "ri.col.varName": "الاسم",
   "ri.col.varType": "النوع",
   "ri.col.varLength": "أقصى طول",
   "ri.col.exceptions": "الاستثناءات المستخدمة",
+  "ri.col.senderInfo": "المرسل والنوع",
+  "ri.col.variables": "المتغيرات",
   // ── end ──
 } satisfies Record<string, Entry>;
 
