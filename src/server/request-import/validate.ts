@@ -318,3 +318,12 @@ export async function runRowAi(ctx: ImportContext, row: RowResult, blocking: boo
 }
 
 export const aiBlocking = async () => (await getAiSettings().catch(() => null))?.mode === "blocking";
+
+/** الفحص الذكي لا يبدأ (ولا يُصرف عليه) إلا إذا اجتازت كل القوالب الشروط الأخرى، وأُدخلت أسماء الجهات المطلوبة. */
+export function queueAiIfClean(rows: RowResult[]): RowResult[] {
+  const clean = rows.every((r) => r.verdict !== "fail" && r.verdict !== "needsName" && r.verdict !== "pending");
+  return clean ? rows.map((r) => (r.aiPending ? { ...r, aiQueued: true } : r)) : rows;
+}
+
+/** بطلب العميل: فحص المجتازة فقط بالذكاء الاصطناعي رغم وجود قوالب غير مجتازة. */
+export const queueAllAi = (rows: RowResult[]): RowResult[] => rows.map((r) => (r.aiPending ? { ...r, aiQueued: true } : r));

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
-import { applyRequestImportAction, cancelRequestImportAction, checkImportStepAction, saveAwarenessNamesAction, uploadImportPledgeAction } from "@/actions/request-imports";
+import { applyRequestImportAction, cancelRequestImportAction, checkImportStepAction, saveAwarenessNamesAction, startAiCheckAction, uploadImportPledgeAction } from "@/actions/request-imports";
 import { initialState } from "@/lib/action-state";
 import { Alert, ConfirmButton, SubmitButton } from "@/components/ui";
 
@@ -143,5 +143,21 @@ export function CheckProgress({ importId, total, initialDone }: { importId: stri
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** يبدأ الفحص الذكي للقوالب المجتازة رغم وجود قوالب غير مجتازة (بطلب العميل). */
+export function StartAi({ importId }: { importId: string }) {
+  const t = useT();
+  const router = useRouter();
+  const [state, action] = useActionState(startAiCheckAction.bind(null, importId), initialState);
+  useEffect(() => {
+    if (state.ok) router.refresh();
+  }, [state.ok, router]);
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      {state.error ? <Alert tone="error">{state.error}</Alert> : null}
+      <SubmitButton variant="outline">{t("ri.aiStart")}</SubmitButton>
+    </form>
   );
 }

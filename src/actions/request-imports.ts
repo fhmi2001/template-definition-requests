@@ -11,7 +11,7 @@ import type { ActionState } from "@/lib/action-state";
 import { uuidSchema } from "@/lib/validation";
 import { IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES, type RowResult } from "@/lib/request-import";
 import { RequestFileError, readRequestsFile } from "@/server/request-import/read";
-import { aiBlocking, loadContext, runRowAi, validateRows } from "@/server/request-import/validate";
+import { aiBlocking, loadContext, queueAiIfClean, queueAllAi, runRowAi, validateRows } from "@/server/request-import/validate";
 import { applyRequestImport, importIsExpired } from "@/server/request-import/apply";
 
 const BASE = "/requests/import";
@@ -97,7 +97,7 @@ export async function saveAwarenessNamesAction(importId: string, _prev: ActionSt
   if (changed.size === 0) return { error: t("ri.err.nameEmpty") };
   // الصفوف التي أُضيف لها الاسم فقط تُعاد فحوصها (والذكاء الاصطناعي لها يجري بعدها بشريط التقدم)
   const fresh = await validateRows(await loadContext(client), inputs);
-  const rows = stored.map((r, i) => (changed.has(r.input.row) ? fresh[i] : r));
+  const rows = queueAiIfClean(stored.map((r, i) => (changed.has(r.input.row) ? fresh[i] : r)));
   await db.requestImport.update({ where: { id: imp.id }, data: { rows: rows as unknown as Prisma.InputJsonValue } });
   revalidatePath(`${BASE}/${imp.id}`);
   return { ok: true, message: t("ri.nameSaved") };
@@ -121,20 +121,35 @@ export async function checkImportStepAction(importId: string): Promise<CheckProg
   const save = (r: RowResult[]) => db.requestImport.update({ where: { id: imp.id }, data: { rows: r as unknown as Prisma.InputJsonValue } });
 
   if (rows.some((r) => r.verdict === "pending")) {
-    rows = await validateRows(ctx, rows.map((r) => r.input));
+    // المرحلة الأولى: كل الشروط التي لا تستخدم الذكاء الاصطناعي. لا يُصرف شيء على الذكاء الاصطناعي إن وُجدت أخطاء
+    rows = queueAiIfClean(await validateRows(ctx, rows.map((r) => r.input)));
     await save(rows);
-    return { ok: true, phase: "ai", done: rows.filter((r) => !r.aiPending).length, total: rows.length };
+    const queued = rows.some((r) => r.aiQueued && r.aiPending);
+    return { ok: true, phase: queued ? "ai" : "done", done: rows.filter((r) => !r.aiPending).length, total: rows.length };
   }
-  const pending = rows.filter((r) => r.aiPending);
+  const pending = rows.filter((r) => r.aiPending && r.aiQueued);
   if (pending.length === 0) return { ok: true, phase: "done", done: rows.length, total: rows.length };
   const blocking = await aiBlocking();
   const batch = pending.slice(0, AI_CHUNK);
-  const checked = await Promise.all(batch.map((r) => runRowAi(ctx, r, blocking).catch(() => ({ ...r, aiPending: false }))));
+  const checked = await Promise.all(batch.map((r) => runRowAi(ctx, r, blocking).catch(() => ({ ...r, aiPending: false, aiQueued: false }))));
   const byRow = new Map(checked.map((r) => [r.input.row, r]));
   rows = rows.map((r) => byRow.get(r.input.row) ?? r);
   await save(rows);
-  const left = rows.filter((r) => r.aiPending).length;
-  return { ok: true, phase: left ? "ai" : "done", done: rows.length - left, total: rows.length };
+  const left = rows.filter((r) => r.aiPending && r.aiQueued).length;
+  return { ok: true, phase: left ? "ai" : "done", done: rows.filter((r) => !r.aiPending).length, total: rows.length };
+}
+
+/** بطلب العميل: يبدأ الفحص الذكي للقوالب المجتازة رغم وجود قوالب غير مجتازة. */
+export async function startAiCheckAction(importId: string, _prev: ActionState): Promise<ActionState> {
+  const { client } = await requireUser();
+  const { t } = await getT();
+  const imp = await ownPreview(importId, client.id);
+  if (!imp) return { error: t("ri.err.notPreview") };
+  const full = await db.requestImport.findUnique({ where: { id: imp.id }, select: { rows: true } });
+  const rows = queueAllAi((full?.rows ?? []) as unknown as RowResult[]);
+  await db.requestImport.update({ where: { id: imp.id }, data: { rows: rows as unknown as Prisma.InputJsonValue } });
+  revalidatePath(`${BASE}/${imp.id}`);
+  return { ok: true };
 }
 
 export async function applyRequestImportAction(importId: string, _prev: ActionState): Promise<ActionState> {
