@@ -383,7 +383,7 @@ export function ContentEditor({
   const allMet = failing === 0;
   // ما يُعلَن لقارئ الشاشة: الحالة بعد التوقف فقط
   const settledMet = counted - settled.rules.filter(blocking).length;
-  const unlocked = exempt && !!pledge;
+  const unlocked = exempt;
   const showPledge = exempt;
   const addDisabled = !unlocked && tokens.length >= maxVariablesFor(senderType);
   const stats = live.stats;
