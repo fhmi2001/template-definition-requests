@@ -1383,6 +1383,16 @@ export const ar = {
   "ri.checkFailed": "تعذّر إكمال الفحص. اضغط إعادة المحاولة ويُكمل من حيث توقف.",
   "ri.err.notChecked": "لم يكتمل فحص الملف بعد.",
   "ri.status.pending": "قيد الفحص",
+  "ri.col.type": "نوع المرسل",
+  "ri.col.clientName": "اسم الجهة (Client Name)",
+  "ri.col.customerType": "نوع العميل",
+  "ri.col.description": "وصف القالب",
+  "ri.col.message": "نص الرسالة (بعد استبدال المتغيرات)",
+  "ri.col.variable": "المتغير",
+  "ri.col.varName": "الاسم",
+  "ri.col.varType": "النوع",
+  "ri.col.varLength": "أقصى طول",
+  "ri.col.exceptions": "الاستثناءات المستخدمة",
   // ── end ──
 } satisfies Record<string, Entry>;
 

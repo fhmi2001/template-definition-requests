@@ -45,6 +45,8 @@ export type RowResult = {
     templateDescription: string;
     content: string;
     variables: { type: string | null; length: number | null }[];
+    /** اسم كل متغير كما كتبه العميل، بنفس ترتيب ظهوره في النص */
+    varNames?: string[];
     customerType: string | null;
   };
 };
