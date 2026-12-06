@@ -1397,5 +1397,15 @@ export const en: Record<MessageKey, Entry> = {
   "ri.checkFailed": "The check could not finish. Press Retry and it continues where it stopped.",
   "ri.err.notChecked": "The file check has not finished yet.",
   "ri.status.pending": "Checking",
+  "ri.col.type": "Sender type",
+  "ri.col.clientName": "Client name",
+  "ri.col.customerType": "Customer type",
+  "ri.col.description": "Template description",
+  "ri.col.message": "Message (after variable replacement)",
+  "ri.col.variable": "Variable",
+  "ri.col.varName": "Name",
+  "ri.col.varType": "Type",
+  "ri.col.varLength": "Max length",
+  "ri.col.exceptions": "Exceptions used",
   // ── end ──
 };

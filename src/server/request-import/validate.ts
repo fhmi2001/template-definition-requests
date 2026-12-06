@@ -89,12 +89,13 @@ type Prepared = {
   evaluation?: Evaluation;
   needsPledge: boolean;
   needsName: boolean;
+  varNames: string[];
 };
 
 /** الفحوص التي لا تحتاج قاعدة البيانات ولا الذكاء الاصطناعي: بنفس ترتيب مراحل المنصة. */
 function prepare(ctx: ImportContext, input: RowInput): Prepared {
   const notes: Note[] = [];
-  const p: Prepared = { input, notes, awareness: null, templateName: "", templateDescription: "", text: "", specs: [], needsPledge: false, needsName: false };
+  const p: Prepared = { input, notes, awareness: null, templateName: "", templateDescription: "", text: "", specs: [], needsPledge: false, needsName: false, varNames: [] };
 
   // 1) اسم المرسل
   let adSuffix = false;
@@ -183,6 +184,7 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
       } else {
         const specs = sanitizeSpecs(Array.from({ length: IMPORT_MAX_VARIABLES }, (_, i) => declared.find((d) => d.n === i + 1) ?? { type: null, length: null }));
         const norm = normalizeTemplate(replaced, specs);
+        p.varNames = tokens.map((tk) => declared.find((d) => d.n === tk.number)?.name ?? "");
         p.text = norm.text;
         p.specs = norm.specs;
       }
@@ -281,6 +283,7 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[]): Prom
               templateDescription: p.templateDescription,
               content: p.text,
               variables: p.specs,
+              varNames: p.varNames,
               customerType: p.sender.customerType,
             },
     };
