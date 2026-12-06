@@ -84,6 +84,9 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
   return (
     <UserShell email={user.email} clientName={client.name} section="mine">
       <PageHeader title={t("my.title")} intro={t("my.intro")}>
+        <LinkButton href="/requests/import" variant="outline">
+          {t("ri.title")}
+        </LinkButton>
         <LinkButton href="/home" variant="primary">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M12 5v14M5 12h14" />

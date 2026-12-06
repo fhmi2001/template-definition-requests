@@ -21,17 +21,13 @@ import {
 } from "@/server/auth/session";
 import { EmailSendError, sendOtpEmail } from "@/server/email/otp-email";
 import { getSmsSettings, smsReady } from "@/server/sms/settings";
+import { withinSendCap } from "@/server/auth/send-caps";
 import { otpSmsText, sendSms } from "@/server/sms/send";
 import { emailSchema, otpCodeSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/action-state";
 import { getT } from "@/i18n/server";
 import { getUserSession } from "@/server/auth/dal";
 import { purgeAbandonedDrafts } from "@/server/requests";
-import { env } from "@/server/env";
-
-/** مسجّل لكن حسابه أو عميله معطّل (مثلاً حساب Matrix غير نشط): نوجّهه لجهة التواصل بدل «غير مسجل». */
-const isInactive = (user: { isActive: boolean; client: { isActive: boolean } } | null) => Boolean(user && (!user.isActive || !user.client.isActive));
-const inactiveContact = () => env().EMAIL_REPLY_TO ?? "fahmi@deewan.sa";
 
 type IssueResult = { ok: true } | { ok: false; state: ActionState };
 
@@ -46,18 +42,13 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "
     return { ok: false, state: { error: t("auth.tooManyDevice", { wait: waitText(byIp.retryAfterSec, t) }), tone: "warning" } };
   }
 
-  // البريد غير المسجّل لا يُرسل له شيء
+  // البريد غير المسجّل: الرد نفسه تماماً (لا يكشف التسجيل) لكن لا يُرسل له شيء
   const user = await db.user.findUnique({ where: { email }, include: { client: true } });
-  if (isInactive(user)) {
-    return { ok: false, state: { error: t("auth.inactive", { contact: inactiveContact() }), tone: "warning", values: { email } } };
-  }
-  if (!user || !user.isActive || !user.client.isActive) {
-    return { ok: false, state: { error: t("auth.notRegistered"), tone: "warning", values: { email } } };
-  }
+  const registered = !!user && user.isActive && user.client.isActive;
 
   // SMS: يلزم جوال مسجّل وتفعيل الخدمة، وحد أدق (يكلّف رصيداً)
   if (channel === "sms") {
-    if (!user.mobile || !smsReady(await getSmsSettings())) {
+    if (!registered || !user?.mobile || !smsReady(await getSmsSettings())) {
       return { ok: false, state: { error: t("auth.smsUnavailable"), tone: "warning", values: { email } } };
     }
     const bySms = await hitRateLimit(`sms:email:${email}`, 3, 15 * 60);
@@ -87,6 +78,11 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "
     }
   }
 
+  // سقف إجمالي لرصيد الإرسال (المسجّلون فقط؛ غير المسجّل لا يُرسل له شيء فلا يستهلك الرصيد)
+  if (registered && !(await withinSendCap(channel === "sms" ? "sms" : "email"))) {
+    return { ok: false, state: { error: t("auth.busy"), tone: "warning", values: { email } } };
+  }
+
   const code = generateOtpCode();
   const now = new Date();
   const [, otp] = await db.$transaction([
@@ -102,8 +98,10 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "
     }),
   ]);
 
+  if (!registered) return { ok: true }; // رمز وهمي بلا إرسال: الشاشة التالية متطابقة
+
   if (channel === "sms") {
-    const sent = await sendSms({ to: user.mobile as string, text: otpSmsText(code), purpose: "login", email, ip });
+    const sent = await sendSms({ to: user!.mobile as string, text: otpSmsText(code), purpose: "login", email, ip });
     if (!sent.ok) {
       await db.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
       console.error("[otp] فشل إرسال SMS", sent.error);
@@ -216,7 +214,7 @@ export async function verifyOtpAction(_prev: ActionState, formData: FormData): P
   const user = await db.user.findUnique({ where: { email }, include: { client: true } });
   if (!user || !user.isActive || !user.client.isActive) {
     await clearPendingOtpEmail();
-    return { error: isInactive(user) ? t("auth.inactive", { contact: inactiveContact() }) : t("auth.notRegistered"), tone: "warning" };
+    return { error: t("auth.notRegistered"), tone: "warning" };
   }
 
   await createUserSession(user.id, meta);

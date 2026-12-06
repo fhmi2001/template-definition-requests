@@ -10,6 +10,7 @@ export function LoginForm() {
   const [state, action] = useActionState(requestOtpAction, initialState);
   const t = useT();
 
+
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
       {state.error ? <Alert tone={state.tone ?? "error"}>{state.error}</Alert> : null}

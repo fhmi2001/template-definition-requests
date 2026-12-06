@@ -81,6 +81,12 @@ enum EmailStatus {
   SKIPPED /// لا توجد خدمة بريد مهيأة (التطوير) أو لا يوجد بريد للعميل
 }
 
+enum RequestImportStatus {
+  PREVIEW
+  APPLIED
+  CANCELLED
+}
+
 enum ClientImportStatus {
   PREVIEW
   APPLIED
@@ -120,6 +126,7 @@ model Client {
   /// أسماء المرسلين التي يراها العميل عند إنشاء الطلب
   senders   Sender[]
   requests  TemplateRequest[]
+  requestImports RequestImport[]
 
   @@index([isActive, name])
   @@map("clients")
@@ -145,6 +152,7 @@ model User {
   client      Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
   sessions    Session[]
   requests    TemplateRequest[]
+  requestImports RequestImport[]
   attachments RequestAttachment[]
 
   @@index([clientId])
@@ -575,4 +583,30 @@ model SmsLog {
   @@index([createdAt(sort: Desc)])
   @@index([email, createdAt(sort: Desc)])
   @@map("sms_logs")
+}
+
+/// رفع طلبات تسجيل القوالب عبر إكسل: معاينة (فحص كل صف بنفس شروط المنصة) ثم تقديم الصفوف المجتازة
+model RequestImport {
+  id         String              @id @default(uuid(7)) @db.Uuid
+  clientId   String              @map("client_id") @db.Uuid
+  userId     String?             @map("user_id") @db.Uuid
+  fileName   String              @map("file_name") @db.VarChar(255)
+  fileSha256 String              @map("file_sha256") @db.Char(64)
+  status     RequestImportStatus @default(PREVIEW)
+  /// الصفوف كما كُتبت مع نتيجة الفحص وملاحظاتها
+  rows       Json
+  /// خطاب التعهد الواحد للدفعة (PDF): يُرفق بكل طلب يستخدم استثناءً
+  pledgeName   String? @map("pledge_name") @db.VarChar(255)
+  pledgeSha256 String? @map("pledge_sha256") @db.Char(64)
+  pledgeData   Bytes?  @map("pledge_data")
+  /// ما نُفّذ فعلاً عند التقديم
+  result     Json?
+  createdAt  DateTime            @default(now()) @map("created_at")
+  finishedAt DateTime?           @map("finished_at")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([clientId, createdAt(sort: Desc)])
+  @@map("request_imports")
 }
