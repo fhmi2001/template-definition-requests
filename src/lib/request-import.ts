@@ -1,0 +1,56 @@
+import type { Params } from "@/i18n/types";
+
+/** الحد الأقصى لعدد المتغيرات في ملف الإكسل (لكل العملاء). الشروط نفسها تُطبَّق على كل قالب كما في المنصة. */
+export const IMPORT_MAX_VARIABLES = 10;
+/** الحد الأقصى لعدد القوالب في الملف الواحد (الفحص بالذكاء الاصطناعي وزمن الاستجابة). */
+export const IMPORT_MAX_ROWS = 50;
+export const MAX_REQUEST_FILE_BYTES = 2 * 1024 * 1024;
+export const IMPORT_PLEDGE_MAX_BYTES = 4 * 1024 * 1024;
+/** صلاحية المعاينة بالساعات. */
+export const IMPORT_TTL_HOURS = 24;
+
+/** ملاحظة على صف: مفتاح رسالة (أو نص) مع متغيراتها، تُترجم عند العرض. sub = سطر تفصيلي تابع للسابق. */
+export type Note = { level: "error" | "warning" | "info"; k: string; p?: Params; sub?: boolean };
+
+export type RowInput = {
+  /** رقم الصف في الإكسل */
+  row: number;
+  senderName: string;
+  senderType: string;
+  awarenessClientName: string;
+  templateName: string;
+  templateDescription: string;
+  message: string;
+  vars: { type: string; length: string }[];
+};
+
+/** pass: مجتاز. needsPledge: مجتاز بشرط خطاب التعهد (استثناء). fail: غير مجتاز. */
+export type Verdict = "pass" | "needsPledge" | "fail";
+
+export type RowResult = {
+  input: RowInput;
+  verdict: Verdict;
+  notes: Note[];
+  /** اسم المرسل كما هو مسجّل عند العميل */
+  senderName?: string;
+  exceptions?: string[];
+  /** البيانات المنظَّفة التي تُقدَّم كما هي (للصفوف غير الفاشلة) */
+  data?: {
+    senderId: string;
+    senderType: string;
+    awarenessClientName: string | null;
+    templateName: string;
+    templateDescription: string;
+    content: string;
+    variables: { type: string | null; length: number | null }[];
+    customerType: string | null;
+  };
+};
+
+export type ApplyOutcome = {
+  row: number;
+  status: "created" | "skipped";
+  referenceNo?: number;
+  /** سبب عدم التقديم */
+  reason?: Note;
+};
