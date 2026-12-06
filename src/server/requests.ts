@@ -151,7 +151,7 @@ async function loadRequestBundle(clientId: string, id: unknown) {
     where: { id: parsed.data, clientId },
     include: {
       sender: { select: { ...availableSenderSelect, clientId: true, isActive: true, missingFromFile: true } },
-      attachments: { where: { kind: "PLEDGE" }, orderBy: { createdAt: "desc" }, take: 1, select: pledgeSelect },
+      attachments: { where: { kind: "PLEDGE", mimeType: "application/pdf" }, orderBy: { createdAt: "desc" }, take: 1, select: pledgeSelect },
     },
   });
   if (!row) return null;
@@ -230,7 +230,7 @@ export async function checkDraftComplete(
     variables: normalized.specs,
     customerType: sender.customerType,
     senderType: draft.senderType,
-    hasPledge: pledge !== undefined ? !!pledge : !!(await getPledge(draft.id)),
+    hasPledge: pledge !== undefined ? !!pledge : (await getPledge(draft.id))?.mimeType === "application/pdf",
   });
   if (!evaluation.ok) return { ok: false, step: "content", message: "req.check.content" };
   // طلب مقدَّم غير مرفوض بنفس اسم المرسل ونوعه ونص الرسالة: لا يُقدَّم مرة أخرى

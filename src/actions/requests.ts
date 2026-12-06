@@ -28,6 +28,7 @@ import {
 import { reviewContent } from "@/lib/content-review";
 import {
   TEMPLATE_MAX_LENGTH,
+  allowsExceptions,
   charCount,
   cleanTemplateText,
   composeMessage,
@@ -260,7 +261,7 @@ export async function saveContentDraftAction(draftId: string, _prev: ActionState
     variables: specs,
     customerType: found.sender.customerType,
     senderType: found.draft.senderType,
-    hasPledge: false,
+    hasPledge: !!found.pledge,
   });
   await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions);
   return { ok: true, message: t("req.ok.draftSaved") };
@@ -275,8 +276,6 @@ const PLEDGE_MAX_BYTES = 4 * 1024 * 1024;
 /** نحدد نوع الملف من محتواه لا من اسمه. */
 function sniffPledge(buf: Buffer): { mime: string; ext: string } | null {
   if (buf.length >= 5 && buf.subarray(0, 5).toString("latin1") === "%PDF-") return { mime: "application/pdf", ext: "pdf" };
-  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { mime: "image/png", ext: "png" };
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
   return null;
 }
 
@@ -284,6 +283,7 @@ export async function uploadPledgeAction(draftId: string, _prev: ActionState, fo
   const { user, found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
+  if (!allowsExceptions(found.sender?.customerType)) return { error: t("req.err.pledgeNotAllowed") };
 
   const file = formData.get("pledge");
   if (!(file instanceof File) || file.size === 0) return { error: t("req.err.pledgeChoose") };

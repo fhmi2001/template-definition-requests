@@ -7,7 +7,7 @@ import { checkDraftComplete, draftSpecs, fromReview, loadDraftForPage, requestPa
 import { messageSignature, normalizeTemplate } from "@/lib/template-rules";
 import { Alert } from "@/components/ui";
 import { UserShell } from "@/components/user-shell";
-import { SenderGone, StepHeader } from "../../request-ui";
+import { ExceptionNotice, SenderGone, StepHeader } from "../../request-ui";
 import { RequestDetails } from "../../request-details";
 import { SubmitPanel } from "./submit-panel";
 import { DuplicateNotice } from "../../duplicate-notice";
@@ -30,6 +30,7 @@ export default async function RequestSummaryPage({ params }: { params: Promise<{
 
   return (
     <UserShell email={user.email} clientName={client.name}>
+      <ExceptionNotice customerType={sender?.customerType} hasPledge={!!pledge} draftId={draft.id} />
       <StepHeader current={5} draftId={draft.id} done={done} title={t("summary.title")} intro={t("summary.intro")} />
 
       {!sender ? (

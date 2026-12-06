@@ -5,7 +5,7 @@ import { requireUser } from "@/server/auth/dal";
 import { isFromReview, loadDraftForPage, requestPath, stepsDone } from "@/server/requests";
 import { AWARENESS, senderTypeDisplay } from "@/lib/sender-types";
 import { UserShell } from "@/components/user-shell";
-import { ChosenSender, SenderGone, StepHeader } from "../../request-ui";
+import { ChosenSender, ExceptionNotice, SenderGone, StepHeader } from "../../request-ui";
 import { TemplateForm } from "./template-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +21,7 @@ export default async function RequestTemplatePage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { user, client } = await requireUser();
-  const { draft, sender } = await loadDraftForPage(client.id, (await params).id);
+  const { draft, sender, pledge } = await loadDraftForPage(client.id, (await params).id);
   const review = isFromReview((await searchParams).from);
   // لا يمكن تخطي مرحلة نوع المرسل
   if (!draft.senderType) redirect(requestPath.type(draft.id));
@@ -32,6 +32,7 @@ export default async function RequestTemplatePage({
 
   return (
     <UserShell email={user.email} clientName={client.name}>
+      <ExceptionNotice customerType={sender?.customerType} hasPledge={!!pledge} draftId={draft.id} />
       <StepHeader current={3} draftId={draft.id} done={stepsDone(draft)} title={t("home.title")} intro={t("template.intro")} />
 
       {!sender ? (

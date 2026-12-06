@@ -4,6 +4,9 @@ import { Alert } from "@/components/ui";
 import { LinkButton } from "@/components/link-button";
 import { PageHeader, RequestSteps } from "@/components/user-shell";
 import { getT } from "@/i18n/server";
+import { customerTypeDisplay } from "@/lib/sender-types";
+import { allowsExceptions } from "@/lib/template-rules";
+import { requestPath } from "@/server/requests";
 
 /** رأس كل مرحلة: شريط المراحل ثم العنوان والوصف. */
 export function StepHeader({
@@ -90,5 +93,42 @@ export async function SenderGone({ changeHref }: { changeHref: string }) {
         <LinkButton href={changeHref}>{t("gone.back")}</LinkButton>
       </div>
     </div>
+  );
+}
+
+/**
+ * تنبيه أعلى الصفحة للجهات الحكومية والبنوك فقط: لهم استثناءات خاصة لا تُفتح إلا برفع خطاب التعهد (PDF).
+ * لون الخلفية: عنبري قبل الرفع، وأزرق بعده. رابط نموذج الخطاب ظاهر دائماً.
+ */
+export async function ExceptionNotice({
+  customerType,
+  hasPledge,
+  draftId,
+}: {
+  customerType: string | null | undefined;
+  hasPledge: boolean;
+  draftId: string;
+}) {
+  if (!allowsExceptions(customerType) || !customerType) return null;
+  const { t } = await getT();
+  return (
+    <section
+      role="note"
+      aria-label={t("exceptionNotice.title")}
+      className={`flex flex-col gap-2 rounded-2xl border-2 px-5 py-4 ${
+        hasPledge ? "border-info-200 bg-info-50 text-info-700" : "border-warn-600 bg-warn-50 text-warn-700"
+      }`}
+    >
+      <h2 className="text-title font-bold">{t("exceptionNotice.title")}</h2>
+      <p className="text-small">{t("exceptionNotice.body", { type: customerTypeDisplay(t, customerType) })}</p>
+      <p className="text-small font-semibold">{hasPledge ? t("exceptionNotice.unlocked") : t("exceptionNotice.locked")}</p>
+      <a
+        href={requestPath.pledgeTemplate(draftId)}
+        data-no-guard
+        className="inline-flex min-h-10 w-fit items-center text-small font-semibold underline underline-offset-4"
+      >
+        {t("exceptionNotice.link")}
+      </a>
+    </section>
   );
 }

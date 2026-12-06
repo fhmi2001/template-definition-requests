@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/dal";
 import { draftSpecs, isFromReview, loadDraftForPage, requestPath, stepsDone } from "@/server/requests";
 import { AWARENESS, senderTypeDisplay, customerTypeDisplay } from "@/lib/sender-types";
-import { allowsLengthException, isGovernment, messageSignature } from "@/lib/template-rules";
+import { allowsExceptions, messageSignature } from "@/lib/template-rules";
 import { UserShell } from "@/components/user-shell";
-import { ChosenSender, SenderGone, StepHeader } from "../../request-ui";
+import { ChosenSender, ExceptionNotice, SenderGone, StepHeader } from "../../request-ui";
 import { ContentEditor } from "./content-editor";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,6 +39,7 @@ export default async function RequestContentPage({
 
   return (
     <UserShell email={user.email} clientName={client.name}>
+      <ExceptionNotice customerType={sender?.customerType} hasPledge={!!pledge} draftId={draft.id} />
       <StepHeader current={4} draftId={draft.id} done={stepsDone(draft)} title={t("content.title")} intro={t("content.intro")} />
 
       {!sender ? (
@@ -52,8 +53,7 @@ export default async function RequestContentPage({
             initialSpecs={draftSpecs(draft.variables)}
             customerType={ct}
             customerTypeText={customerTypeText}
-            government={isGovernment(ct)}
-            lengthExempt={allowsLengthException(ct)}
+            exempt={allowsExceptions(ct)}
             pledge={pledge ? { fileName: pledge.fileName, size: pledge.size, href: requestPath.attachment(draft.id, pledge.id) } : null}
             pledgeTemplateHref={requestPath.pledgeTemplate(draft.id)}
             backHref={review ? requestPath.summary(draft.id) : requestPath.template(draft.id)}
