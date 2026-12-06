@@ -307,7 +307,7 @@ export const ar = {
   "rs.fail": "غير محقق",
   "rs.pending": "بانتظار الإكمال",
   "rs.note": "ملاحظة",
-  "rs.exception": "استثناء حكومي",
+  "rs.exception": "استثناء",
   "content.addVar": "إضافة متغير",
   "content.maxReached": (p) => `وصلت للحد الأقصى: ${Number(p.max) === 2 ? "متغيران" : `${p.max} متغيرات`}.`,
   "content.addHint": "يُضاف في مكان المؤشر بالصيغة",
