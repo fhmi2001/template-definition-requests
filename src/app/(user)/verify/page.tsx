@@ -57,7 +57,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
         </div>
         <VerifyForm
           key={otp?.createdAt.toISOString() ?? "none"}
-          smsMobile={smsMobile}
+          smsAvailable={!!smsMobile}
           via={viaSms ? "sms" : "email"}
           expiresAt={otp?.expiresAt.toISOString() ?? null}
           resendAvailableAt={
