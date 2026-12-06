@@ -20,15 +20,15 @@ export function VerifyForm({
   resendAvailableAt,
   verifyAction = verifyOtpAction,
   resendAction = resendOtpAction,
-  smsMobile = null,
+  smsAvailable = false,
   via = "email",
 }: {
   expiresAt: string | null;
   resendAvailableAt: string | null;
   verifyAction?: VerifyAction;
   resendAction?: ResendAction;
-  /** الجوال مقنّعاً إن كان خيار SMS متاحاً لهذا المستخدم، وإلا null فلا يظهر الزر */
-  smsMobile?: string | null;
+  /** خيار SMS متاح لهذا المستخدم (له جوال محفوظ والخدمة مفعّلة): لا يُمرَّر الرقم للمتصفح هنا */
+  smsAvailable?: boolean;
   /** القناة التي أُرسل عبرها الرمز الحالي */
   via?: "email" | "sms";
 }) {
@@ -137,7 +137,7 @@ export function VerifyForm({
             </SubmitButton>
           )}
         </form>
-      ) : smsMobile ? (
+      ) : smsAvailable ? (
         // بعد انتهاء مهلة البريد: يظهر خيار الرسالة النصية فقط
         <form action={sendSms} className="flex flex-col items-center gap-1 text-small text-muted">
           {cooldown > 0 ? (
@@ -148,7 +148,7 @@ export function VerifyForm({
             <>
               <span>{t("verify.smsHint")}</span>
               <SubmitButton variant="ghost" pendingText={t("login.sending")} className="min-h-11 px-2 text-small text-brand-600 underline">
-                {t("verify.smsBtn")} <span dir="ltr">{smsMobile}</span>
+                {t("verify.smsBtn")}
               </SubmitButton>
             </>
           )}
