@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { looksSensitive } from "@/lib/otp";
@@ -94,6 +95,33 @@ function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null):
   return flags;
 }
 
+/** مدة صلاحية النتيجة المحفوظة */
+const CACHE_DAYS = 30;
+const PROMPT_VERSION = createHash("sha256").update(SYSTEM).digest("hex").slice(0, 12);
+
+/** بصمة الفحص: أي تغيير في النص أو المرسل أو الجهة أو النموذج أو التعليمات يعطي بصمة جديدة فيُفحص من جديد. */
+function fingerprintOf(input: { text: string; senderType: string | null; clientName?: string | null; senderName?: string | null }, model: string): string {
+  const norm = (v?: string | null) => (v ?? "").normalize("NFKC").replace(/\s+/g, " ").trim();
+  return createHash("sha256")
+    .update([norm(input.text), input.senderType ?? "", norm(input.clientName), norm(input.senderName), model, PROMPT_VERSION].join("\u0001"))
+    .digest("hex");
+}
+
+/** يبحث عن نتيجة سابقة (ناجحة أو بملاحظات) للبصمة نفسها. أي فشل (مثلاً قبل تطبيق الترحيل) يُعامل كغياب نتيجة. */
+async function cachedFlags(fp: string): Promise<AiFlag[] | null> {
+  try {
+    const since = new Date(Date.now() - CACHE_DAYS * 86_400_000);
+    const hit = await db.aiCheck.findFirst({
+      where: { fingerprint: fp, status: { in: ["ok", "flagged"] }, createdAt: { gte: since } },
+      orderBy: { createdAt: "desc" },
+      select: { flags: true },
+    });
+    return hit ? (hit.flags.filter((f: string): f is AiFlag => (AI_FLAGS as readonly string[]).includes(f))) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** يفحص نص قالب بـ Claude. لا يرمي أخطاء: أي فشل يُسجَّل ويُعاد error دون تعطيل العميل. */
 export async function runAiCheck(input: { text: string; senderType: string | null; requestId?: string | null; kind?: "check" | "test"; clientName?: string | null; senderName?: string | null }): Promise<AiCheckResult> {
   const kind = input.kind ?? "check";
@@ -104,6 +132,11 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
   const token = getAiToken(s);
   if (!token) return { ran: false, reason: "no-token" };
   if (kind === "check" && s.scope === "sensitive" && !looksSensitive(input.text)) return { ran: false, reason: "out-of-scope" };
+  const fp = kind === "check" ? fingerprintOf(input, s.model) : null;
+  if (fp) {
+    const hit = await cachedFlags(fp);
+    if (hit) return { ran: true, flags: hit };
+  }
   if (kind === "check" && s.monthlyBudgetUsd > 0 && (await monthSpendUsd()) >= s.monthlyBudgetUsd) return { ran: false, reason: "budget" };
 
   try {
@@ -111,9 +144,9 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
     const flags = flagsFrom(r.verdict, input.senderType);
     const i = r.usage?.input_tokens ?? 0;
     const o = r.usage?.output_tokens ?? 0;
-    await db.aiCheck.create({
-      data: { requestId: input.requestId ?? null, kind, model: s.model, status: flags.length ? "flagged" : "ok", flags, inputTokens: i, outputTokens: o, costUsd: costOf(s, i, o), latencyMs: r.latencyMs },
-    });
+    const data = { requestId: input.requestId ?? null, kind, model: s.model, status: flags.length ? "flagged" : "ok", flags, inputTokens: i, outputTokens: o, costUsd: costOf(s, i, o), latencyMs: r.latencyMs };
+    // قبل تطبيق الترحيل لا يوجد عمود البصمة: نسجّل بدونها بدل أن نفقد السجل
+    await db.aiCheck.create({ data: { ...data, fingerprint: fp } }).catch(() => db.aiCheck.create({ data }).catch(() => {}));
     return { ran: true, flags };
   } catch (e) {
     const err = e as Error & { latencyMs?: number; usage?: { input_tokens?: number; output_tokens?: number } };
