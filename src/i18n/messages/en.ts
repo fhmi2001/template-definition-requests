@@ -314,7 +314,7 @@ export const en: Record<MessageKey, Entry> = {
   "rs.fail": "Not met",
   "rs.pending": "Waiting for input",
   "rs.note": "Note",
-  "rs.exception": "Government exception",
+  "rs.exception": "Exception",
   "content.addVar": "Add variable",
   "content.maxReached": (p) => `You've reached the maximum: ${p.max} variables.`,
   "content.addHint": "Inserted at the cursor as",
