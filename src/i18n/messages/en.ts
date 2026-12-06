@@ -1195,6 +1195,8 @@ export const en: Record<MessageKey, Entry> = {
   // ── AI & settings ──
   "nav.settings": "Settings",
   "settings.title": "Settings",
+  "settings.tab.claude": "Claude integration",
+  "settings.tab.sms": "SMS",
   "settings.intro": "Platform settings and AI usage reports. Super admins only.",
   "rules.otp.title": "Financial verification message: no links",
   "rules.otp.noLinks": "Verification messages that include financial information must not contain a link. Remove the link or the URL variable.",

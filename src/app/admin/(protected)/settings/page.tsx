@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getT } from "@/i18n/server";
 import { db } from "@/server/db";
 import { requireSuperAdmin } from "@/server/auth/dal";
@@ -20,8 +21,9 @@ const td = "px-3 py-2.5 text-small tabular-nums";
 const riyadhDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);
 
 /** الإعدادات: الربط مع Claude، وتقارير فحوصات الرسائل وتكلفتها. للمشرف الرئيسي وحده. */
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireSuperAdmin();
+  const tab = (await searchParams).tab === "sms" ? "sms" : "claude";
   const { t, locale } = await getT();
   const settings = await getAiSettings();
   const pub = publicAiSettings(settings);
@@ -76,6 +78,23 @@ export default async function SettingsPage() {
         <p className="text-small text-muted">{t("settings.intro")}</p>
       </div>
 
+      <nav aria-label={t("settings.title")} className="flex gap-1 border-b border-line">
+        {([["claude", t("settings.tab.claude")], ["sms", t("settings.tab.sms")]] as const).map(([k, label]) => (
+          <Link
+            key={k}
+            href={`/admin/settings?tab=${k}`}
+            aria-current={tab === k ? "page" : undefined}
+            className={`-mb-px min-h-11 border-b-2 px-4 py-2.5 text-small ${tab === k ? "border-brand-600 font-semibold text-brand-700" : "border-transparent text-muted hover:text-ink"}`}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "sms" ? (
+        <SmsSection />
+      ) : (
+        <>
       <section aria-labelledby="ai-title" className={`${card} flex flex-col gap-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="ai-title" className="text-title font-bold">{t("ai.title")}</h2>
@@ -86,8 +105,6 @@ export default async function SettingsPage() {
         <p className="max-w-[760px] text-small text-muted">{t("ai.intro")}</p>
         <AiSettingsForm s={pub} />
       </section>
-
-      <SmsSection />
 
       <section aria-labelledby="rep-title" className="flex flex-col gap-4">
         <h2 id="rep-title" className="text-title font-bold">{t("ai.report.title")}</h2>
@@ -175,6 +192,8 @@ export default async function SettingsPage() {
         </div>
         <p className="text-meta text-muted">{t("ai.report.note")}</p>
       </section>
+        </>
+      )}
     </div>
   );
 }
