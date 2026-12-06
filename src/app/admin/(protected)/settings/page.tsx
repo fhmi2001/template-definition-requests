@@ -6,6 +6,7 @@ import { getAiSettings, publicAiSettings } from "@/server/ai/settings";
 import { monthSpendUsd } from "@/server/ai/check";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { AiSettingsForm } from "./ai-form";
+import { SmsSection } from "./sms-section";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -85,6 +86,8 @@ export default async function SettingsPage() {
         <p className="max-w-[760px] text-small text-muted">{t("ai.intro")}</p>
         <AiSettingsForm s={pub} />
       </section>
+
+      <SmsSection />
 
       <section aria-labelledby="rep-title" className="flex flex-col gap-4">
         <h2 id="rep-title" className="text-title font-bold">{t("ai.report.title")}</h2>

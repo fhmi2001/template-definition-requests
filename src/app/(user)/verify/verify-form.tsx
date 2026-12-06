@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { resendOtpAction, verifyOtpAction } from "@/actions/user-auth";
+import { resendOtpAction, sendSmsOtpAction, verifyOtpAction } from "@/actions/user-auth";
 import { initialState, type ActionState } from "@/lib/action-state";
 import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
@@ -20,20 +20,24 @@ export function VerifyForm({
   resendAvailableAt,
   verifyAction = verifyOtpAction,
   resendAction = resendOtpAction,
+  smsMobile = null,
 }: {
   expiresAt: string | null;
   resendAvailableAt: string | null;
   verifyAction?: VerifyAction;
   resendAction?: ResendAction;
+  /** الجوال مقنّعاً إن كان خيار SMS متاحاً لهذا المستخدم، وإلا null فلا يظهر الزر */
+  smsMobile?: string | null;
 }) {
   const [state, verify] = useActionState(verifyAction, initialState);
   const [resendState, resend] = useActionState(resendAction, initialState);
+  const [smsState, sendSms] = useActionState(sendSmsOtpAction, initialState);
   const [now, setNow] = useState(() => Date.now());
   const t = useT();
   const [code, setCode] = useState("");
 
   // آخر رسالة ظاهرة تخص آخر زر ضُغط (التحقق أو إعادة الإرسال)
-  const [last, setLast] = useState<"verify" | "resend" | null>(null);
+  const [last, setLast] = useState<"verify" | "resend" | "sms" | null>(null);
   useEffect(() => {
     if (state !== initialState) {
       setLast("verify");
@@ -45,7 +49,7 @@ export function VerifyForm({
   const [timers, setTimers] = useState({ expiresAt, resendAvailableAt });
   useEffect(() => {
     if (resendState !== initialState) setLast("resend");
-    if (resendState.ok) {
+    if (resendState.ok || smsState.ok) {
       const t = Date.now();
       setTimers({
         expiresAt: new Date(t + 5 * 60 * 1000).toISOString(),
@@ -53,7 +57,11 @@ export function VerifyForm({
       });
       setCode("");
     }
-  }, [resendState]);
+  }, [resendState, smsState]);
+
+  useEffect(() => {
+    if (smsState !== initialState) setLast("sms");
+  }, [smsState]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -70,6 +78,8 @@ export function VerifyForm({
       {last === "verify" && state.error ? <Alert tone={state.tone ?? "error"}>{state.error}</Alert> : null}
       {last === "resend" && resendState.error ? <Alert tone={resendState.tone ?? "error"}>{resendState.error}</Alert> : null}
       {last === "resend" && resendState.message ? <Alert tone="success">{resendState.message}</Alert> : null}
+      {last === "sms" && smsState.error ? <Alert tone={smsState.tone ?? "error"}>{smsState.error}</Alert> : null}
+      {last === "sms" && smsState.message ? <Alert tone="success">{smsState.message}</Alert> : null}
       {left === 0 && !(last === "verify" && state.error) ? (
         <Alert tone="warning">{t("verify.expired")}</Alert>
       ) : null}
@@ -122,6 +132,19 @@ export function VerifyForm({
           </SubmitButton>
         )}
       </form>
+
+      {smsMobile ? (
+        <form action={sendSms} className="flex flex-col items-center gap-1 border-t border-hair pt-4 text-small text-muted">
+          <span>{t("verify.smsHint")}</span>
+          {cooldown > 0 ? (
+            <span aria-live="off">{t("verify.resendIn", { n: cooldown })}</span>
+          ) : (
+            <SubmitButton variant="ghost" pendingText={t("login.sending")} className="min-h-11 px-2 text-small text-brand-600 underline">
+              {t("verify.smsBtn")} <span dir="ltr">{smsMobile}</span>
+            </SubmitButton>
+          )}
+        </form>
+      ) : null}
     </div>
   );
 }
