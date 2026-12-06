@@ -559,10 +559,13 @@ model AiCheck {
   costUsd      Decimal  @default(0) @map("cost_usd") @db.Decimal(10, 6)
   latencyMs    Int      @default(0) @map("latency_ms")
   error        String?  @db.VarChar(300)
+  /// بصمة (النص + نوع المرسل + الجهة + اسم المرسل + النموذج + نسخة التعليمات) لإعادة استخدام النتيجة دون فحص جديد
+  fingerprint  String?  @db.VarChar(64)
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([createdAt(sort: Desc)])
   @@index([requestId])
+  @@index([fingerprint, createdAt(sort: Desc)])
   @@map("ai_checks")
 }
 
