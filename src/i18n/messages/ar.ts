@@ -1410,6 +1410,7 @@ export const ar = {
   "ri.col.exceptions": "الاستثناءات المستخدمة",
   "ri.col.senderInfo": "المرسل والنوع",
   "ri.col.variables": "المتغيرات",
+  "ri.note.varRepeated": "المتغير «{name}» ورد {n} مرات في النص، فيُحسب {n} متغيرات بنوعه وطوله نفسيهما.",
   // ── end ──
 } satisfies Record<string, Entry>;
 

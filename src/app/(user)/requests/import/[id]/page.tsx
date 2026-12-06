@@ -60,8 +60,9 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
     return o ? o.status === "skipped" : r.verdict === "fail" || r.verdict === "needsName" || (r.verdict === "needsPledge" && !pledged);
   };
   const failedCount = rows.filter(notAccepted).length;
-  // خيارا التنزيل يظهران فقط حين يجتمع في الملف مجتاز وغير مجتاز
-  const showDownloads = failedCount > 0 && failedCount < rows.length;
+  // «غير المجتازة» يظهر متى وُجد منها شيء، و«المجتازة وغير المجتازة» فقط حين يجتمع النوعان
+  const showDownloads = failedCount > 0;
+  const showBoth = failedCount > 0 && failedCount < rows.length;
   const created = outcomes?.filter((o) => o.status === "created").length ?? 0;
 
   const noteList = (notes: Note[]) => (
@@ -142,9 +143,11 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
         <LinkButton href={`/requests/import/${imp.id}/results.xlsx?scope=failed`} variant="outline" prefetch={false}>
           {t("ri.dlFailed")}
         </LinkButton>
-        <LinkButton href={`/requests/import/${imp.id}/results.xlsx?scope=all`} variant="outline" prefetch={false}>
-          {t("ri.dlAll")}
-        </LinkButton>
+        {showBoth ? (
+          <LinkButton href={`/requests/import/${imp.id}/results.xlsx?scope=all`} variant="outline" prefetch={false}>
+            {t("ri.dlAll")}
+          </LinkButton>
+        ) : null}
       </section>
       ) : null}
 
