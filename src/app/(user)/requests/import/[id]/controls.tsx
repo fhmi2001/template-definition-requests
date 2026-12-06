@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useT } from "@/i18n/client";
-import { applyRequestImportAction, cancelRequestImportAction, uploadImportPledgeAction } from "@/actions/request-imports";
+import { applyRequestImportAction, cancelRequestImportAction, saveAwarenessNamesAction, uploadImportPledgeAction } from "@/actions/request-imports";
 import { initialState } from "@/lib/action-state";
 import { Alert, ConfirmButton, SubmitButton } from "@/components/ui";
 
@@ -49,5 +49,39 @@ export function ImportDecision({ importId, count, canApply }: { importId: string
         </form>
       </div>
     </div>
+  );
+}
+
+/** اسم الجهة (Client Name) لكل قالب من نوع Awareness: شرط لقبول القالب. */
+export function AwarenessNames({ importId, rows }: { importId: string; rows: { row: number; sender: string; template: string }[] }) {
+  const [state, action] = useActionState(saveAwarenessNamesAction.bind(null, importId), initialState);
+  const t = useT();
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      {state.error ? <Alert>{state.error}</Alert> : null}
+      {state.ok && state.message ? <Alert tone="success">{state.message}</Alert> : null}
+      <ul className="flex flex-col gap-3">
+        {rows.map((r) => (
+          <li key={r.row} className="flex flex-wrap items-center gap-3">
+            <span className="min-w-[220px] text-small">
+              <span className="tabular-nums text-muted">#{r.row}</span> · <bdi dir="ltr" className="font-mono">{r.sender}</bdi> · <bdi>{r.template}</bdi>
+            </span>
+            <input
+              name={`name_${r.row}`}
+              maxLength={255}
+              dir="auto"
+              aria-label={t("ri.nameLabel", { row: r.row })}
+              placeholder={t("ri.namePlaceholder")}
+              className="min-w-[240px] flex-1 rounded-xl border border-field bg-white px-3 py-2 text-body"
+            />
+          </li>
+        ))}
+      </ul>
+      <div>
+        <SubmitButton variant="secondary" pendingText={t("ri.checking")}>
+          {t("ri.nameSave")}
+        </SubmitButton>
+      </div>
+    </form>
   );
 }

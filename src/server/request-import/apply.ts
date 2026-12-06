@@ -28,13 +28,17 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
   const claimed = await db.requestImport.updateMany({ where: { id: imp.id, status: "PREVIEW" }, data: { status: "APPLIED" } });
   if (claimed.count !== 1) return { ok: false, error: "ri.err.notPreview" };
 
-  const candidates = stored.filter((r) => r.verdict !== "fail");
+  const candidates = stored.filter((r) => r.verdict !== "fail" && r.verdict !== "needsName");
   const fresh = await validateRows(await loadContext(actor.client), candidates.map((r) => r.input), { ai: false });
   const freshByRow = new Map(fresh.map((r) => [r.input.row, r]));
 
   const outcomes: ApplyOutcome[] = [];
   const created: { referenceNo: number; senderName: string; senderType: string; templateName: string }[] = [];
   for (const row of stored) {
+    if (row.verdict === "needsName") {
+      outcomes.push({ row: row.input.row, status: "skipped", reason: { level: "warning", k: "ri.note.needsName" } });
+      continue;
+    }
     if (row.verdict === "fail") {
       outcomes.push({ row: row.input.row, status: "skipped", reason: { level: "error", k: "ri.res.failed" } });
       continue;

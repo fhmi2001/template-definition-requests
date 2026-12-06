@@ -20,7 +20,7 @@ export function proxy(request: NextRequest) {
     if (!request.cookies.has("tdr_admin")) return notFound(request);
   }
 
-  if ((pathname.startsWith("/home") || pathname.startsWith("/request")) && !request.cookies.has("tdr_session")) {
+  if ((pathname.startsWith("/home") || pathname.startsWith("/start") || pathname.startsWith("/request")) && !request.cookies.has("tdr_session")) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
@@ -28,5 +28,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/home/:path*", "/request/:path*", "/requests"],
+  matcher: ["/admin", "/admin/:path*", "/home/:path*", "/start", "/request/:path*", "/requests"],
 };

@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LoginPage() {
-  if (await getUserSession()) redirect("/home");
+  if (await getUserSession()) redirect("/start");
   const { t } = await getT();
 
   return (
