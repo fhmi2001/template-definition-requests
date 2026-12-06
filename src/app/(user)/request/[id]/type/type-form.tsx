@@ -180,7 +180,7 @@ export function TypeForm({
         </div>
       ) : null}
 
-      <StepFooter backHref={backHref} backLabel={fromReview ? t("review.back") : t("common.previous")}>
+      <StepFooter backHref={backHref} backLabel={fromReview ? t("review.back") : t("common.previous")} resetDraftId={draftId}>
         <SubmitButton pendingText={t("common.saving")} className="min-w-32">
           {fromReview ? t("review.save") : t("common.next")}
         </SubmitButton>

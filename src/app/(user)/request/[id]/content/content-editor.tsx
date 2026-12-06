@@ -471,6 +471,19 @@ export function ContentEditor({
             </div>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            {text ? (
+              <button
+                type="button"
+                onClick={() => {
+                  apply("", null);
+                  forceRender();
+                  areaRef.current?.focus();
+                }}
+                className="min-h-8 text-meta font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-600"
+              >
+                {t("content.clear")}
+              </button>
+            ) : null}
             <SaveStatus status={autosave.status} onRetry={() => void autosave.flush()} kept={kept} />
             <p id="content-count" className="ms-auto flex tabular-nums flex-wrap items-baseline justify-end gap-x-2 text-meta text-muted">
               <span dir="ltr" className={length > TEMPLATE_MAX_LENGTH ? "font-semibold text-danger-600" : undefined}>
@@ -794,7 +807,7 @@ export function ContentEditor({
           </div>
         </dialog>
         {showSavedLater ? <Alert tone="success">{t("req.ok.draftSaved")}</Alert> : null}
-        <StepFooter backHref={backHref} backLabel={fromReview ? t("review.back") : t("common.previous")}>
+        <StepFooter backHref={backHref} backLabel={fromReview ? t("review.back") : t("common.previous")} resetDraftId={draftId}>
           <button type="button" onClick={() => void saveDraft()} disabled={busy} className={buttonClass("secondary")}>
             {drafting ? t("common.saving") : t("content.saveLater")}
           </button>

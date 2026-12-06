@@ -46,7 +46,7 @@ export function SubmitPanel({
           ) : null}
         </Alert>
       ) : null}
-      <StepFooter backHref={backHref} backLabel={t("common.previous")}>
+      <StepFooter backHref={backHref} backLabel={t("common.previous")} resetDraftId={draftId}>
         <ConfirmButton
           variant="primary"
           className="min-w-40"
