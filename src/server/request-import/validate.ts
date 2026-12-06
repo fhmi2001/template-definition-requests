@@ -16,7 +16,6 @@ import {
   evaluateTemplate,
   findTokens,
   messageSignature,
-  normalizeTemplate,
   tokenText,
   sanitizeSpecs,
   type Evaluation,
@@ -182,8 +181,20 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
       if (missing.length) {
         for (const n of missing) notes.push(err("ri.err.varNotDeclared", { n }));
       } else {
-        const specs = sanitizeSpecs(Array.from({ length: IMPORT_MAX_VARIABLES }, (_, i) => declared.find((d) => d.n === i + 1) ?? { type: null, length: null }));
-        const norm = normalizeTemplate(replaced, specs);
+        // كل موضع للمتغير في النص يُحسب متغيراً مستقلاً (كما في المنصة) بنفس نوع المتغير وطوله
+        const specs = sanitizeSpecs(tokens.map((tk) => declared.find((d) => d.n === tk.number) ?? { type: null, length: null }));
+        let text = "";
+        let last = 0;
+        tokens.forEach((tk, idx) => {
+          text += replaced.slice(last, tk.start) + tokenText(idx + 1);
+          last = tk.end;
+        });
+        text += replaced.slice(last);
+        const norm = { text, specs };
+        for (const d of declared) {
+          const times = tokens.filter((tk) => tk.number === d.n).length;
+          if (times > 1) notes.push({ level: "info", k: "ri.note.varRepeated", p: { name: d.name || `Var${d.n}`, n: times } });
+        }
         p.varNames = tokens.map((tk) => declared.find((d) => d.n === tk.number)?.name ?? "");
         p.text = norm.text;
         p.specs = norm.specs;

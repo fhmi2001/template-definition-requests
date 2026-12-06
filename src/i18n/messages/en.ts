@@ -1394,5 +1394,6 @@ export const en: Record<MessageKey, Entry> = {
   "ri.col.exceptions": "Exceptions used",
   "ri.col.senderInfo": "Sender and type",
   "ri.col.variables": "Variables",
+  "ri.note.varRepeated": "Variable \"{name}\" appears {n} times in the text, so it counts as {n} variables with the same type and length.",
   // ── end ──
 };
