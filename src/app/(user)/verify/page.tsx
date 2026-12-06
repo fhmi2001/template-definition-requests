@@ -15,11 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("verify.title") };
 }
 
-export default async function VerifyPage() {
+export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ via?: string }> }) {
   if (await getUserSession()) redirect("/home");
   const email = await getPendingOtpEmail();
   if (!email) redirect("/login");
   const { t } = await getT();
+  const wantSms = (await searchParams).via === "sms";
 
   const otp = await db.otpCode.findFirst({
     where: { email, consumedAt: null },
@@ -30,6 +31,7 @@ export default async function VerifyPage() {
   // خيار SMS يظهر فقط لمن له جوال محفوظ وكانت الخدمة مفعّلة
   const owner = await db.user.findUnique({ where: { email }, select: { mobile: true } });
   const smsMobile = owner?.mobile && smsReady(await getSmsSettings()) ? maskMobile(owner.mobile) : null;
+  const viaSms = wantSms && !!smsMobile; // رمز الجوال أُرسل: نعرض شاشة إدخاله
 
   return (
     <AuthShell
@@ -45,16 +47,18 @@ export default async function VerifyPage() {
           <span className="text-meta font-semibold text-brand-600">{t("verify.step2")}</span>
           <h1 className="text-page font-bold">{t("verify.heading")}</h1>
           <p className="text-body text-muted">
-            {t("verify.sentTo")}{" "}
+            {viaSms ? t("verify.sentToMobile") : t("verify.sentTo")}{" "}
             <span dir="ltr" className="font-semibold text-ink">
-              {maskEmail(email)}
+              {viaSms ? smsMobile : maskEmail(email)}
             </span>{" "}
             ·{" "}
             <FooterLink href="/login">{t("verify.changeEmail")}</FooterLink>
           </p>
         </div>
         <VerifyForm
+          key={otp?.createdAt.toISOString() ?? "none"}
           smsMobile={smsMobile}
+          via={viaSms ? "sms" : "email"}
           expiresAt={otp?.expiresAt.toISOString() ?? null}
           resendAvailableAt={
             otp ? new Date(otp.createdAt.getTime() + OTP_RESEND_COOLDOWN_SEC * 1000).toISOString() : null
