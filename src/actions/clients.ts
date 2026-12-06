@@ -9,6 +9,7 @@ import { requireAdmin } from "@/server/auth/dal";
 import { requestMeta } from "@/server/http-meta";
 import { SenderLinkConflict, checkSendersForClient, linkSenders, senderProblemsMessage } from "@/server/client-senders";
 import { createClientSchema, emailListSchema, fieldErrors, senderNameListSchema, updateClientSchema, uuidSchema } from "@/lib/validation";
+import { normalizeMobile } from "@/lib/mobile";
 import type { ActionState } from "@/lib/action-state";
 import { getT } from "@/i18n/server";
 import type { T } from "@/i18n/translate";
@@ -217,6 +218,31 @@ export async function toggleEmailAction(userId: string) {
   });
   revalidatePath(LIST);
   revalidatePath(detail(user.clientId));
+}
+
+/** تعديل جوال مستخدم (من لوحة الإدارة فقط). فارغ = إزالة الجوال. تكرار الرقم مقبول. */
+export async function setUserMobileAction(userId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { admin } = await requireAdmin();
+  const { t } = await getT();
+  const id = parseId(userId);
+  const raw = String(formData.get("mobile") ?? "").trim();
+  const values = { mobile: raw };
+  const mobile = raw ? normalizeMobile(raw) : null;
+  if (raw && !mobile) return { fields: { mobile: t("clients.err.mobile") }, values };
+  const user = await db.user.findUnique({ where: { id }, select: { clientId: true, email: true, mobile: true } });
+  if (!user) redirect(LIST);
+  if (user.mobile !== mobile) {
+    await db.user.update({ where: { id }, data: { mobile } });
+    await audit({
+      adminId: admin.id,
+      action: "client.mobile_set",
+      entityType: "client",
+      entityId: user.clientId,
+      metadata: { email: user.email, from: user.mobile, to: mobile },
+    });
+  }
+  revalidatePath(detail(user.clientId));
+  return { ok: true, message: t("clients.ok.mobile"), values: { mobile: mobile ?? "" } };
 }
 
 export async function removeEmailAction(userId: string) {

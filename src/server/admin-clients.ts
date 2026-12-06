@@ -97,7 +97,7 @@ export const clientRowSelect = {
   notes: true,
   isActive: true,
   createdAt: true,
-  users: { orderBy: [{ isActive: "desc" }, { createdAt: "asc" }], select: { id: true, email: true, isActive: true } },
+  users: { orderBy: [{ isActive: "desc" }, { createdAt: "asc" }], select: { id: true, email: true, isActive: true, mobile: true } },
   senders: { orderBy: { nameKey: "asc" }, select: { id: true, name: true, crNumber: true, enterpriseUnifiedNumber: true } },
   _count: { select: { requests: { where: { status: "SUBMITTED" } } } },
 } satisfies Prisma.ClientSelect;

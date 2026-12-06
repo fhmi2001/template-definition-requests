@@ -15,9 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("ci.title") };
 }
 
-const COLUMNS: { key: "name" | "email" | "sender"; required: boolean; note: MessageKey }[] = [
+const COLUMNS: { key: "name" | "email" | "mobile" | "sender"; required: boolean; note: MessageKey }[] = [
   { key: "name", required: true, note: "ci.col.nameNote" },
   { key: "email", required: true, note: "ci.col.emailNote" },
+  { key: "mobile", required: false, note: "ci.col.mobileNote" },
   { key: "sender", required: false, note: "ci.col.senderNote" },
 ];
 

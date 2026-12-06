@@ -51,6 +51,7 @@ export async function applyClientImport(importId: string, adminId: string): Prom
         const newClients: Prisma.ClientCreateManyInput[] = [];
         const newUsers: Prisma.UserCreateManyInput[] = [];
         const links: { id: string; client_id: string }[] = [];
+        const fills: { email: string; mobile: string }[] = [];
         for (const c of plan.clients) {
           if (c.status === "create") {
             c.clientId = uuidv7();
@@ -59,13 +60,21 @@ export async function applyClientImport(importId: string, adminId: string): Prom
           }
           if ((c.status === "create" || c.status === "update") && c.clientId) {
             const clientId = c.clientId;
-            newUsers.push(...c.addEmails.map((email) => ({ clientId, email })));
+            newUsers.push(...c.addEmails.map((email) => ({ clientId, email, mobile: c.addMobiles[email] ?? null })));
+            fills.push(...c.fillMobiles);
             links.push(...c.addSenders.map((s) => ({ id: s.id, client_id: clientId })));
           }
         }
 
         if (newClients.length) await tx.client.createMany({ data: newClients });
         if (newUsers.length) await tx.user.createMany({ data: newUsers });
+        if (fills.length) {
+          // تعبئة جوال مستخدمين موجودين بلا جوال فقط (لا يُغيَّر جوال مسجّل)
+          await tx.$executeRaw`
+            UPDATE "users" AS u SET "mobile" = v.mobile, "updated_at" = ${new Date()}
+            FROM jsonb_to_recordset(${JSON.stringify(fills)}::jsonb) AS v(email text, mobile text)
+            WHERE u."email" = v.email AND u."mobile" IS NULL`;
+        }
         if (links.length) {
           // ربط جماعي باستعلام واحد، ولا يمس مرسلاً ارتبط بعميل آخر في هذه اللحظة
           const linked = await tx.$executeRaw`

@@ -131,6 +131,8 @@ model User {
   clientId    String    @map("client_id") @db.Uuid
   email       String    @unique @db.VarChar(254) /// يُخزَّن lowercase بعد التطبيع
   fullName    String?   @map("full_name") @db.VarChar(150)
+  /// جوال سعودي بصيغة 966 + 9 أرقام تبدأ بـ 5 (مثل 966552889989). تُرسل إليه رموز الدخول عبر SMS فقط
+  mobile      String?   @db.VarChar(12)
   isActive    Boolean   @default(true) @map("is_active")
   lastLoginAt DateTime? @map("last_login_at")
   /// Matrix: معرّف مستخدم الكونسول، والحساب الذي جاء منه، ومصدره (CONSOLE_USER | ACCOUNT_EMAIL)
@@ -146,6 +148,7 @@ model User {
   attachments RequestAttachment[]
 
   @@index([clientId])
+  @@index([mobile])
   @@map("users")
 }
 

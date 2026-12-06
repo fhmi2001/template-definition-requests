@@ -151,6 +151,7 @@ export default async function ClientImportPreviewPage({
         create: formatNumber(totals.create),
         update: formatNumber(totals.update),
         emails: formatNumber(totals.emails),
+        mobiles: formatNumber(totals.mobiles),
         senders: formatNumber(totals.senders),
       })
     : "";
@@ -233,6 +234,7 @@ export default async function ClientImportPreviewPage({
             <Tile label={t(done ? "ci.tile.created" : "ci.tile.new")} value={totals.create} tone="brand" />
             <Tile label={t(done ? "ci.tile.updated" : "ci.tile.toUpdate")} value={totals.update} />
             <Tile label={t("ci.tile.emails")} value={totals.emails} />
+            <Tile label={t("ci.tile.mobiles")} value={totals.mobiles} />
             <Tile label={t(done ? "ci.tile.linked" : "ci.tile.toLink")} value={totals.senders} />
             <Tile label={t("ci.ps.unchanged")} value={totals.unchanged} />
             <Tile label={t("ci.tile.errors")} value={errors} tone={errors ? "danger" : undefined} />
