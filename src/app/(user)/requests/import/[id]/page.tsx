@@ -55,6 +55,13 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   const acceptable = pass + (pledged ? needsPledge : 0);
   const blockedByPledge = needsPledge > 0 && !pledged;
   const canApply = preview && !expired && acceptable > 0 && !blockedByPledge;
+  const notAccepted = (r: RowResult) => {
+    const o = outcomeByRow.get(r.input.row);
+    return o ? o.status === "skipped" : r.verdict === "fail" || r.verdict === "needsName" || (r.verdict === "needsPledge" && !pledged);
+  };
+  const failedCount = rows.filter(notAccepted).length;
+  // خيارا التنزيل يظهران فقط حين يجتمع في الملف مجتاز وغير مجتاز
+  const showDownloads = failedCount > 0 && failedCount < rows.length;
   const created = outcomes?.filter((o) => o.status === "created").length ?? 0;
 
   const noteList = (notes: Note[]) => (
@@ -130,6 +137,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
         </section>
       ) : null}
 
+      {showDownloads ? (
       <section className="flex flex-wrap items-center gap-2">
         <LinkButton href={`/requests/import/${imp.id}/results.xlsx?scope=failed`} variant="outline" prefetch={false}>
           {t("ri.dlFailed")}
@@ -138,6 +146,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
           {t("ri.dlAll")}
         </LinkButton>
       </section>
+      ) : null}
 
       <section className="overflow-x-auto rounded-2xl border border-line bg-white">
         <table className="w-full min-w-[820px] text-start text-small">
