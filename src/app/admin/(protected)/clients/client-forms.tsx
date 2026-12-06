@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { addEmailsAction, createClientAction, linkSendersAction, updateClientAction } from "@/actions/clients";
+import { setUserMobileAction, addEmailsAction, createClientAction, linkSendersAction, updateClientAction } from "@/actions/clients";
 import { initialState } from "@/lib/action-state";
 import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
@@ -185,6 +185,30 @@ export function LinkSendersForm({ clientId }: { clientId: string }) {
       <div>
         <SubmitButton pendingText={t("clients.linking")}>{t("clients.link")}</SubmitButton>
       </div>
+    </form>
+  );
+}
+
+/** جوال مستخدم: تعديل من الإدارة فقط (966 ثم 5 ثم 8 أرقام، وفارغ = بدون SMS). */
+export function MobileForm({ userId, mobile }: { userId: string; mobile: string | null }) {
+  const t = useT();
+  const [state, action] = useActionState(setUserMobileAction.bind(null, userId), initialState);
+  return (
+    <form action={action} className="flex flex-col gap-1" noValidate>
+      <div className="flex items-center gap-2">
+        <input
+          name="mobile"
+          dir="ltr"
+          inputMode="numeric"
+          aria-label={t("col.mobile")}
+          placeholder="9665XXXXXXXX"
+          defaultValue={state.values?.mobile ?? mobile ?? ""}
+          className={`${inputClass(!!state.fields?.mobile)} min-h-10 w-40 font-mono text-[13px]`}
+        />
+        <SubmitButton className="min-h-10 px-3 text-[13px]">{t("common.save")}</SubmitButton>
+      </div>
+      {state.fields?.mobile ? <p className="text-[12px] text-danger-600">{state.fields.mobile}</p> : null}
+      {state.ok && state.message ? <p className="text-[12px] text-brand-700">{state.message}</p> : null}
     </form>
   );
 }

@@ -2,6 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import { cleanText, plainCell } from "@/server/import/normalize";
 import { cleanSenderName, clientNameSchema, emailSchema } from "@/lib/validation";
+import { normalizeMobile } from "@/lib/mobile";
 import { encodeMsg, type MessageKey, type Params } from "@/i18n/translate";
 
 /** خطأ يمنع قراءة الملف كله (مفتاح رسالة يُترجم عند العرض). */
@@ -24,11 +25,13 @@ export type FileIssue = {
   value: string | null;
 };
 export type Item = { value: string; row: number };
+/** بريد مع جواله (اختياري): الجوال يخص هذا البريد وحده */
+export type EmailItem = Item & { mobile?: string };
 export type ParsedClient = {
   key: string; // الاسم بأحرف صغيرة: لتجميع الصفوف ومطابقة العملاء الموجودين
   name: string;
   rows: number[];
-  emails: Item[];
+  emails: EmailItem[];
   senders: Item[]; // أسماء المرسلين كما كُتبت في الملف
 };
 type ParsedFile = {
@@ -48,6 +51,7 @@ const HEADER_SCAN_ROWS = 10;
 export const COLUMN_LABEL = {
   name: "Client Name",
   email: "Email",
+  mobile: "Mobile",
   sender: "Sender Name",
 } as const;
 type ColumnKey = keyof typeof COLUMN_LABEL;
@@ -56,6 +60,7 @@ type ColumnKey = keyof typeof COLUMN_LABEL;
 export const HEADER_ALIASES: Record<ColumnKey, string[]> = {
   name: ["Client Name", "Client", "Customer Name", "Customer", "Company Name", "Company", "اسم العميل", "العميل", "اسم الشركة", "اسم الجهة", "اسم المنشأة"],
   email: ["Email", "Emails", "E-mail", "Email Address", "Email Addresses", "البريد الإلكتروني", "البريد", "الإيميل", "الإيميلات", "ايميل"],
+  mobile: ["Mobile", "Mobile Number", "Phone", "Phone Number", "Cell", "الجوال", "رقم الجوال", "جوال", "الهاتف الجوال", "رقم الهاتف"],
   sender: ["Sender Name", "Sender Names", "Sender", "Senders", "اسم المرسل", "أسماء المرسلين", "المرسل", "المرسلين"],
 };
 
@@ -165,7 +170,8 @@ export async function readClientsFile(buffer: Buffer): Promise<ParsedFile> {
     const nameText = cleanText(plainCell(cell("name"))).text;
     const emailsRaw = rawText(cell("email"));
     const sendersRaw = rawText(cell("sender"));
-    if (!nameText && !emailsRaw && !sendersRaw) continue;
+    const mobileRaw = rawText(cell("mobile"));
+    if (!nameText && !emailsRaw && !sendersRaw && !mobileRaw) continue;
     totalRows++;
 
     if (!nameText) {
@@ -216,6 +222,24 @@ export async function readClientsFile(buffer: Buffer): Promise<ParsedFile> {
       }
       emailOwner.set(email, { key, row: r });
       group.emails.push({ value: email, row: r });
+    }
+
+    // الجوال: يخص البريد الوحيد في الصف نفسه (لا يُستخدم لغيره أبداً).
+    // غير الصالح (دولي/ناقص/بدون بريد) لا يُحفظ، والبريد نفسه يُستورد بلا جوال (فلا يظهر له خيار SMS).
+    // تكرار الرقم مقبول (بين بريدين أو عميلين).
+    if (mobileRaw) {
+      const mobile = normalizeMobile(mobileRaw);
+      const rowEmails = (emailsRaw ? splitEmailCell(emailsRaw) : []).map((e) => emailSchema.safeParse(e)).filter((p) => p.success).map((p) => p.data as string);
+      const skip = (message: string) =>
+        addIssue({ row: r, column: COLUMN_LABEL.mobile, severity: "WARNING", message, value: mobileRaw.slice(0, 300) });
+      if (!mobile) skip(encodeMsg("ci.issue.badMobile"));
+      else if (!emailsRaw) skip(encodeMsg("ci.issue.mobileNoEmail"));
+      else if (splitEmailCell(emailsRaw).length !== 1) skip(encodeMsg("ci.issue.mobileOneEmail"));
+      else if (rowEmails.length === 1) {
+        const item = group.emails.find((e) => e.value === rowEmails[0]);
+        if (item && item.mobile && item.mobile !== mobile) skip(encodeMsg("ci.issue.mobileConflict", { mobile: item.mobile }));
+        else if (item) item.mobile = mobile;
+      }
     }
 
     // أسماء المرسلين

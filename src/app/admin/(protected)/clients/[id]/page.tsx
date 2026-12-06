@@ -15,7 +15,7 @@ import { linkedSendersForAdmin } from "@/server/client-senders";
 import { uuidSchema } from "@/lib/validation";
 import { formatDateTime, formatNumber, excelDate } from "@/lib/format";
 import { senderStatus, todayRiyadh } from "@/lib/sender-status";
-import { AddEmailsForm, EditClientForm, LinkSendersForm } from "../client-forms";
+import { AddEmailsForm, EditClientForm, LinkSendersForm, MobileForm } from "../client-forms";
 import { SenderStatusChip } from "../../senders/sender-ui";
 import { senderTypeLabel } from "@/lib/sender-types";
 import { Alert, ConfirmButton } from "@/components/ui";
@@ -142,10 +142,11 @@ export default async function ClientDetailPage({
           <p className="rounded-xl bg-warn-50 px-3.5 py-3 text-sm text-warn-700">{t("clientDetail.noEmails")}</p>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-line">
-            <table aria-labelledby="emails-title" className="w-full min-w-[620px] border-collapse text-sm">
+            <table aria-labelledby="emails-title" className="w-full min-w-[820px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.email")}</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">{t("col.mobile")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.status")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.lastLogin")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">
@@ -158,6 +159,9 @@ export default async function ClientDetailPage({
                   <tr key={u.id} className="border-b border-hair last:border-0">
                     <td dir="ltr" className="px-4 py-3 font-mono text-[13px]">
                       {u.email}
+                    </td>
+                    <td className="px-4 py-3">
+                      <MobileForm userId={u.id} mobile={u.mobile} />
                     </td>
                     <td className="px-4 py-3">
                       {u.isActive ? (

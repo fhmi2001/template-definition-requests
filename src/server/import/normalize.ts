@@ -15,6 +15,7 @@ export function plainCell(value: unknown): CellValue {
     const v = value as Record<string, unknown>;
     if (Array.isArray(v.richText)) return v.richText.map((p) => (p as { text?: string }).text ?? "").join("");
     if ("result" in v) return plainCell(v.result); // خلية معادلة
+    if ("formula" in v || "sharedFormula" in v) return null; // معادلة بلا قيمة محفوظة: تُعد فارغة
     if (typeof v.text === "string") return v.text; // رابط
     if ("error" in v) return null;
   }

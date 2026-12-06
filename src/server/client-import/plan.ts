@@ -18,6 +18,8 @@ export type PlanClient = {
   clientId: string | null; // العميل الموجود، أو الجديد بعد التنفيذ
   clientActive: boolean | null;
   addEmails: string[];
+  addMobiles: Record<string, string>; // بريد جديد ← جواله
+  fillMobiles: { email: string; mobile: string }[]; // بريد موجود بلا جوال: يُعبَّأ جواله
   keptEmails: string[]; // في الملف ومسجّلة لنفس العميل مسبقاً
   addSenders: { id: string; name: string }[];
   keptSenders: string[]; // في الملف ومرتبطة بنفس العميل مسبقاً
@@ -30,6 +32,7 @@ export type PlanTotals = {
   unchanged: number;
   rejected: number;
   emails: number;
+  mobiles: number;
   senders: number;
 };
 
@@ -45,10 +48,11 @@ export async function buildPlan(parsed: ParsedClient[], tx: Db = db): Promise<Pl
   const emails = [...new Set(parsed.flatMap((c) => c.emails.map((e) => e.value)))];
   const senderNames = parsed.flatMap((c) => c.senders.map((s) => s.value));
 
+
   const [clients, users, senders] = await Promise.all([
     tx.client.findMany({ select: { id: true, name: true, isActive: true } }),
     emails.length
-      ? tx.user.findMany({ where: { email: { in: emails } }, select: { email: true, clientId: true, client: { select: { name: true } } } })
+      ? tx.user.findMany({ where: { email: { in: emails } }, select: { email: true, mobile: true, clientId: true, client: { select: { name: true } } } })
       : [],
     lookupSenders(senderNames, tx),
   ]);
@@ -73,6 +77,8 @@ export async function buildPlan(parsed: ParsedClient[], tx: Db = db): Promise<Pl
       clientId: null,
       clientActive: null,
       addEmails: [],
+      addMobiles: {},
+      fillMobiles: [],
       keptEmails: [],
       addSenders: [],
       keptSenders: [],
@@ -97,9 +103,20 @@ export async function buildPlan(parsed: ParsedClient[], tx: Db = db): Promise<Pl
 
     for (const e of pc.emails) {
       const owner = userByEmail.get(e.value);
-      if (!owner) plan.addEmails.push(e.value);
-      else if (target && owner.clientId === target.id) plan.keptEmails.push(e.value);
-      else {
+      const mobile = e.mobile; // تكرار الجوال مقبول
+      if (!owner) {
+        plan.addEmails.push(e.value);
+        if (mobile) plan.addMobiles[e.value] = mobile;
+      } else if (target && owner.clientId === target.id) {
+        plan.keptEmails.push(e.value);
+        if (mobile) {
+          if (!owner.mobile) plan.fillMobiles.push({ email: e.value, mobile });
+          else if (owner.mobile !== mobile) {
+            // تغيير جوال مستخدم موجود يتم من صفحة العميل في لوحة الإدارة فقط
+            problems.push({ row: e.row, column: COLUMN_LABEL.mobile, severity: "WARNING", message: encodeMsg("ci.issue.mobileDiffers"), value: mobile });
+          }
+        }
+      } else {
         problems.push({ row: e.row, column: COLUMN_LABEL.email, severity: "ERROR", message: encodeMsg("ci.issue.emailOwned", { client: owner.client.name }), value: e.value });
       }
     }
@@ -140,7 +157,7 @@ export async function buildPlan(parsed: ParsedClient[], tx: Db = db): Promise<Pl
       }
     }
 
-    const adds = plan.addEmails.length + plan.addSenders.length;
+    const adds = plan.addEmails.length + plan.addSenders.length + plan.fillMobiles.length;
     if (!target) {
       if (plan.addEmails.length) plan.status = "create";
       else {
@@ -185,11 +202,12 @@ export async function buildPlan(parsed: ParsedClient[], tx: Db = db): Promise<Pl
     p.visibleSenders = (p.clientId ? (currentByClient.get(p.clientId) ?? 0) : 0) + (addedVisible.get(p) ?? 0);
   }
 
-  const totals: PlanTotals = { create: 0, update: 0, unchanged: 0, rejected: 0, emails: 0, senders: 0 };
+  const totals: PlanTotals = { create: 0, update: 0, unchanged: 0, rejected: 0, emails: 0, mobiles: 0, senders: 0 };
   for (const c of out) {
     totals[c.status]++;
     if (c.status === "create" || c.status === "update") {
       totals.emails += c.addEmails.length;
+      totals.mobiles += Object.keys(c.addMobiles).length + c.fillMobiles.length;
       totals.senders += c.addSenders.length;
     }
   }
