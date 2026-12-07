@@ -1415,5 +1415,7 @@ export const en: Record<MessageKey, Entry> = {
   "ri.aiHoldTitle": "AI check not started",
   "ri.aiHoldBody": "The AI check was not run on {n} template(s) because the file has errors in the basic rules. Fix the errors and re-upload, or start the AI check for the passed templates only.",
   "ri.aiStart": "Run AI check on passed templates",
+  "ri.tab.passed": "Passed",
+  "ri.tab.failed": "Not passed",
   // ── end ──
 };
