@@ -86,15 +86,29 @@ export async function findDuplicateRequest(draft: {
   senderType: string | null;
   awarenessClientName: string | null;
   content: string | null;
-}): Promise<DuplicateRequest | null> {
+}, preloaded?: DuplicateCandidate[]): Promise<DuplicateRequest | null> {
   if (!draft.senderType || !draft.content?.trim()) return null;
   const target = comparableMessage(draft.content, messageSignature(draft.senderType, draft.awarenessClientName));
-  const candidates = await db.templateRequest.findMany({
+  const candidates = (preloaded ?? (await loadDuplicateCandidates(draft.senderName, draft.senderType))).filter((c) => c.id !== draft.id);
+  for (const c of candidates) {
+    const message = comparableMessage(c.content ?? "", messageSignature(c.senderType, c.awarenessClientName));
+    if (message === target) {
+      const { awarenessClientName: _a, content: _c, ...rest } = c;
+      return { ...rest, message };
+    }
+  }
+  return null;
+}
+
+export type DuplicateCandidate = Awaited<ReturnType<typeof loadDuplicateCandidates>>[number];
+
+/** طلبات المرسل ونوعه المقدَّمة وغير المرفوضة: تُجلب مرة واحدة وتُعاد مقارنتها في الذاكرة (للرفع الجماعي). */
+export async function loadDuplicateCandidates(senderName: string, senderType: string) {
+  return db.templateRequest.findMany({
     where: {
-      id: { not: draft.id },
       status: "SUBMITTED",
-      senderName: draft.senderName,
-      senderType: draft.senderType,
+      senderName,
+      senderType,
       OR: [{ reviewStatus: null }, { reviewStatus: { not: "REJECTED" } }],
     },
     orderBy: { submittedAt: "desc" },
@@ -111,14 +125,6 @@ export async function findDuplicateRequest(draft: {
       content: true,
     },
   });
-  for (const c of candidates) {
-    const message = comparableMessage(c.content ?? "", messageSignature(c.senderType, c.awarenessClientName));
-    if (message === target) {
-      const { awarenessClientName: _a, content: _c, ...rest } = c;
-      return { ...rest, message };
-    }
-  }
-  return null;
 }
 
 /** رقم الطلب كما يظهر للعميل: TDR-000123 */
