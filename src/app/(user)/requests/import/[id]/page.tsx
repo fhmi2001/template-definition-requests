@@ -161,14 +161,14 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       ) : null}
 
       <section className="overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-[1000px] table-fixed border-collapse text-small">
+        <table className="w-full min-w-[880px] table-fixed border-collapse text-small">
           <colgroup>
-            <col className="w-[56px]" />
+            <col className="w-[44px]" />
+            <col className="w-[160px]" />
+            <col className="w-[130px]" />
             <col className="w-[210px]" />
-            <col className="w-[170px]" />
-            <col className="w-[260px]" />
-            <col className="w-[240px]" />
-            <col className="w-[320px]" />
+            <col className="w-[180px]" />
+            <col />
           </colgroup>
           <thead className="bg-canvas-2 text-meta text-muted">
             <tr>
@@ -184,6 +184,8 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
               const o = outcomeByRow.get(r.input.row);
               const i = r.input;
               const d = r.data;
+              // الخانات الفارغة (حتى 10 متغيرات في الملف) لا تُعرض
+              const enteredVars = i.vars.filter((v) => v.name || v.type || v.length);
               const notes = o?.status === "skipped" && o.reason ? [o.reason, ...r.notes] : r.notes;
               return (
                 <tr key={i.row} className="border-b border-line align-top last:border-b-0">
@@ -223,10 +225,10 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
                           </li>
                         ))}
                       </ul>
-                    ) : i.vars.length > 0 ? (
+                    ) : enteredVars.length > 0 ? (
                       // الصف غير المجتاز: تُعرض المتغيرات كما أدخلها العميل في الملف
                       <ul className="flex flex-col gap-2">
-                        {i.vars.map((v, k) => (
+                        {enteredVars.map((v, k) => (
                           <li key={k} className="flex flex-col rounded-lg bg-canvas-2 px-2 py-1.5">
                             <span dir="auto" className="truncate text-meta font-semibold">{v.name || "—"}</span>
                             <span dir="ltr" className="text-meta text-muted">
