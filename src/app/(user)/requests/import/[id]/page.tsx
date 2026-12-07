@@ -161,19 +161,18 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       ) : null}
 
       <section className="overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-[1240px] table-fixed border-collapse text-small">
+        <table className="w-full min-w-[1000px] table-fixed border-collapse text-small">
           <colgroup>
             <col className="w-[56px]" />
             <col className="w-[210px]" />
             <col className="w-[170px]" />
             <col className="w-[260px]" />
             <col className="w-[240px]" />
-            <col className="w-[130px]" />
-            <col className="w-[260px]" />
+            <col className="w-[320px]" />
           </colgroup>
           <thead className="bg-canvas-2 text-meta text-muted">
             <tr>
-              {(["ri.col.row", "ri.col.template", "ri.col.senderInfo", "ri.col.message", "ri.col.variables", "ri.col.status", "ri.col.notes"] as const).map((k) => (
+              {(["ri.col.row", "ri.col.template", "ri.col.senderInfo", "ri.col.message", "ri.col.variables", "ri.col.status"] as const).map((k) => (
                 <th key={k} className="border-b border-line px-3 py-3 text-start font-semibold">
                   {t(k)}
                 </th>
@@ -224,6 +223,18 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
                           </li>
                         ))}
                       </ul>
+                    ) : i.vars.length > 0 ? (
+                      // الصف غير المجتاز: تُعرض المتغيرات كما أدخلها العميل في الملف
+                      <ul className="flex flex-col gap-2">
+                        {i.vars.map((v, k) => (
+                          <li key={k} className="flex flex-col rounded-lg bg-canvas-2 px-2 py-1.5">
+                            <span dir="auto" className="truncate text-meta font-semibold">{v.name || "—"}</span>
+                            <span dir="ltr" className="text-meta text-muted">
+                              {v.type || "—"} · {t("ri.col.varLength")} {v.length || "—"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     ) : (
                       <span className="text-muted">—</span>
                     )}
@@ -236,8 +247,8 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
                     {o ? (
                       <div className="mt-1 text-meta text-muted">{o.status === "created" ? referenceText(o.referenceNo ?? null) : t("ri.status.skipped")}</div>
                     ) : null}
+                    {notes.length ? <div className="mt-2">{noteList(notes)}</div> : null}
                   </td>
-                  <td className="px-3 py-3">{notes.length ? noteList(notes) : <span className="text-muted">—</span>}</td>
                 </tr>
               );
             })}
