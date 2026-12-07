@@ -29,9 +29,10 @@ const CHIP = {
 } as const;
 const NOTE_STYLE = { error: "text-danger-700", warning: "text-warn-700", info: "text-muted" } as const;
 
-export default async function ImportPreviewPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ImportPreviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { user, client } = await requireUser();
   const { t } = await getT();
+  const tabParam = (await searchParams).tab;
   const id = uuidSchema.safeParse((await params).id);
   if (!id.success) notFound();
   const imp = await db.requestImport.findFirst({
@@ -64,6 +65,15 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   // «غير المجتازة» يظهر متى وُجد منها شيء، و«المجتازة وغير المجتازة» فقط حين يجتمع النوعان
   const showDownloads = failedCount > 0;
   const showBoth = failedCount > 0 && failedCount < rows.length;
+  // تبويبان: المجتازة وغير المجتازة (بعد الاعتماد: ما أُنشئ وما تُخطّي)
+  const isPassed = (r: RowResult) => {
+    const o = outcomeByRow.get(r.input.row);
+    return o ? o.status === "created" : r.verdict === "pass" || r.verdict === "needsPledge";
+  };
+  const passedRows = rows.filter(isPassed);
+  const failedRows = rows.filter((r) => !isPassed(r));
+  const tab: "passed" | "failed" = tabParam === "failed" || (tabParam !== "passed" && passedRows.length === 0) ? "failed" : "passed";
+  const shownRows = tab === "failed" ? failedRows : passedRows;
   const created = outcomes?.filter((o) => o.status === "created").length ?? 0;
 
   const noteList = (notes: Note[]) => (
@@ -160,6 +170,19 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       </section>
       ) : null}
 
+      <nav className="flex gap-2" aria-label="results">
+        {([["passed", passedRows.length, "ri.tab.passed"], ["failed", failedRows.length, "ri.tab.failed"]] as const).map(([k, n, label]) => (
+          <a
+            key={k}
+            href={`/requests/import/${imp.id}?tab=${k}`}
+            aria-current={tab === k ? "page" : undefined}
+            className={`rounded-xl border px-4 py-2 text-small font-semibold ${tab === k ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-white text-ink-2"}`}
+          >
+            {t(label)} <span className="tabular-nums">({n})</span>
+          </a>
+        ))}
+      </nav>
+
       <section className="overflow-x-auto rounded-2xl border border-line bg-white">
         <table className="w-full min-w-[880px] table-fixed border-collapse text-small">
           <colgroup>
@@ -180,7 +203,12 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {shownRows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-3 py-8 text-center text-muted">—</td>
+              </tr>
+            ) : null}
+            {shownRows.map((r) => {
               const o = outcomeByRow.get(r.input.row);
               const i = r.input;
               const d = r.data;
