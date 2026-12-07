@@ -11,7 +11,7 @@ import { markTokens } from "@/lib/template-rules";
 import { PageHeader, UserShell } from "@/components/user-shell";
 import { LinkButton } from "@/components/link-button";
 import { Alert } from "@/components/ui";
-import { AwarenessNames, CheckProgress, StartAi, ImportDecision, PledgeUpload } from "./controls";
+import { AwarenessNames, CheckProgress, ImportDecision, PledgeUpload } from "./controls";
 
 export const maxDuration = 60;
 
@@ -44,8 +44,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
   const rows = imp.rows as unknown as RowResult[];
   const outcomes = (imp.result as unknown as ApplyOutcome[] | null) ?? null;
   const outcomeByRow = new Map(outcomes?.map((o) => [o.row, o]));
-  const checking = imp.status === "PREVIEW" && rows.some((r) => r.verdict === "pending" || (r.aiPending && r.aiQueued));
-  const aiWaiting = rows.filter((r) => r.aiPending && !r.aiQueued).length;
+  const checking = imp.status === "PREVIEW" && rows.some((r) => r.verdict === "pending");
   const pledged = !!imp.pledgeSha256;
   const count = (v: RowResult["verdict"]) => rows.filter((r) => r.verdict === v).length;
   const pass = count("pass");
@@ -56,7 +55,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
   const expired = preview && importIsExpired(imp.createdAt);
   const acceptable = pass + (pledged ? needsPledge : 0);
   const blockedByPledge = needsPledge > 0 && !pledged;
-  const canApply = preview && !expired && acceptable > 0 && !blockedByPledge && aiWaiting === 0;
+  const canApply = preview && !expired && acceptable > 0 && !blockedByPledge;
   const notAccepted = (r: RowResult) => {
     const o = outcomeByRow.get(r.input.row);
     return o ? o.status === "skipped" : r.verdict === "fail" || r.verdict === "needsName" || (r.verdict === "needsPledge" && !pledged);
@@ -102,7 +101,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
       </PageHeader>
 
       {checking ? (
-        <CheckProgress importId={imp.id} total={rows.length} initialDone={rows.filter((r) => r.verdict !== "pending" && !(r.aiPending && r.aiQueued)).length} />
+        <CheckProgress importId={imp.id} total={rows.length} initialDone={rows.filter((r) => r.verdict !== "pending").length} />
       ) : null}
 
       {checking ? null : (
@@ -119,14 +118,6 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
       {expired ? <Alert tone="warning">{t("ri.err.expired")}</Alert> : null}
       {outcomes ? (
         <Alert tone={created > 0 ? "success" : "warning"}>{t("ri.applied", { created, skipped: outcomes.length - created })}</Alert>
-      ) : null}
-
-      {preview && !expired && aiWaiting > 0 ? (
-        <section className="flex flex-col gap-3 rounded-2xl border border-warn-200 bg-white p-5">
-          <h2 className="text-title font-bold">{t("ri.aiHoldTitle")}</h2>
-          <p className="text-meta text-ink-2">{t("ri.aiHoldBody", { n: aiWaiting })}</p>
-          <StartAi importId={imp.id} />
-        </section>
       ) : null}
 
       {preview && !expired && needsName > 0 ? (
@@ -153,7 +144,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
           <h2 className="text-title font-bold">{t("ri.decision")}</h2>
           {needsName > 0 ? <Alert tone="warning">{t("ri.nameSkipWarn", { n: needsName })}</Alert> : null}
           {blockedByPledge ? <Alert tone="warning">{t("ri.blockedByPledge")}</Alert> : null}
-          <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} />
+          <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} verify={rows.some((r) => r.aiPending)} />
         </section>
       ) : null}
 
