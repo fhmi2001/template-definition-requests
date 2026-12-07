@@ -104,7 +104,15 @@ export function CheckProgress({ importId, total, initialDone }: { importId: stri
     (async () => {
       try {
         for (let guard = 0; guard < 500 && !cancelled; guard++) {
-          const r = await checkImportStepAction(importId);
+          // مهلة لكل خطوة وإعادة محاولة تلقائية (قد تُقطع الدالة بمهلة الخادم؛ الخطوة آمنة للإعادة)
+          let r: Awaited<ReturnType<typeof checkImportStepAction>> | null = null;
+          for (let tries = 0; tries < 3 && !r && !cancelled; tries++) {
+            r = await Promise.race([
+              checkImportStepAction(importId).catch(() => null),
+              new Promise<null>((res) => setTimeout(() => res(null), 40_000)),
+            ]);
+          }
+          if (!r) return setError(t("ri.checkFailed"));
           if (!r.ok) return setError(r.error);
           if (r.phase === "done") {
             setDone(r.total);

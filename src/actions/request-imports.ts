@@ -104,7 +104,7 @@ export async function saveAwarenessNamesAction(importId: string, _prev: ActionSt
 }
 
 export type CheckProgress = { ok: true; phase: "rules" | "ai" | "done"; done: number; total: number } | { ok: false; error: string };
-const AI_CHUNK = 8;
+const AI_CHUNK = 4;
 
 /**
  * خطوة فحص واحدة تستدعيها صفحة المعاينة بالتتابع: الأولى تفحص الشروط والتكرار لكل الصفوف،

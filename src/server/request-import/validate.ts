@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { availableSendersForClient } from "@/server/client-senders";
-import { findDuplicateRequest, referenceText } from "@/server/requests";
+import { findDuplicateRequest, loadDuplicateCandidates, referenceText, type DuplicateCandidate } from "@/server/requests";
 import { reviewContent } from "@/lib/content-review";
 import { AWARENESS, SENDER_TYPES, allowedSenderTypes, isTypeBlocked, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
 import { awarenessClientNameSchema, senderNameKey, templateSchema } from "@/lib/validation";
@@ -226,7 +226,7 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
 }
 
 /** الفحوص التي تحتاج قاعدة البيانات والذكاء الاصطناعي. */
-async function finish(p: Prepared) {
+async function finish(p: Prepared, cache: Map<string, Promise<DuplicateCandidate[]>>) {
   if (p.notes.some((n) => n.level === "error") || !p.sender || !p.senderType || !p.evaluation) return;
   const draft = {
     id: randomUUID(),
@@ -235,7 +235,9 @@ async function finish(p: Prepared) {
     awarenessClientName: p.awareness,
     content: p.text,
   };
-  const dup = await findDuplicateRequest(draft);
+  const key = `${draft.senderName}\u0000${draft.senderType}`;
+  if (!cache.has(key)) cache.set(key, loadDuplicateCandidates(draft.senderName, draft.senderType));
+  const dup = await findDuplicateRequest(draft, await cache.get(key)!);
   if (dup) {
     p.notes.push(
       err("ri.err.dupDb", { ref: referenceText(dup.referenceNo), status: dup.reviewStatus ? `rv.${dup.reviewStatus}` : "—" }),
@@ -266,9 +268,11 @@ export async function validateRows(ctx: ImportContext, inputs: RowInput[]): Prom
   }
 
   // قاعدة البيانات والذكاء الاصطناعي بالتوازي المحدود
+  // طلبات كل مرسل تُجلب مرة واحدة فقط بدل مرة لكل صف
+  const dupCache = new Map<string, Promise<DuplicateCandidate[]>>();
   const queue = [...prepared];
   const worker = async () => {
-    for (let p = queue.shift(); p; p = queue.shift()) await finish(p);
+    for (let p = queue.shift(); p; p = queue.shift()) await finish(p, dupCache);
   };
   await Promise.all(Array.from({ length: Math.min(10, queue.length) }, worker));
 
