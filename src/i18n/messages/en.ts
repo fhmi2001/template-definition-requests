@@ -1397,9 +1397,8 @@ export const en: Record<MessageKey, Entry> = {
   "ri.note.varRepeated": "Variable \"{name}\" appears {n} times in the text, so it counts as {n} variables with the same type and length.",
   "ri.err.varNotInText": "Variable name \"{name}\" is not in the message text. It must appear exactly as written (letter case and brackets).",
   "ri.err.varRepeated": "Variable name \"{name}\" appears {n} times in the text. It must appear only once, so use a different variable name for each position.",
-  "ri.aiHoldTitle": "AI check not started",
-  "ri.aiHoldBody": "The AI check was not run on {n} template(s) because the file has errors in the basic rules. Fix the errors and re-upload, or start the AI check for the passed templates only.",
-  "ri.aiStart": "Run AI check on passed templates",
+  "ri.verifyTitle": "Re-verifying templates",
+  "ri.verifyBody": "Please wait. The templates are submitted automatically once verification completes.",
   "ri.tab.passed": "Passed",
   "ri.tab.failed": "Not passed",
   // ── end ──
