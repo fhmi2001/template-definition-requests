@@ -9,10 +9,10 @@ import { requireUser } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import type { ActionState } from "@/lib/action-state";
 import { uuidSchema } from "@/lib/validation";
-import { IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES, type RowResult } from "@/lib/request-import";
+import { IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES, type AppliedItem, type RowResult } from "@/lib/request-import";
 import { RequestFileError, readRequestsFile } from "@/server/request-import/read";
 import { aiBlocking, loadContext, runRowAi, validateRows } from "@/server/request-import/validate";
-import { applyRequestImport, importIsExpired } from "@/server/request-import/apply";
+import { applyImportStep, importIsExpired } from "@/server/request-import/apply";
 
 const BASE = "/requests/import";
 
@@ -139,21 +139,30 @@ export async function checkImportStepAction(importId: string): Promise<CheckProg
   return { ok: true, phase: left ? "ai" : "done", done: rows.length - left, total: rows.length };
 }
 
-export async function applyRequestImportAction(importId: string, _prev: ActionState): Promise<ActionState> {
+export type ApplyProgress = { ok: true; done: number; total: number; finished: boolean; items: AppliedItem[] } | { ok: false; error: string };
+
+/**
+ * خطوة تقديم واحدة (حتى 10 قوالب) تستدعيها نافذة التقدم بالتتابع. آمنة للإعادة: لا يتكرر قالب سُجّل.
+ */
+export async function applyImportStepAction(importId: string): Promise<ApplyProgress> {
   const { user, client } = await requireUser();
   const { t, locale } = await getT();
   const id = uuidSchema.safeParse(importId);
-  if (!id.success) return { error: t("v.invalidIdDot") };
-  const outcome = await applyRequestImport(id.data, { userId: user.id, client: { id: client.id, name: client.name }, locale });
-  if (!outcome.ok) return { error: t(outcome.error) };
-  revalidatePath(`${BASE}/${id.data}`);
-  revalidatePath("/requests");
-  redirect(`${BASE}/${id.data}`);
+  if (!id.success) return { ok: false, error: t("v.invalidIdDot") };
+  const r = await applyImportStep(id.data, { userId: user.id, client: { id: client.id, name: client.name }, locale }, t.x);
+  if (!r.ok) return { ok: false, error: t(r.error) };
+  if (r.finished) {
+    revalidatePath(`${BASE}/${id.data}`);
+    revalidatePath("/requests");
+  }
+  return r;
 }
 
 export async function cancelRequestImportAction(importId: string): Promise<void> {
   const { client } = await requireUser();
   const imp = await ownPreview(importId, client.id);
-  if (imp) await db.requestImport.update({ where: { id: imp.id }, data: { status: "CANCELLED", pledgeData: null, finishedAt: new Date() } });
+  // بعد أن يبدأ التسجيل لا يُلغى (سُجّل بعض القوالب فعلاً)
+  const started = imp ? ((await db.requestImport.findUnique({ where: { id: imp.id }, select: { result: true } }))?.result as unknown[] | null)?.length : 0;
+  if (imp && !started) await db.requestImport.update({ where: { id: imp.id }, data: { status: "CANCELLED", pledgeData: null, finishedAt: new Date() } });
   redirect(BASE);
 }
