@@ -6,7 +6,7 @@ import { referenceText } from "@/server/requests";
 import { escapeHtml as e, sendEmail } from "./send";
 import { MAIL, emailLayout } from "./layout";
 
-type Created = { referenceNo: number; senderName: string; senderType: string; templateName: string };
+type Created = { referenceNo: number; senderName: string; senderType: string; templateName: string | null };
 
 /** بريد واحد بملخص دفعة الإكسل (بدل بريد استلام لكل طلب). */
 export async function sendImportSummary(args: { clientId: string; userId: string; locale: string; created: Created[]; skipped: number }) {
@@ -23,7 +23,7 @@ export async function sendImportSummary(args: { clientId: string; userId: string
     const cell = `padding:8px 10px;border-top:1px solid ${MAIL.hair};text-align:${align};vertical-align:top`;
     const rows = args.created
       .map(
-        (c) => `<tr><td dir="ltr" style="${cell};font-family:Consolas,monospace">${e(referenceText(c.referenceNo))}</td><td dir="ltr" style="${cell}">${e(c.senderName)}</td><td dir="ltr" style="${cell}">${e(c.senderType)}</td><td dir="auto" style="${cell}">${e(c.templateName)}</td></tr>`,
+        (c) => `<tr><td dir="ltr" style="${cell};font-family:Consolas,monospace">${e(referenceText(c.referenceNo))}</td><td dir="ltr" style="${cell}">${e(c.senderName)}</td><td dir="ltr" style="${cell}">${e(c.senderType)}</td><td dir="auto" style="${cell}">${e(c.templateName ?? "")}</td></tr>`,
       )
       .join("");
     const html = emailLayout(
@@ -37,7 +37,7 @@ export async function sendImportSummary(args: { clientId: string; userId: string
       </table>`,
       680,
     );
-    const text = [t("mail.bulk.heading"), t("mail.bulk.body", { n }), "", ...args.created.map((c) => `${referenceText(c.referenceNo)} | ${c.senderName} | ${c.senderType} | ${c.templateName}`)].join("\n");
+    const text = [t("mail.bulk.heading"), t("mail.bulk.body", { n }), "", ...args.created.map((c) => `${referenceText(c.referenceNo)} | ${c.senderName} | ${c.senderType} | ${c.templateName ?? ""}`)].join("\n");
     await sendEmail({ to, subject: t("mail.bulk.subject", { n }), html, text });
   } catch (err) {
     console.error("[request-import] تعذّر إرسال بريد ملخص الدفعة", err);
