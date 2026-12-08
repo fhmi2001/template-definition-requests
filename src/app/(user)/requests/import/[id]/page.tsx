@@ -44,7 +44,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
   const rows = imp.rows as unknown as RowResult[];
   const outcomes = (imp.result as unknown as ApplyOutcome[] | null) ?? null;
   const outcomeByRow = new Map(outcomes?.map((o) => [o.row, o]));
-  const checking = imp.status === "PREVIEW" && rows.some((r) => r.verdict === "pending");
+  const checking = imp.status === "PREVIEW" && rows.some((r) => r.verdict === "pending" || r.aiPending);
   const pledged = !!imp.pledgeSha256;
   const count = (v: RowResult["verdict"]) => rows.filter((r) => r.verdict === v).length;
   const pass = count("pass");
@@ -101,7 +101,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
       </PageHeader>
 
       {checking ? (
-        <CheckProgress importId={imp.id} total={rows.length} initialDone={rows.filter((r) => r.verdict !== "pending").length} />
+        <CheckProgress importId={imp.id} total={rows.length} initialDone={rows.filter((r) => r.verdict !== "pending" && !r.aiPending).length} />
       ) : null}
 
       {checking ? null : (
@@ -144,7 +144,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
           <h2 className="text-title font-bold">{t("ri.decision")}</h2>
           {needsName > 0 ? <Alert tone="warning">{t("ri.nameSkipWarn", { n: needsName })}</Alert> : null}
           {blockedByPledge ? <Alert tone="warning">{t("ri.blockedByPledge")}</Alert> : null}
-          <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} verify={rows.some((r) => r.aiPending)} />
+          <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} />
         </section>
       ) : null}
 

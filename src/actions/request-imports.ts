@@ -117,60 +117,26 @@ export async function checkImportStepAction(importId: string): Promise<CheckProg
   if (!imp) return { ok: false, error: t("ri.err.notPreview") };
   const full = await db.requestImport.findUnique({ where: { id: imp.id }, select: { rows: true } });
   let rows = (full?.rows ?? []) as unknown as RowResult[];
-  if (rows.some((r) => r.verdict === "pending")) {
-    // فحص كل الشروط (دون ذكاء اصطناعي). الفحص الذكي يتأخر إلى لحظة تقديم القوالب المجتازة
-    const ctx = await loadContext(client);
-    rows = await validateRows(ctx, rows.map((r) => r.input));
-    await db.requestImport.update({ where: { id: imp.id }, data: { rows: rows as unknown as Prisma.InputJsonValue } });
-  }
-  return { ok: true, phase: "done", done: rows.length, total: rows.length };
-}
-
-/** عند تقديم المجتازة: بدء صفحة إعادة التحقق إن بقي فحص ذكي معلّق، وإلا يُقدَّم مباشرة. */
-export async function beginVerifyAction(importId: string): Promise<void> {
-  const { client } = await requireUser();
-  const imp = await ownPreview(importId, client.id);
-  if (!imp) redirect(BASE);
-  redirect(`${BASE}/${imp.id}/verify`);
-}
-
-export type VerifyProgress =
-  | { ok: false; error: string }
-  | { ok: true; phase: "verify"; done: number; total: number }
-  | { ok: true; phase: "errors" | "ready" };
-
-/** خطوة من «إعادة التحقق»: تفحص دفعة صغيرة؛ عند انتهائها إما أخطاء جديدة (العودة للنتائج) أو جاهز للتقديم. */
-export async function verifyStepAction(importId: string): Promise<VerifyProgress> {
-  const { client } = await requireUser();
-  const { t } = await getT();
-  const imp = await ownPreview(importId, client.id);
-  if (!imp) return { ok: false, error: t("ri.err.notPreview") };
-  const full = await db.requestImport.findUnique({ where: { id: imp.id }, select: { rows: true } });
-  let rows = (full?.rows ?? []) as unknown as RowResult[];
+  const ctx = await loadContext(client);
   const save = (r: RowResult[]) => db.requestImport.update({ where: { id: imp.id }, data: { rows: r as unknown as Prisma.InputJsonValue } });
-  if (rows.some((r) => r.verdict === "pending")) return { ok: false, error: t("ri.err.notChecked") };
 
-  // أول خطوة: نعلّم الصفوف المطلوب فحصها لحساب التقدم
-  if (!rows.some((r) => r.aiQueued) && rows.some((r) => r.aiPending)) {
-    rows = rows.map((r) => (r.aiPending ? { ...r, aiQueued: true } : r));
+  if (rows.some((r) => r.verdict === "pending")) {
+    // المرحلة الأولى: الشروط وعدم التكرار. ثم يبدأ الفحص الإضافي مباشرة لكل ما اجتازها
+    rows = await validateRows(ctx, rows.map((r) => r.input));
     await save(rows);
+    const waiting = rows.some((r) => r.aiPending);
+    return { ok: true, phase: waiting ? "ai" : "done", done: rows.filter((r) => !r.aiPending).length, total: rows.length };
   }
-  const pending = rows.filter((r) => r.aiPending && r.aiQueued);
-  if (pending.length > 0) {
-    const ctx = await loadContext(client);
-    const blocking = await aiBlocking();
-    const checked = await Promise.all(pending.slice(0, AI_CHUNK).map((r) => runRowAi(ctx, r, blocking).catch(() => ({ ...r, aiPending: false }))));
-    const byRow = new Map(checked.map((r) => [r.input.row, r]));
-    rows = rows.map((r) => byRow.get(r.input.row) ?? r);
-    await save(rows);
-    const queued = rows.filter((r) => r.aiQueued).length;
-    const left = rows.filter((r) => r.aiPending && r.aiQueued).length;
-    if (left > 0) return { ok: true, phase: "verify", done: queued - left, total: queued };
-  }
-  // اكتمل: أخطاء جديدة؟ (صف كان مجتازاً وسقط الآن) ثم تصفير العلامة
-  const newErrors = rows.some((r) => r.aiQueued && r.verdict === "fail");
-  await save(rows.map((r) => (r.aiQueued ? { ...r, aiQueued: false } : r)));
-  return { ok: true, phase: newErrors ? "errors" : "ready" };
+  const pending = rows.filter((r) => r.aiPending);
+  if (pending.length === 0) return { ok: true, phase: "done", done: rows.length, total: rows.length };
+  const blocking = await aiBlocking();
+  // نتيجة كل رسالة تُحفظ ببصمتها (انظر runAiCheck) فلا تُفحص الرسالة نفسها مرة ثانية
+  const checked = await Promise.all(pending.slice(0, AI_CHUNK).map((r) => runRowAi(ctx, r, blocking).catch(() => ({ ...r, aiPending: false }))));
+  const byRow = new Map(checked.map((r) => [r.input.row, r]));
+  rows = rows.map((r) => byRow.get(r.input.row) ?? r);
+  await save(rows);
+  const left = rows.filter((r) => r.aiPending).length;
+  return { ok: true, phase: left ? "ai" : "done", done: rows.length - left, total: rows.length };
 }
 
 export async function applyRequestImportAction(importId: string, _prev: ActionState): Promise<ActionState> {
