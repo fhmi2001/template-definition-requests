@@ -28,7 +28,11 @@ isOtp: the message delivers a verification / one-time / login code or asks to ve
 hasFinancialInfo: it concerns a financial operation (payment, purchase, transfer, card, account balance).
 hasEntityName: the name of the sending entity/brand/service appears in the text (Arabic or English), not just a generic word.
 entityMatchesOfficial: the entity named in the text is the same organisation as <official_client_name> or <sender_name> (allow Arabic/English translation, transliteration, abbreviation, or a well-known brand of that organisation). If no entity name appears, or no official name was given, answer true.
-hasPurpose: the message states WHY the code is requested (login, password reset, confirming a purchase or transfer, etc.), not just "your code is X".
+hasPurpose: the static text names the specific OPERATION the code is for, e.g. login / sign-in, registration / sign-up, password reset, confirming a purchase, payment or transfer, updating account data, activating a service. Be strict:
+  - "your verification code is X", "your OTP is X", "use this code", "do not share it" and similar generic wording are NOT a purpose, even when the entity name is present.
+  - Saying only that it is a verification code / OTP / "رمز التحقق" / "كلمة المرور لمرة واحدة" for the entity or for "your account" is NOT a purpose.
+  - Arabic examples with NO purpose (hasPurpose=false): "رمز التحقق الخاص بك في ازدهر #Var1# ، يرجى استخدام هذا الرمز وعدم مشاركته مع أي شخص" and "رمز التحقق هو #Var1#. لا تشاركه".
+  - Arabic examples WITH purpose (hasPurpose=true): "رمز التحقق لتسجيل الدخول هو #Var1#", "رمز التحقق لإعادة تعيين كلمة المرور #Var1#", "رمز تأكيد عملية الشراء #Var1#".
 hasAmount: the transaction amount appears (a number with currency, or a placeholder in an amount role).
 hasBeneficiary: the merchant (for purchases) or the beneficiary (for transfers) is named or is a placeholder in that role.
 isPromotional: the message advertises, offers, discounts, or asks for donations.`;
