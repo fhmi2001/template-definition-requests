@@ -53,6 +53,23 @@ export type RowResult = {
   };
 };
 
+/** قالب سُجّل (أو تعذّر تسجيله) في خطوة التقديم: يُعرض في نافذة التقدم بكامل بياناته. */
+export type AppliedItem = {
+  row: number;
+  status: "created" | "skipped";
+  reference: string;
+  senderName: string;
+  senderType: string;
+  customerType: string | null;
+  awarenessClientName: string | null;
+  templateName: string;
+  templateDescription: string;
+  content: string;
+  variables: { name: string; type: string | null; length: number | null }[];
+  /** نص السبب مترجماً (عند التخطي) */
+  reason?: string;
+};
+
 export type ApplyOutcome = {
   row: number;
   status: "created" | "skipped";

@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
-import { applyRequestImportAction, cancelRequestImportAction, checkImportStepAction, saveAwarenessNamesAction, uploadImportPledgeAction } from "@/actions/request-imports";
+import { applyImportStepAction, cancelRequestImportAction, checkImportStepAction, saveAwarenessNamesAction, uploadImportPledgeAction } from "@/actions/request-imports";
 import { initialState } from "@/lib/action-state";
 import { Alert, ConfirmButton, SubmitButton } from "@/components/ui";
+import { buttonClass } from "@/components/button-styles";
+import { markTokens } from "@/lib/template-rules";
+import type { AppliedItem } from "@/lib/request-import";
 
 /** رفع خطاب التعهد الواحد للدفعة. */
 export function PledgeUpload({ importId, uploadedName }: { importId: string; uploadedName: string | null }) {
@@ -31,24 +34,182 @@ export function PledgeUpload({ importId, uploadedName }: { importId: string; upl
   );
 }
 
-export function ImportDecision({ importId, count, canApply }: { importId: string; count: number; canApply: boolean }) {
-  const [state, action] = useActionState(applyRequestImportAction.bind(null, importId), initialState);
+/**
+ * التقديم: زر يفتح نافذة تأكيد ثم نافذة تقدم تسجّل القوالب على دفعات (10 في كل خطوة)
+ * وتعرض كل قالب سُجّل بكامل بياناته. إن أُغلقت الصفحة في منتصفها تُستأنف عند فتحها (resume).
+ */
+export function ImportDecision({ importId, count, canApply, resume }: { importId: string; count: number; canApply: boolean; resume: boolean }) {
+  const router = useRouter();
   const t = useT();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
+  const [stage, setStage] = useState<"idle" | "confirm" | "running" | "done" | "error">(resume && canApply ? "running" : "idle");
+  const [items, setItems] = useState<AppliedItem[]>([]);
+  const [done, setDone] = useState(0);
+  const [total, setTotal] = useState(count);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run() {
+    setStage("running");
+    setError(null);
+    for (let guard = 0; guard < 300; guard++) {
+      // مهلة لكل خطوة وإعادة محاولة تلقائية: الخطوة آمنة للإعادة ولا تكرر قالباً سُجّل
+      let r: Awaited<ReturnType<typeof applyImportStepAction>> | null = null;
+      for (let tries = 0; tries < 3 && !r; tries++) {
+        r = await Promise.race([
+          applyImportStepAction(importId).catch(() => null),
+          new Promise<null>((res) => setTimeout(() => res(null), 45_000)),
+        ]);
+      }
+      if (!r) return (setError(t("ri.apply.failed")), setStage("error"));
+      if (!r.ok) return (setError(r.error), setStage("error"));
+      const got = r.items;
+      setItems((p) => [...p, ...got.filter((g) => !p.some((x) => x.row === g.row))]);
+      setDone(r.done);
+      setTotal(r.total);
+      if (r.finished) return setStage("done");
+    }
+  }
+
+  useEffect(() => {
+    if (resume && canApply && !started.current) {
+      started.current = true;
+      void run();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    if (stage !== "idle" && !d.open) d.showModal();
+    if (stage === "idle" && d.open) d.close();
+  }, [stage]);
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [items.length]);
+
+  const skippedN = items.filter((i) => i.status === "skipped").length;
+  const created = done - skippedN;
+  const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 100;
+
   return (
     <div className="flex flex-col gap-3">
-      {state.error ? <Alert>{state.error}</Alert> : null}
       <div className="flex flex-wrap items-center gap-2">
         {canApply ? (
-          <form action={action}>
-            <ConfirmButton variant="primary" pendingText={t("ri.submitting")} message={t("ri.confirmSubmit", { n: count })}>
-              {t("ri.submitN", { n: count })}
-            </ConfirmButton>
-          </form>
+          <button type="button" className={buttonClass("primary")} onClick={() => setStage("confirm")}>
+            {t("ri.submitN", { n: count })}
+          </button>
         ) : null}
-        <form action={cancelRequestImportAction.bind(null, importId)}>
-          <ConfirmButton message={t("ri.cancelConfirm")}>{t("common.cancel")}</ConfirmButton>
-        </form>
+        {resume ? null : (
+          <form action={cancelRequestImportAction.bind(null, importId)}>
+            <ConfirmButton message={t("ri.cancelConfirm")}>{t("common.cancel")}</ConfirmButton>
+          </form>
+        )}
       </div>
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="apply-title"
+        onCancel={(e) => (stage === "idle" || stage === "confirm" ? setStage("idle") : e.preventDefault())}
+        className="m-auto w-[min(96vw,1100px)] rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
+      >
+        {stage === "confirm" ? (
+          <div className="flex max-w-[460px] flex-col gap-6 p-6">
+            <p id="apply-title" className="text-body">{t("ri.confirmSubmit", { n: count })}</p>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" autoFocus onClick={() => setStage("idle")} className={buttonClass("secondary")}>{t("common.cancel")}</button>
+              <button type="button" onClick={() => void run()} className={buttonClass("primary")}>{t("ri.submitN", { n: count })}</button>
+            </div>
+          </div>
+        ) : stage === "idle" ? null : (
+          <div className="flex max-h-[90vh] flex-col gap-4 p-5" aria-live="polite">
+            <h2 id="apply-title" className="text-title font-bold">{t("ri.apply.title")}</h2>
+            {stage === "done" ? (
+              <Alert tone={created > 0 ? "success" : "warning"}>{t("ri.apply.complete", { created: done - skippedN, skipped: skippedN })}</Alert>
+            ) : (
+              <>
+                <p className="text-meta text-ink-2">{t("ri.apply.progress", { done, total })}</p>
+                <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-3 w-full overflow-hidden rounded-full bg-canvas-2">
+                  <div className="h-full rounded-full bg-brand-600 transition-all duration-500" style={{ width: `${pct}%` }} />
+                </div>
+                <span className="text-meta tabular-nums text-muted">{pct}%</span>
+                {stage === "running" ? <p className="text-meta text-muted">{t("ri.apply.keepOpen")}</p> : null}
+              </>
+            )}
+            {error ? <Alert>{error}</Alert> : null}
+            <h3 className="text-small font-semibold text-ink-2">{t("ri.apply.registered")} <span className="tabular-nums">({items.length})</span></h3>
+            <div ref={listRef} className="min-h-[120px] flex-1 overflow-auto rounded-xl border border-line">
+              <table className="w-full min-w-[820px] table-fixed border-collapse text-small">
+                <colgroup>
+                  <col className="w-[104px]" />
+                  <col className="w-[150px]" />
+                  <col className="w-[130px]" />
+                  <col className="w-[210px]" />
+                  <col />
+                </colgroup>
+                <thead className="sticky top-0 bg-canvas-2 text-meta text-muted">
+                  <tr>
+                    {(["ri.col.reference", "ri.col.template", "ri.col.senderInfo", "ri.col.message", "ri.col.variables"] as const).map((k) => (
+                      <th key={k} className="border-b border-line px-3 py-2 text-start font-semibold">{t(k)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.length === 0 ? (
+                    <tr><td colSpan={5} className="px-3 py-6 text-center text-muted">{t("ri.apply.empty")}</td></tr>
+                  ) : null}
+                  {items.map((i) => (
+                    <tr key={i.row} className="border-b border-line align-top last:border-b-0">
+                      <td className="px-3 py-3">
+                        <div dir="ltr" className="font-mono font-semibold">{i.reference}</div>
+                        <div className="text-meta tabular-nums text-muted">#{i.row}</div>
+                        {i.status === "skipped" ? <div className="mt-1 text-meta text-danger-700">{i.reason}</div> : null}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div dir="auto" className="font-semibold">{i.templateName || "—"}</div>
+                        <div dir="auto" className="mt-1 whitespace-pre-wrap text-meta text-muted">{i.templateDescription || "—"}</div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div dir="ltr" className="font-mono">{i.senderName || "—"}</div>
+                        <div dir="ltr" className="mt-1 text-meta text-ink-2">{i.senderType || "—"}</div>
+                        {i.customerType ? <div dir="ltr" className="text-meta text-muted">{i.customerType}</div> : null}
+                        {i.awarenessClientName ? <div dir="auto" className="mt-1 text-meta">{i.awarenessClientName}</div> : null}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div dir="auto" className="whitespace-pre-wrap rounded-lg border border-line bg-canvas-2 px-2.5 py-2 leading-relaxed">{markTokens(i.content)}</div>
+                      </td>
+                      <td className="px-3 py-3">
+                        {i.variables.length ? (
+                          <ul className="flex flex-col gap-2">
+                            {i.variables.map((v, k) => (
+                              <li key={k} className="flex flex-col rounded-lg bg-canvas-2 px-2 py-1.5">
+                                <span className="flex items-center justify-between gap-2">
+                                  <span dir="ltr" className="font-mono text-meta font-semibold">#Var{k + 1}#</span>
+                                  <span dir="auto" className="truncate text-meta">{v.name || "—"}</span>
+                                </span>
+                                <span dir="ltr" className="text-meta text-muted">{v.type ?? "—"} · {t("ri.col.varLength")} {v.length ?? "—"}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : <span className="text-muted">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap justify-end gap-3">
+              {stage === "error" ? <button type="button" className={buttonClass("secondary")} onClick={() => void run()}>{t("ri.retry")}</button> : null}
+              {stage === "done" ? (
+                <button type="button" autoFocus className={buttonClass("primary")} onClick={() => (dialogRef.current?.close(), router.refresh())}>{t("ri.apply.back")}</button>
+              ) : null}
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

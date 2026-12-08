@@ -42,7 +42,10 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
   if (!imp) notFound();
 
   const rows = imp.rows as unknown as RowResult[];
-  const outcomes = (imp.result as unknown as ApplyOutcome[] | null) ?? null;
+  // result يُملأ تدريجياً أثناء التسجيل؛ النتيجة النهائية ما بعد الاعتماد فقط
+  const rawResult = (imp.result as unknown as ApplyOutcome[] | null) ?? null;
+  const outcomes = imp.status === "APPLIED" ? rawResult : null;
+  const applying = imp.status === "PREVIEW" && (rawResult?.length ?? 0) > 0;
   const outcomeByRow = new Map(outcomes?.map((o) => [o.row, o]));
   const checking = imp.status === "PREVIEW" && rows.some((r) => r.verdict === "pending" || r.aiPending);
   const pledged = !!imp.pledgeSha256;
@@ -144,7 +147,7 @@ export default async function ImportPreviewPage({ params, searchParams }: { para
           <h2 className="text-title font-bold">{t("ri.decision")}</h2>
           {needsName > 0 ? <Alert tone="warning">{t("ri.nameSkipWarn", { n: needsName })}</Alert> : null}
           {blockedByPledge ? <Alert tone="warning">{t("ri.blockedByPledge")}</Alert> : null}
-          <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} />
+          <ImportDecision importId={imp.id} count={acceptable} canApply={canApply} resume={applying} />
         </section>
       ) : null}
 

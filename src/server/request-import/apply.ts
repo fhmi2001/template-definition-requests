@@ -2,65 +2,116 @@ import "server-only";
 import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
-import { IMPORT_TTL_HOURS, type ApplyOutcome, type RowResult } from "@/lib/request-import";
+import { IMPORT_TTL_HOURS, type AppliedItem, type ApplyOutcome, type Note, type RowResult } from "@/lib/request-import";
 import { sendImportSummary } from "@/server/email/import-summary";
-import type { MessageKey } from "@/i18n/translate";
+import type { MessageKey, TX } from "@/i18n/translate";
+import { referenceText } from "@/server/requests";
 import { loadContext, validateRows } from "./validate";
 
 export const importIsExpired = (createdAt: Date) => Date.now() - createdAt.getTime() > IMPORT_TTL_HOURS * 3600_000;
 
 type Actor = { userId: string; client: { id: string; name: string }; locale: string };
 
-/**
- * يقدّم الصفوف المجتازة كطلبات «مستلمة» بنفس مسار المنصة (السقف اليومي، رقم المرجع، سجل الحالة، البريد).
- * يعيد فحص كل صف عند التقديم لأن البيانات قد تتغير بعد المعاينة (مرسل، طلب مطابق جديد).
- */
-export async function applyRequestImport(importId: string, actor: Actor): Promise<{ ok: true; outcomes: ApplyOutcome[] } | { ok: false; error: MessageKey }> {
-  const imp = await db.requestImport.findFirst({ where: { id: importId, clientId: actor.client.id } });
-  if (!imp || imp.status !== "PREVIEW") return { ok: false, error: "ri.err.notPreview" };
-  if (importIsExpired(imp.createdAt)) return { ok: false, error: "ri.err.expired" };
+/** عدد القوالب التي تُسجَّل في الخطوة الواحدة (تبقى كل خطوة ضمن مهلة الخادم). */
+export const APPLY_BATCH = 10;
 
+export type ApplyStep = { ok: true; done: number; total: number; finished: boolean; items: AppliedItem[] } | { ok: false; error: MessageKey };
+
+const isCreatable = (r: RowResult) => r.verdict !== "fail" && r.verdict !== "needsName";
+
+/**
+ * خطوة تقديم واحدة: تسجّل حتى APPLY_BATCH قالباً من المجتازة كطلبات «مستلمة» بنفس مسار المنصة
+ * (رقم المرجع، سجل الحالة، البريد). تستدعيها الصفحة بالتتابع مع شريط تقدم.
+ * - التقدم محفوظ في result: كل قالب يُسجَّل وتُسجَّل نتيجته في معاملة واحدة، فلا يتكرر قالب
+ *   مهما أُعيدت الخطوة أو تزامنت، وإن انقطع الاتصال يُكمل من حيث توقف.
+ * - يُعاد فحص كل قالب عند تسجيله (مرسل، طلب مطابق جديد، مثلاً من ملف رُفع قبل قليل).
+ * - لا تُعلَّم الدفعة «مقدَّمة» ويُرسل ملخص البريد إلا بعد آخر قالب.
+ */
+export async function applyImportStep(importId: string, actor: Actor, tx: TX): Promise<ApplyStep> {
+  const imp = await db.requestImport.findFirst({ where: { id: importId, clientId: actor.client.id } });
+  if (!imp) return { ok: false, error: "ri.err.notPreview" };
   const stored = imp.rows as unknown as RowResult[];
+  const creatable = new Set(stored.filter(isCreatable).map((r) => r.input.row));
+  const progress = (o: ApplyOutcome[]) => o.filter((x) => creatable.has(x.row)).length;
+
+  if (imp.status === "APPLIED") {
+    return { ok: true, done: creatable.size, total: creatable.size, finished: true, items: [] };
+  }
+  if (imp.status !== "PREVIEW") return { ok: false, error: "ri.err.notPreview" };
+  const prior = (imp.result as unknown as ApplyOutcome[] | null) ?? [];
+  if (prior.length === 0 && importIsExpired(imp.createdAt)) return { ok: false, error: "ri.err.expired" };
   if (stored.some((r) => r.verdict === "pending" || r.aiPending)) return { ok: false, error: "ri.err.notChecked" };
   const hasPledge = !!imp.pledgeData;
   if (!hasPledge && stored.some((r) => r.verdict === "needsPledge")) return { ok: false, error: "ri.err.pledgeRequired" };
 
-  // أخذ الدفعة: لا تُقدَّم مرتين مهما تكرر الضغط
-  const claimed = await db.requestImport.updateMany({ where: { id: imp.id, status: "PREVIEW" }, data: { status: "APPLIED" } });
-  if (claimed.count !== 1) return { ok: false, error: "ri.err.notPreview" };
+  const doneRows = new Set(prior.map((o) => o.row));
+  const items: AppliedItem[] = [];
 
-  const candidates = stored.filter((r) => r.verdict !== "fail" && r.verdict !== "needsName");
-  const fresh = await validateRows(await loadContext(actor.client), candidates.map((r) => r.input));
+  /** يسجّل نتيجة صف في result داخل معاملة (يعيد false إن سبقه إليها غيره). */
+  const record = async (trx: Prisma.TransactionClient, outcome: ApplyOutcome): Promise<boolean> => {
+    const cur = await trx.requestImport.findUnique({ where: { id: imp.id }, select: { status: true, result: true } });
+    const list = (cur?.result as unknown as ApplyOutcome[] | null) ?? [];
+    if (!cur || cur.status !== "PREVIEW" || list.some((o) => o.row === outcome.row)) return false;
+    await trx.requestImport.update({ where: { id: imp.id }, data: { result: [...list, outcome] as unknown as Prisma.InputJsonValue } });
+    return true;
+  };
+  const lockClient = (trx: Prisma.TransactionClient) => trx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${actor.client.id}))`;
+
+  // الصفوف التي لا تُقدَّم أصلاً (راسبة أو تنتظر اسم الجهة): تُسجَّل نتيجتها مرة واحدة
+  for (const row of stored) {
+    if (isCreatable(row) || doneRows.has(row.input.row)) continue;
+    const reason: Note = row.verdict === "needsName" ? { level: "warning", k: "ri.note.needsName" } : { level: "error", k: "ri.res.failed" };
+    await db.$transaction(async (trx) => {
+      await lockClient(trx);
+      await record(trx, { row: row.input.row, status: "skipped", reason });
+    });
+    doneRows.add(row.input.row);
+  }
+
+  const todo = stored.filter((r) => isCreatable(r) && !doneRows.has(r.input.row)).slice(0, APPLY_BATCH);
+  const fresh = todo.length ? await validateRows(await loadContext(actor.client), todo.map((r) => r.input)) : [];
   const freshByRow = new Map(fresh.map((r) => [r.input.row, r]));
 
-  const outcomes: ApplyOutcome[] = [];
-  const created: { referenceNo: number; senderName: string; senderType: string; templateName: string }[] = [];
-  for (const row of stored) {
-    if (row.verdict === "needsName") {
-      outcomes.push({ row: row.input.row, status: "skipped", reason: { level: "warning", k: "ri.note.needsName" } });
-      continue;
-    }
-    if (row.verdict === "fail") {
-      outcomes.push({ row: row.input.row, status: "skipped", reason: { level: "error", k: "ri.res.failed" } });
-      continue;
-    }
+  for (const row of todo) {
     const now = freshByRow.get(row.input.row);
+    const input = row.input;
+    const base = {
+      row: input.row,
+      senderName: now?.senderName ?? row.senderName ?? input.senderName,
+      senderType: now?.data?.senderType ?? input.senderType,
+      customerType: now?.data?.customerType ?? null,
+      awarenessClientName: now?.data?.awarenessClientName ?? (input.awarenessClientName || null),
+      templateName: input.templateName,
+      templateDescription: input.templateDescription,
+      content: now?.data?.content ?? input.message,
+      variables: (now?.data?.variables ?? []).map((v, k) => ({ name: now?.data?.varNames?.[k] ?? "", type: v.type, length: v.length })),
+    };
+    const skip = async (reason: Note) => {
+      const ok = await db.$transaction(async (trx) => {
+        await lockClient(trx);
+        return record(trx, { row: input.row, status: "skipped", reason });
+      });
+      if (ok) items.push({ ...base, status: "skipped", reference: "—", reason: tx(reason.k, reason.p) });
+    };
     if (!now || now.verdict === "fail" || !now.data) {
-      const why = now?.notes.find((n) => n.level === "error");
-      outcomes.push({ row: row.input.row, status: "skipped", reason: why ?? { level: "error", k: "ri.res.failed" } });
+      await skip(now?.notes.find((n) => n.level === "error") ?? { level: "error", k: "ri.res.failed" });
       continue;
     }
     if (now.verdict === "needsPledge" && !hasPledge) {
-      outcomes.push({ row: row.input.row, status: "skipped", reason: { level: "error", k: "ri.err.pledgeRequired" } });
+      await skip({ level: "error", k: "ri.err.pledgeRequired" });
       continue;
     }
     const d = now.data;
     const exceptions = now.exceptions ?? [];
-    const result = await db.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${actor.client.id}))`;
-      const [{ n }] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('template_request_ref_seq') AS n`;
+    const result = await db.$transaction(async (trx) => {
+      await lockClient(trx);
+      // سبقتني خطوة أخرى (إعادة محاولة أو تبويب ثانٍ): لا إنشاء ثانٍ
+      const cur = await trx.requestImport.findUnique({ where: { id: imp.id }, select: { status: true, result: true } });
+      const list = (cur?.result as unknown as ApplyOutcome[] | null) ?? [];
+      if (!cur || cur.status !== "PREVIEW" || list.some((o) => o.row === input.row)) return null;
+      const [{ n }] = await trx.$queryRaw<{ n: bigint }[]>`SELECT nextval('template_request_ref_seq') AS n`;
       const at = new Date();
-      const req = await tx.templateRequest.create({
+      const req = await trx.templateRequest.create({
         data: {
           clientId: actor.client.id,
           userId: actor.userId,
@@ -83,7 +134,7 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
         select: { id: true },
       });
       if (exceptions.length > 0 && imp.pledgeData) {
-        await tx.requestAttachment.create({
+        await trx.requestAttachment.create({
           data: {
             requestId: req.id,
             kind: "PLEDGE",
@@ -96,19 +147,39 @@ export async function applyRequestImport(importId: string, actor: Actor): Promis
           },
         });
       }
-      await tx.requestStatusChange.create({
+      await trx.requestStatusChange.create({
         data: { requestId: req.id, fromStatus: null, toStatus: "RECEIVED", createdAt: at, emailStatus: "SKIPPED", emailError: "bulk-summary" },
+      });
+      await trx.requestImport.update({
+        where: { id: imp.id },
+        data: { result: [...list, { row: input.row, status: "created", referenceNo: Number(n) }] as unknown as Prisma.InputJsonValue },
       });
       return { referenceNo: Number(n) };
     });
-    outcomes.push({ row: row.input.row, status: "created", referenceNo: result.referenceNo });
-    created.push({ referenceNo: result.referenceNo, senderName: now.senderName!, senderType: d.senderType, templateName: d.templateName });
+    if (result) items.push({ ...base, status: "created", reference: referenceText(result.referenceNo) });
   }
 
-  await db.requestImport.update({
-    where: { id: imp.id },
-    data: { result: outcomes as unknown as Prisma.InputJsonValue, finishedAt: new Date(), pledgeData: null },
+  const after_ = await db.requestImport.findUnique({ where: { id: imp.id }, select: { result: true } });
+  const outcomes = (after_?.result as unknown as ApplyOutcome[] | null) ?? [];
+  const finished = stored.every((r) => outcomes.some((o) => o.row === r.input.row));
+  if (finished) await finalize(imp.id, actor, outcomes);
+  return { ok: true, done: progress(outcomes), total: creatable.size, finished, items };
+}
+
+/** آخر قالب سُجّل: تُعلَّم الدفعة مقدَّمة مرة واحدة ويُرسل ملخص البريد. */
+async function finalize(importId: string, actor: Actor, outcomes: ApplyOutcome[]) {
+  const claimed = await db.requestImport.updateMany({
+    where: { id: importId, status: "PREVIEW" },
+    data: { status: "APPLIED", finishedAt: new Date(), pledgeData: null },
   });
-  if (created.length) after(() => sendImportSummary({ clientId: actor.client.id, userId: actor.userId, locale: actor.locale, created, skipped: outcomes.length - created.length }));
-  return { ok: true, outcomes };
+  if (claimed.count !== 1) return;
+  const nos = outcomes.flatMap((o) => (o.status === "created" && o.referenceNo ? [o.referenceNo] : []));
+  if (!nos.length) return;
+  const rows = await db.templateRequest.findMany({
+    where: { clientId: actor.client.id, referenceNo: { in: nos } },
+    orderBy: { referenceNo: "asc" },
+    select: { referenceNo: true, senderName: true, senderType: true, templateName: true },
+  });
+  const created = rows.map((r) => ({ referenceNo: r.referenceNo as number, senderName: r.senderName, senderType: r.senderType as string, templateName: r.templateName }));
+  after(() => sendImportSummary({ clientId: actor.client.id, userId: actor.userId, locale: actor.locale, created, skipped: outcomes.length - created.length }));
 }
