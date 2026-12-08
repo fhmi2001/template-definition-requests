@@ -1377,7 +1377,7 @@ export const en: Record<MessageKey, Entry> = {
   "ri.uploadFile": "Upload file",
   "ri.checkingTitle": "Checking templates",
   "ri.phaseRules": "Checking rules and duplicates…",
-  "ri.phaseAi": "Smart check of templates: {done} of {total}",
+  "ri.phaseAi": "Verifying templates: {done} of {total}",
   "ri.retry": "Retry",
   "ri.checkFailed": "The check could not finish. Press Retry and it continues where it stopped.",
   "ri.err.notChecked": "The file check has not finished yet.",
@@ -1397,8 +1397,6 @@ export const en: Record<MessageKey, Entry> = {
   "ri.note.varRepeated": "Variable \"{name}\" appears {n} times in the text, so it counts as {n} variables with the same type and length.",
   "ri.err.varNotInText": "Variable name \"{name}\" is not in the message text. It must appear exactly as written (letter case and brackets).",
   "ri.err.varRepeated": "Variable name \"{name}\" appears {n} times in the text. It must appear only once, so use a different variable name for each position.",
-  "ri.verifyTitle": "Re-verifying templates",
-  "ri.verifyBody": "Please wait. The templates are submitted automatically once verification completes.",
   "ri.tab.passed": "Passed",
   "ri.tab.failed": "Not passed",
   // ── end ──
