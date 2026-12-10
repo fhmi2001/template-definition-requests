@@ -1,5 +1,6 @@
 "use server";
 
+import { runLogged } from "@/server/app-log";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -17,7 +18,7 @@ import { applyImportStep, importIsExpired } from "@/server/request-import/apply"
 const BASE = "/requests/import";
 
 /** رفع الملف: يُقرأ ويُفحص كل صف بنفس شروط المنصة، ثم تُعرض المعاينة. لا يُقدَّم شيء قبل التأكيد. */
-export async function uploadRequestsFileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+async function uploadRequestsFileActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { userId, client, behalf } = await requireUser();
   const { t } = await getT();
   // وضع النيابة: رفع الإكسل من قسم «رفع طلبات» في لوحة الإدارة
@@ -61,7 +62,7 @@ async function ownPreview(importId: string, clientId: string) {
 }
 
 /** خطاب التعهد الواحد للدفعة: شرط لقبول الصفوف التي تستخدم استثناءً. */
-export async function uploadImportPledgeAction(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function uploadImportPledgeActionImpl(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { client } = await requireUser();
   const { t } = await getT();
   const imp = await ownPreview(importId, client.id);
@@ -81,7 +82,7 @@ export async function uploadImportPledgeAction(importId: string, _prev: ActionSt
 }
 
 /** أسماء الجهات (Client Name) لقوالب Awareness: شرط لقبولها. تُعاد فحوص الصفوف التي أُضيف لها الاسم. */
-export async function saveAwarenessNamesAction(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function saveAwarenessNamesActionImpl(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { client } = await requireUser();
   const { t } = await getT();
   const imp = await ownPreview(importId, client.id);
@@ -112,7 +113,7 @@ const AI_CHUNK = 4;
  * خطوة فحص واحدة تستدعيها صفحة المعاينة بالتتابع: الأولى تفحص الشروط والتكرار لكل الصفوف،
  * ثم كل خطوة تالية تفحص دفعة صغيرة بالذكاء الاصطناعي. التقدم محفوظ في الصفوف نفسها.
  */
-export async function checkImportStepAction(importId: string): Promise<CheckProgress> {
+async function checkImportStepActionImpl(importId: string): Promise<CheckProgress> {
   const { client } = await requireUser();
   const { t } = await getT();
   const imp = await ownPreview(importId, client.id);
@@ -146,7 +147,7 @@ export type ApplyProgress = { ok: true; done: number; total: number; finished: b
 /**
  * خطوة تقديم واحدة (حتى 10 قوالب) تستدعيها نافذة التقدم بالتتابع. آمنة للإعادة: لا يتكرر قالب سُجّل.
  */
-export async function applyImportStepAction(importId: string): Promise<ApplyProgress> {
+async function applyImportStepActionImpl(importId: string): Promise<ApplyProgress> {
   const { userId, client, behalf } = await requireUser();
   const { t, locale } = await getT();
   if (behalf) return { ok: false, error: t("au.err.behalfExcel") };
@@ -161,11 +162,31 @@ export async function applyImportStepAction(importId: string): Promise<ApplyProg
   return r;
 }
 
-export async function cancelRequestImportAction(importId: string): Promise<void> {
+async function cancelRequestImportActionImpl(importId: string): Promise<void> {
   const { client } = await requireUser();
   const imp = await ownPreview(importId, client.id);
   // بعد أن يبدأ التسجيل لا يُلغى (سُجّل بعض القوالب فعلاً)
   const started = imp ? ((await db.requestImport.findUnique({ where: { id: imp.id }, select: { result: true } }))?.result as unknown[] | null)?.length : 0;
   if (imp && !started) await db.requestImport.update({ where: { id: imp.id }, data: { status: "CANCELLED", pledgeData: null, finishedAt: new Date() } });
   redirect(BASE);
+}
+
+// ── سجل التشغيل: كل إجراء يُنفَّذ عبر runLogged فيُسجَّل ما حدث (نجاح، رفض، تحويل، خطأ) دون تغيير سلوكه ──
+export async function uploadRequestsFileAction(...args: Parameters<typeof uploadRequestsFileActionImpl>): Promise<Awaited<ReturnType<typeof uploadRequestsFileActionImpl>>> {
+  return runLogged("import.uploadRequestsFile", args, () => uploadRequestsFileActionImpl(...args));
+}
+export async function uploadImportPledgeAction(...args: Parameters<typeof uploadImportPledgeActionImpl>): Promise<Awaited<ReturnType<typeof uploadImportPledgeActionImpl>>> {
+  return runLogged("import.uploadImportPledge", args, () => uploadImportPledgeActionImpl(...args));
+}
+export async function saveAwarenessNamesAction(...args: Parameters<typeof saveAwarenessNamesActionImpl>): Promise<Awaited<ReturnType<typeof saveAwarenessNamesActionImpl>>> {
+  return runLogged("import.saveAwarenessNames", args, () => saveAwarenessNamesActionImpl(...args));
+}
+export async function checkImportStepAction(...args: Parameters<typeof checkImportStepActionImpl>): Promise<Awaited<ReturnType<typeof checkImportStepActionImpl>>> {
+  return runLogged("import.checkImportStep", args, () => checkImportStepActionImpl(...args), { quiet: true });
+}
+export async function applyImportStepAction(...args: Parameters<typeof applyImportStepActionImpl>): Promise<Awaited<ReturnType<typeof applyImportStepActionImpl>>> {
+  return runLogged("import.applyImportStep", args, () => applyImportStepActionImpl(...args));
+}
+export async function cancelRequestImportAction(...args: Parameters<typeof cancelRequestImportActionImpl>): Promise<Awaited<ReturnType<typeof cancelRequestImportActionImpl>>> {
+  return runLogged("import.cancelRequestImport", args, () => cancelRequestImportActionImpl(...args));
 }

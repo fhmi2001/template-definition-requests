@@ -89,6 +89,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {label}
           </Link>
         ))}
+        {/* سجل التشغيل: صفحة مستقلة ضمن الإعدادات */}
+        <Link href="/admin/settings/logs" className="-mb-px min-h-11 border-b-2 border-transparent px-4 py-2.5 text-small text-muted hover:text-ink">
+          {t("logs.title")}
+        </Link>
       </nav>
 
       {tab === "sms" ? (

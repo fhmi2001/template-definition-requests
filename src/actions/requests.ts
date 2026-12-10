@@ -1,5 +1,6 @@
 "use server";
 
+import { runLogged } from "@/server/app-log";
 import { runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { createHash } from "node:crypto";
@@ -49,7 +50,7 @@ import { queueNotifications } from "@/server/email/outbox";
  * لا نثق بالمعرّف القادم من المتصفح: نتحقق في الخادم أنه يتبع عميل المستخدم.
  * تُنشأ مسودة الطلب هنا، أو تُحدَّث إن عاد العميل لتغيير اسم المرسل.
  */
-export async function chooseSenderAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+async function chooseSenderActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { userId, client, behalf } = await requireUser();
   const { t } = await getT();
   const raw = formData.getAll("senderId").map(String).filter(Boolean);
@@ -93,7 +94,7 @@ export async function chooseSenderAction(_prev: ActionState, formData: FormData)
 }
 
 /** «إعادة تعيين»: يلغي المسودة الحالية ويعيد العميل لبدء طلب جديد. لا يمس الطلبات المقدَّمة. */
-export async function cancelRequestAction(draftId: string): Promise<void> {
+async function cancelRequestActionImpl(draftId: string): Promise<void> {
   const { client } = await requireUser();
   const found = await getDraftWithSender(client.id, draftId);
   if (found) await db.templateRequest.deleteMany({ where: { id: found.draft.id, clientId: client.id, status: "DRAFT" } });
@@ -101,7 +102,7 @@ export async function cancelRequestAction(draftId: string): Promise<void> {
 }
 
 /** المرحلة 2: نوع مرسل واحد (من أنواع المرسل المسجّلة)، و Client Name إلزامي عند Awareness. */
-export async function saveSenderTypeAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function saveSenderTypeActionImpl(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { client } = await requireUser();
   const { t } = await getT();
   const found = await getDraftWithSender(client.id, draftId);
@@ -136,7 +137,7 @@ export async function saveSenderTypeAction(draftId: string, _prev: ActionState, 
 }
 
 /** المرحلة 3: اسم القالب ووصفه (إلزاميان). */
-export async function saveTemplateAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function saveTemplateActionImpl(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { client } = await requireUser();
   const { t } = await getT();
   const found = await getDraftWithSender(client.id, draftId);
@@ -184,7 +185,7 @@ async function storeContent(draftId: string, text: string, specs: VariableSpec[]
 }
 
 /** «التالي»: يُحفظ النص، ولا ينتقل للمراجعة إلا إذا تحققت كل الشروط. */
-export async function saveContentAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function saveContentActionImpl(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { client, found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
@@ -250,7 +251,7 @@ export async function saveContentAction(draftId: string, _prev: ActionState, for
 }
 
 /** «حفظ والعودة لاحقاً»: يُبقي المسودة فلا تُحذف عند بدء طلب جديد أو الدخول أو الخروج. */
-export async function keepDraftAction(draftId: string): Promise<ActionState> {
+async function keepDraftActionImpl(draftId: string): Promise<ActionState> {
   const { client } = await requireUser();
   const { t } = await getT();
   const draft = await getDraft(client.id, draftId);
@@ -260,7 +261,7 @@ export async function keepDraftAction(draftId: string): Promise<ActionState> {
 }
 
 /** يحفظ النص دون اشتراط تحقق الشروط (الحفظ التلقائي، و«حفظ والعودة لاحقاً» قبل keepDraftAction). */
-export async function saveContentDraftAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function saveContentDraftActionImpl(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
@@ -292,7 +293,7 @@ function sniffPledge(buf: Buffer): { mime: string; ext: string } | null {
   return null;
 }
 
-export async function uploadPledgeAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function uploadPledgeActionImpl(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { userId, found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
@@ -325,7 +326,7 @@ export async function uploadPledgeAction(draftId: string, _prev: ActionState, fo
   return { ok: true, message: t("req.ok.pledgeUploaded") };
 }
 
-export async function removePledgeAction(draftId: string, _prev: ActionState): Promise<ActionState> {
+async function removePledgeActionImpl(draftId: string, _prev: ActionState): Promise<ActionState> {
   const { found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
@@ -339,7 +340,7 @@ export async function removePledgeAction(draftId: string, _prev: ActionState): P
 // -----------------------------------------------------------------------------
 
 /** تقديم الطلب بعد إعادة التحقق من كل المراحل في الخادم. */
-export async function submitRequestAction(draftId: string, _prev: ActionState): Promise<ActionState> {
+async function submitRequestActionImpl(draftId: string, _prev: ActionState): Promise<ActionState> {
   const { userId, client, behalf } = await requireUser();
   // وضع النيابة: بريد الاستلام اختياري (اختاره المشرف عند البدء)
   const silent = !!behalf && !behalf.sendEmail;
@@ -398,4 +399,36 @@ export async function submitRequestAction(draftId: string, _prev: ActionState): 
   }
   if (!silent) after(() => queueNotifications([changeId]));
   redirect(requestPath.submitted(found.draft.id));
+}
+
+// ── سجل التشغيل: كل إجراء يُنفَّذ عبر runLogged فيُسجَّل ما حدث (نجاح، رفض، تحويل، خطأ) دون تغيير سلوكه ──
+export async function chooseSenderAction(...args: Parameters<typeof chooseSenderActionImpl>): Promise<Awaited<ReturnType<typeof chooseSenderActionImpl>>> {
+  return runLogged("request.chooseSender", args, () => chooseSenderActionImpl(...args));
+}
+export async function cancelRequestAction(...args: Parameters<typeof cancelRequestActionImpl>): Promise<Awaited<ReturnType<typeof cancelRequestActionImpl>>> {
+  return runLogged("request.cancelRequest", args, () => cancelRequestActionImpl(...args));
+}
+export async function saveSenderTypeAction(...args: Parameters<typeof saveSenderTypeActionImpl>): Promise<Awaited<ReturnType<typeof saveSenderTypeActionImpl>>> {
+  return runLogged("request.saveSenderType", args, () => saveSenderTypeActionImpl(...args));
+}
+export async function saveTemplateAction(...args: Parameters<typeof saveTemplateActionImpl>): Promise<Awaited<ReturnType<typeof saveTemplateActionImpl>>> {
+  return runLogged("request.saveTemplate", args, () => saveTemplateActionImpl(...args));
+}
+export async function saveContentAction(...args: Parameters<typeof saveContentActionImpl>): Promise<Awaited<ReturnType<typeof saveContentActionImpl>>> {
+  return runLogged("request.saveContent", args, () => saveContentActionImpl(...args));
+}
+export async function keepDraftAction(...args: Parameters<typeof keepDraftActionImpl>): Promise<Awaited<ReturnType<typeof keepDraftActionImpl>>> {
+  return runLogged("request.keepDraft", args, () => keepDraftActionImpl(...args));
+}
+export async function saveContentDraftAction(...args: Parameters<typeof saveContentDraftActionImpl>): Promise<Awaited<ReturnType<typeof saveContentDraftActionImpl>>> {
+  return runLogged("request.saveContentDraft", args, () => saveContentDraftActionImpl(...args), { quiet: true });
+}
+export async function uploadPledgeAction(...args: Parameters<typeof uploadPledgeActionImpl>): Promise<Awaited<ReturnType<typeof uploadPledgeActionImpl>>> {
+  return runLogged("request.uploadPledge", args, () => uploadPledgeActionImpl(...args));
+}
+export async function removePledgeAction(...args: Parameters<typeof removePledgeActionImpl>): Promise<Awaited<ReturnType<typeof removePledgeActionImpl>>> {
+  return runLogged("request.removePledge", args, () => removePledgeActionImpl(...args));
+}
+export async function submitRequestAction(...args: Parameters<typeof submitRequestActionImpl>): Promise<Awaited<ReturnType<typeof submitRequestActionImpl>>> {
+  return runLogged("request.submitRequest", args, () => submitRequestActionImpl(...args));
 }
