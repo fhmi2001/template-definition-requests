@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { resendOtpAction, sendSmsOtpAction, verifyOtpAction } from "@/actions/user-auth";
+import { resendOtpAction, sendEmailOtpAction, sendSmsOtpAction, verifyOtpAction } from "@/actions/user-auth";
 import { initialState, type ActionState } from "@/lib/action-state";
 import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
@@ -165,6 +165,30 @@ export function VerifyForm({
           )}
         </form>
       )}
+    </div>
+  );
+}
+
+/** اختيار قناة الرمز (بريد أو SMS) قبل أي إرسال، لمن له جوال مسجّل. */
+export function ChannelChoice({ maskedEmail, maskedMobile }: { maskedEmail: string; maskedMobile: string }) {
+  const [emailState, sendEmail] = useActionState(sendEmailOtpAction, initialState);
+  const [smsState, sendSms] = useActionState(sendSmsOtpAction, initialState);
+  const t = useT();
+  const err = emailState.error ? emailState : smsState.error ? smsState : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {err ? <Alert tone={err.tone ?? "error"}>{err.error}</Alert> : null}
+      <form action={sendEmail}>
+        <SubmitButton pendingText={t("login.sending")} className="h-12 w-full text-body">
+          {t("verify.viaEmail")} · <span dir="ltr">{maskedEmail}</span>
+        </SubmitButton>
+      </form>
+      <form action={sendSms}>
+        <SubmitButton pendingText={t("login.sending")} className="h-12 w-full text-body">
+          {t("verify.viaSms")} · <span dir="ltr">{maskedMobile}</span>
+        </SubmitButton>
+      </form>
     </div>
   );
 }
