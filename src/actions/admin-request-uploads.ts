@@ -1,5 +1,6 @@
 "use server";
 
+import { runLogged } from "@/server/app-log";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -79,7 +80,7 @@ async function createImport(adminId: string, head: Head, fileName: string, sha: 
 }
 
 /** رفع ملف الإكسل نيابةً عن العميل. لا يُقدَّم شيء قبل التأكيد في صفحة المعاينة. */
-export async function adminUploadRequestsFileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+async function adminUploadRequestsFileActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { admin } = await requireAdmin();
   const { t } = await getT();
   const head = await readHead(formData);
@@ -106,7 +107,7 @@ export async function adminUploadRequestsFileAction(_prev: ActionState, formData
  * الإدخال اليدوي: ينقل المشرف إلى صفحات العميل نفسها (اختيار المرسل، النوع، القالب، النص، المراجعة)
  * بنفس الترتيب والتصميم والشروط والتحقق، ليسجّل الطلب باسم العميل. انظر createBehalfSession.
  */
-export async function adminStartManualAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+async function adminStartManualActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { admin } = await requireAdmin();
   const { t } = await getT();
   const head = await readHead(formData);
@@ -142,7 +143,7 @@ async function adminPreview(importId: string): Promise<Preview | null> {
   return imp && !importIsExpired(imp.createdAt) ? imp : null;
 }
 
-export async function adminUploadPledgeAction(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function adminUploadPledgeActionImpl(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const { t } = await getT();
   const imp = await adminPreview(importId);
@@ -161,7 +162,7 @@ export async function adminUploadPledgeAction(importId: string, _prev: ActionSta
   return { ok: true, message: t("req.ok.pledgeUploaded") };
 }
 
-export async function adminSaveAwarenessNamesAction(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+async function adminSaveAwarenessNamesActionImpl(importId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const { t } = await getT();
   const imp = await adminPreview(importId);
@@ -185,7 +186,7 @@ export async function adminSaveAwarenessNamesAction(importId: string, _prev: Act
 }
 
 /** خطوة فحص واحدة: نفس خطوات فحص رفع العميل (الشروط والتكرار، ثم الذكاء الاصطناعي على دفعات). */
-export async function adminCheckImportStepAction(importId: string): Promise<CheckProgress> {
+async function adminCheckImportStepActionImpl(importId: string): Promise<CheckProgress> {
   await requireAdmin();
   const { t } = await getT();
   const imp = await adminPreview(importId);
@@ -213,7 +214,7 @@ export async function adminCheckImportStepAction(importId: string): Promise<Chec
 }
 
 /** خطوة تقديم واحدة (حتى 10 قوالب). الطلبات تُسجَّل «مستلمة» باسم العميل، والمشرف يُحفظ داخلياً فقط. */
-export async function adminApplyImportStepAction(importId: string): Promise<ApplyProgress> {
+async function adminApplyImportStepActionImpl(importId: string): Promise<ApplyProgress> {
   const { admin } = await requireAdmin();
   const { t } = await getT();
   const id = uuidSchema.safeParse(importId);
@@ -252,7 +253,7 @@ export async function adminApplyImportStepAction(importId: string): Promise<Appl
   return r;
 }
 
-export async function adminCancelRequestImportAction(importId: string): Promise<void> {
+async function adminCancelRequestImportActionImpl(importId: string): Promise<void> {
   const { admin } = await requireAdmin();
   const imp = await adminPreview(importId);
   const started = imp ? ((await db.requestImport.findUnique({ where: { id: imp.id }, select: { result: true } }))?.result as unknown[] | null)?.length : 0;
@@ -261,4 +262,27 @@ export async function adminCancelRequestImportAction(importId: string): Promise<
     await audit({ adminId: admin.id, action: "request_upload.cancel", entityType: "request_import", entityId: imp.id });
   }
   redirect(BASE);
+}
+
+// ── سجل التشغيل: كل إجراء يُنفَّذ عبر runLogged فيُسجَّل ما حدث (نجاح، رفض، تحويل، خطأ) دون تغيير سلوكه ──
+export async function adminUploadRequestsFileAction(...args: Parameters<typeof adminUploadRequestsFileActionImpl>): Promise<Awaited<ReturnType<typeof adminUploadRequestsFileActionImpl>>> {
+  return runLogged("adminUpload.adminUploadRequestsFile", args, () => adminUploadRequestsFileActionImpl(...args));
+}
+export async function adminStartManualAction(...args: Parameters<typeof adminStartManualActionImpl>): Promise<Awaited<ReturnType<typeof adminStartManualActionImpl>>> {
+  return runLogged("adminUpload.adminStartManual", args, () => adminStartManualActionImpl(...args));
+}
+export async function adminUploadPledgeAction(...args: Parameters<typeof adminUploadPledgeActionImpl>): Promise<Awaited<ReturnType<typeof adminUploadPledgeActionImpl>>> {
+  return runLogged("adminUpload.adminUploadPledge", args, () => adminUploadPledgeActionImpl(...args));
+}
+export async function adminSaveAwarenessNamesAction(...args: Parameters<typeof adminSaveAwarenessNamesActionImpl>): Promise<Awaited<ReturnType<typeof adminSaveAwarenessNamesActionImpl>>> {
+  return runLogged("adminUpload.adminSaveAwarenessNames", args, () => adminSaveAwarenessNamesActionImpl(...args));
+}
+export async function adminCheckImportStepAction(...args: Parameters<typeof adminCheckImportStepActionImpl>): Promise<Awaited<ReturnType<typeof adminCheckImportStepActionImpl>>> {
+  return runLogged("adminUpload.adminCheckImportStep", args, () => adminCheckImportStepActionImpl(...args), { quiet: true });
+}
+export async function adminApplyImportStepAction(...args: Parameters<typeof adminApplyImportStepActionImpl>): Promise<Awaited<ReturnType<typeof adminApplyImportStepActionImpl>>> {
+  return runLogged("adminUpload.adminApplyImportStep", args, () => adminApplyImportStepActionImpl(...args));
+}
+export async function adminCancelRequestImportAction(...args: Parameters<typeof adminCancelRequestImportActionImpl>): Promise<Awaited<ReturnType<typeof adminCancelRequestImportActionImpl>>> {
+  return runLogged("adminUpload.adminCancelRequestImport", args, () => adminCancelRequestImportActionImpl(...args));
 }

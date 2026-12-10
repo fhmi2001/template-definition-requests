@@ -581,3 +581,34 @@ model RequestImport {
   @@index([clientId, createdAt(sort: Desc)])
   @@map("request_imports")
 }
+
+/// سجل التشغيل التفصيلي: كل إجراء ينفّذه العميل أو المشرف (دخول، خطوات الطلب، الرفع...) ونتيجته،
+/// وكل خطأ في الخادم أو في متصفح العميل. يُستخدم لتتبّع شكاوى «ظهر خطأ في الصفحة» من صفحة الإعدادات.
+/// لا تُسجَّل فيه رموز التحقق ولا كلمات المرور ولا محتوى الحقول.
+model AppLog {
+  id         BigInt   @id @default(autoincrement())
+  createdAt  DateTime @default(now()) @map("created_at")
+  level      String   @db.VarChar(10) /// info | warn | error
+  source     String   @db.VarChar(12) /// action | server | client
+  action     String   @db.VarChar(80) /// اسم الإجراء أو مسار الصفحة
+  outcome    String   @db.VarChar(12) /// ok | rejected | redirect | error
+  actor      String   @db.VarChar(10) /// USER | ADMIN | BEHALF | ANON
+  email      String?  @db.VarChar(254)
+  userId     String?  @map("user_id") @db.Uuid
+  clientId   String?  @map("client_id") @db.Uuid
+  adminId    String?  @map("admin_id") @db.Uuid
+  path       String?  @db.VarChar(300)
+  message    String?  @db.VarChar(1000) /// رسالة الرفض التي رآها العميل، أو نص الخطأ
+  digest     String?  @db.VarChar(64) /// رقم الخطأ الذي يظهر للعميل في صفحة الخطأ
+  stack      String?  @db.VarChar(4000)
+  durationMs Int?     @map("duration_ms")
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(300)
+  metadata   Json?
+
+  @@index([createdAt(sort: Desc)])
+  @@index([level, createdAt(sort: Desc)])
+  @@index([email, createdAt(sort: Desc)])
+  @@index([digest])
+  @@map("app_logs")
+}

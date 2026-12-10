@@ -1,5 +1,6 @@
 "use server";
 
+import { runLogged } from "@/server/app-log";
 import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { requestMeta } from "@/server/http-meta";
@@ -122,7 +123,7 @@ async function issueOtp(email: string, opts: { reuseRecent: boolean; channel?: "
 }
 
 /** شاشة البريد: يتحقق أن البريد مسجّل ثم يرسل الرمز. */
-export async function requestOtpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+async function requestOtpActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const raw = String(formData.get("email") ?? "");
   const parsed = emailSchema.safeParse(raw);
   if (!parsed.success) {
@@ -159,7 +160,7 @@ export async function requestOtpAction(_prev: ActionState, formData: FormData): 
 }
 
 /** زر «عبر البريد» في شاشة اختيار القناة. */
-export async function sendEmailOtpAction(_prev: ActionState): Promise<ActionState> {
+async function sendEmailOtpActionImpl(_prev: ActionState): Promise<ActionState> {
   const email = await getPendingOtpEmail();
   if (!email) redirect("/login");
   const result = await issueOtp(email, { reuseRecent: true });
@@ -168,7 +169,7 @@ export async function sendEmailOtpAction(_prev: ActionState): Promise<ActionStat
 }
 
 /** زر "إعادة الإرسال" في شاشة الرمز. */
-export async function resendOtpAction(_prev: ActionState): Promise<ActionState> {
+async function resendOtpActionImpl(_prev: ActionState): Promise<ActionState> {
   const email = await getPendingOtpEmail();
   if (!email) redirect("/login");
 
@@ -179,7 +180,7 @@ export async function resendOtpAction(_prev: ActionState): Promise<ActionState> 
 }
 
 /** زر «أرسل الرمز عبر SMS»: بديل ثانٍ لمن لم يصله البريد، إلى الجوال المسجّل فقط. */
-export async function sendSmsOtpAction(_prev: ActionState): Promise<ActionState> {
+async function sendSmsOtpActionImpl(_prev: ActionState): Promise<ActionState> {
   const email = await getPendingOtpEmail();
   if (!email) redirect("/login");
   const result = await issueOtp(email, { reuseRecent: false, channel: "sms" });
@@ -188,7 +189,7 @@ export async function sendSmsOtpAction(_prev: ActionState): Promise<ActionState>
 }
 
 /** شاشة الرمز: يتحقق من الرمز وينشئ الجلسة. */
-export async function verifyOtpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+async function verifyOtpActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const email = await getPendingOtpEmail();
   if (!email) redirect("/login");
 
@@ -255,7 +256,7 @@ export async function verifyOtpAction(_prev: ActionState, formData: FormData): P
   redirect("/start");
 }
 
-export async function logoutUserAction() {
+async function logoutUserActionImpl() {
   const s = await getUserSession();
   // وضع النيابة (مشرف يتصفح صفحات العميل): الخروج يعيد المشرف إلى لوحة الإدارة
   if (s?.behalf) {
@@ -266,4 +267,24 @@ export async function logoutUserAction() {
   if (s?.userId) await purgeAbandonedDrafts(s.userId);
   await destroySession("USER");
   redirect("/login");
+}
+
+// ── سجل التشغيل: كل إجراء يُنفَّذ عبر runLogged فيُسجَّل ما حدث (نجاح، رفض، تحويل، خطأ) دون تغيير سلوكه ──
+export async function requestOtpAction(...args: Parameters<typeof requestOtpActionImpl>): Promise<Awaited<ReturnType<typeof requestOtpActionImpl>>> {
+  return runLogged("auth.requestOtp", args, () => requestOtpActionImpl(...args));
+}
+export async function sendEmailOtpAction(...args: Parameters<typeof sendEmailOtpActionImpl>): Promise<Awaited<ReturnType<typeof sendEmailOtpActionImpl>>> {
+  return runLogged("auth.sendEmailOtp", args, () => sendEmailOtpActionImpl(...args));
+}
+export async function resendOtpAction(...args: Parameters<typeof resendOtpActionImpl>): Promise<Awaited<ReturnType<typeof resendOtpActionImpl>>> {
+  return runLogged("auth.resendOtp", args, () => resendOtpActionImpl(...args));
+}
+export async function sendSmsOtpAction(...args: Parameters<typeof sendSmsOtpActionImpl>): Promise<Awaited<ReturnType<typeof sendSmsOtpActionImpl>>> {
+  return runLogged("auth.sendSmsOtp", args, () => sendSmsOtpActionImpl(...args));
+}
+export async function verifyOtpAction(...args: Parameters<typeof verifyOtpActionImpl>): Promise<Awaited<ReturnType<typeof verifyOtpActionImpl>>> {
+  return runLogged("auth.verifyOtp", args, () => verifyOtpActionImpl(...args));
+}
+export async function logoutUserAction(...args: Parameters<typeof logoutUserActionImpl>): Promise<Awaited<ReturnType<typeof logoutUserActionImpl>>> {
+  return runLogged("auth.logoutUser", args, () => logoutUserActionImpl(...args));
 }
