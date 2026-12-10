@@ -52,6 +52,33 @@ export async function monthSpendUsd(): Promise<number> {
   return Number(r._sum.costUsd ?? 0);
 }
 
+const VERDICT_KEYS = ["isOtp", "hasFinancialInfo", "hasEntityName", "entityMatchesOfficial", "hasPurpose", "hasAmount", "hasBeneficiary", "isPromotional"] as const;
+
+/**
+ * النتيجة تُطلب كاستدعاء أداة إلزامي (structured output): النموذج لا يستطيع الرد إلا بالحقول الثمانية،
+ * فلا يعتمد الفحص على التزامه بعبارة «JSON فقط» (كان ذلك سبب أخطاء bad_output).
+ */
+const VERDICT_TOOL = {
+  name: "report_classification",
+  description: "Report the classification of the SMS template.",
+  input_schema: {
+    type: "object",
+    properties: Object.fromEntries(VERDICT_KEYS.map((k) => [k, { type: "boolean" }])),
+    required: [...VERDICT_KEYS],
+    additionalProperties: false,
+  },
+};
+
+type CallMeta = { latencyMs: number; usage?: { input_tokens?: number; output_tokens?: number } };
+
+/** خطأ قراءة الرد: يحمل سبب التوقف وبداية الرد ليظهر السبب في سجل الفحوص بدل رمز مبهم. */
+const badOutput = (why: string, stop: string | undefined, raw: string, meta: CallMeta) =>
+  Object.assign(new Error(`bad_output (${why}; stop=${stop ?? "?"}): ${raw.replace(/\s+/g, " ").slice(0, 140)}`.slice(0, 250)), meta, { badOutput: true });
+
+/** "true"/"false" كنص تُقبل كقيمة منطقية. */
+const lenient = (v: unknown): unknown =>
+  v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, x === "true" ? true : x === "false" ? false : x])) : v;
+
 async function callClaude(token: string, model: string, text: string, workspaceId: string, ctx: { clientName?: string | null; senderName?: string | null }) {
   const t0 = Date.now();
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -66,24 +93,42 @@ async function callClaude(token: string, model: string, text: string, workspaceI
       model,
       max_tokens: 600,
       system: SYSTEM,
+      tools: [VERDICT_TOOL],
+      tool_choice: { type: "tool", name: VERDICT_TOOL.name },
       messages: [{ role: "user", content: `<official_client_name>${ctx.clientName ?? ""}</official_client_name>\n<sender_name>${ctx.senderName ?? ""}</sender_name>\n<template>\n${text}\n</template>` }],
     }),
     signal: AbortSignal.timeout(15_000),
   });
   const latencyMs = Date.now() - t0;
   const body = (await res.json().catch(() => null)) as {
-    content?: { type: string; text?: string }[];
+    content?: { type: string; text?: string; input?: unknown }[];
+    stop_reason?: string;
     usage?: { input_tokens?: number; output_tokens?: number };
     error?: { message?: string; type?: string };
   } | null;
-  if (!res.ok) throw Object.assign(new Error(`${body?.error?.type ?? "HTTP " + res.status}: ${body?.error?.message ?? ""}`.slice(0, 250)), { latencyMs, usage: body?.usage });
+  const meta: CallMeta = { latencyMs, usage: body?.usage };
+  if (!res.ok) throw Object.assign(new Error(`${body?.error?.type ?? "HTTP " + res.status}: ${body?.error?.message ?? ""}`.slice(0, 250)), meta);
   const raw = body?.content?.find((c) => c.type === "text")?.text ?? "";
-  const json = /\{[\s\S]*\}/.exec(raw)?.[0];
-  if (!json) throw Object.assign(new Error("bad_output"), { latencyMs, usage: body?.usage });
-  let parsed: unknown; try { parsed = JSON.parse(json); } catch { throw Object.assign(new Error("bad_output"), { latencyMs, usage: body?.usage }); }
-  const verdict = verdictSchema.safeParse(parsed);
-  if (!verdict.success) throw Object.assign(new Error("bad_output"), { latencyMs, usage: body?.usage });
+  // المسار المعتاد: مدخلات الأداة. احتياطاً (نموذج ردّ بنص): أول كائن JSON في النص كما كان سابقاً
+  let parsed: unknown = body?.content?.find((c) => c.type === "tool_use")?.input;
+  if (parsed === undefined) {
+    const json = /\{[\s\S]*\}/.exec(raw)?.[0];
+    if (!json) throw badOutput("no result", body?.stop_reason, raw, meta);
+    try { parsed = JSON.parse(json); } catch { throw badOutput("invalid JSON", body?.stop_reason, raw, meta); }
+  }
+  const verdict = verdictSchema.safeParse(lenient(parsed));
+  if (!verdict.success) throw badOutput(`missing or non-boolean: ${verdict.error.issues.map((i) => i.path.join(".")).join(",")}`, body?.stop_reason, raw || JSON.stringify(parsed), meta);
   return { verdict: verdict.data, usage: body?.usage, latencyMs };
+}
+
+/** رد غير مقروء من النموذج: محاولة ثانية واحدة قبل تسجيل الخطأ (الأخطاء الأخرى لا تُعاد). */
+async function callClaudeWithRetry(...args: Parameters<typeof callClaude>) {
+  try {
+    return await callClaude(...args);
+  } catch (e) {
+    if (!(e as { badOutput?: boolean }).badOutput) throw e;
+    return callClaude(...args);
+  }
 }
 
 function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null): AiFlag[] {
@@ -144,7 +189,7 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
   if (kind === "check" && s.monthlyBudgetUsd > 0 && (await monthSpendUsd()) >= s.monthlyBudgetUsd) return { ran: false, reason: "budget" };
 
   try {
-    const r = await callClaude(token, s.model, input.text, s.workspaceId, { clientName: input.clientName, senderName: input.senderName });
+    const r = await callClaudeWithRetry(token, s.model, input.text, s.workspaceId, { clientName: input.clientName, senderName: input.senderName });
     const flags = flagsFrom(r.verdict, input.senderType);
     const i = r.usage?.input_tokens ?? 0;
     const o = r.usage?.output_tokens ?? 0;
