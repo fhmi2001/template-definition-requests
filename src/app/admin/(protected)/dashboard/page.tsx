@@ -27,6 +27,10 @@ const STATUS = {
 } as const;
 type StatusKey = keyof typeof STATUS;
 
+/** تبويبات التقارير بترتيب الأهمية. المؤشرات تبقى ظاهرة فوقها في كل تبويب. */
+const DASH_TABS = ["today", "performance", "rejection", "clients", "team", "compliance", "ai"] as const;
+type DashTab = (typeof DASH_TABS)[number];
+
 const card = "rounded-2xl border border-line bg-white";
 const eyebrow = "text-meta font-semibold uppercase tracking-[0.08em] text-subtle";
 
@@ -102,7 +106,7 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
   );
 }
 
-export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ range?: string; client?: string }> }) {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ range?: string; client?: string; tab?: string }> }) {
   await requireAdmin();
   const { t, locale } = await getT();
   const sp = await searchParams;
@@ -113,7 +117,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const clientId = picked.success && clients.some((c) => c.id === picked.data) ? picked.data : null;
   const d = await loadDashboard(range, clientId);
   /** رابط اللوحة مع الحفاظ على العميل المختار */
-  const self = (r: number) => `/admin/dashboard?range=${r}${clientId ? `&client=${clientId}` : ""}`;
+  const tab: DashTab = (DASH_TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as DashTab) : "today";
+  /** رابط اللوحة مع الحفاظ على المدة والعميل والتبويب */
+  const self = (r: number, tb: DashTab = tab) => `/admin/dashboard?range=${r}${clientId ? `&client=${clientId}` : ""}${tb === "today" ? "" : `&tab=${tb}`}`;
 
   const totalAll = d.counts.RECEIVED + d.counts.UNDER_REVIEW + d.counts.APPROVED + d.counts.REJECTED;
   const decidedMonth = d.month.approved + d.month.rejected;
@@ -264,6 +270,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <div className="flex flex-wrap items-center gap-2">
         <form method="get" action="/admin/dashboard" className="flex items-center gap-2">
           <input type="hidden" name="range" value={range} />
+          {tab === "today" ? null : <input type="hidden" name="tab" value={tab} />}
           <label htmlFor="dash-client" className="sr-only">{t("col.client")}</label>
           <select id="dash-client" name="client" defaultValue={clientId ?? ""} className={`${inputClass(false)} !min-h-10 !w-56 !py-1.5 text-meta`}>
             <option value="">{t("dash.filter.all")}</option>
@@ -320,6 +327,29 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         })}
       </section>
 
+      <nav aria-label={t("dash.tabs")} className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+        {DASH_TABS.map((k) => {
+          const on = k === tab;
+          const badge = k === "today" && attentionTotal ? attentionTotal : null;
+          return (
+            <Link
+              key={k}
+              href={self(range, k)}
+              scroll={false}
+              aria-current={on ? "page" : undefined}
+              className={`-mb-px inline-flex flex-none items-center gap-2 border-b-2 px-4 py-3 text-small font-semibold transition-colors ${
+                on ? "border-brand-600 text-brand-700" : "border-transparent text-muted hover:border-line-strong hover:text-ink"
+              }`}
+            >
+              {t(`dash.tab.${k}`)}
+              {badge ? <span className="rounded-full bg-danger-50 px-2 py-0.5 text-meta font-bold tabular-nums text-danger-700">{formatNumber(badge)}</span> : null}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {tab === "today" ? (
+      <>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* 2) ما يحتاج تصرفاً */}
         <section aria-labelledby="dash-attention" className={`${card} flex flex-col gap-5 p-6`}>
@@ -373,7 +403,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </dl>
         </section>
       </div>
+      </>
+      ) : null}
 
+      {tab === "performance" ? (
+      <>
       {/* 3-ب) حركة الطلبات */}
       <section aria-labelledby="dash-flow" className={`${card} flex flex-col gap-5 p-6`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -450,7 +484,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </>
         )}
       </section>
+      </>
+      ) : null}
 
+      {tab === "rejection" ? (
+      <>
       {/* ── المرحلة الثانية ── */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
@@ -494,7 +532,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           {d.rejection.byCustomerType.length ? <ul className="flex flex-col">{d.rejection.byCustomerType.map((s) => splitRow(s, <span dir="ltr">{s.key}</span>))}</ul> : empty}
         </section>
       </div>
+      </>
+      ) : null}
 
+      {tab === "clients" ? (
+      <>
       {/* 6) العملاء والمرسلون */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
@@ -594,7 +636,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           ) : empty}
         </section>
       </div>
+      </>
+      ) : null}
 
+      {tab === "team" ? (
+      <>
       {/* 7) نشاط فريق الإدارة */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
@@ -631,7 +677,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </tbody>
         </table>
       </section>
+      </>
+      ) : null}
 
+      {tab === "compliance" ? (
+      <>
       {/* ── المرحلة الثالثة ── */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
@@ -685,7 +735,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           ) : empty}
         </section>
       </div>
+      </>
+      ) : null}
 
+      {tab === "ai" ? (
+      <>
       {/* 9) الذكاء الاصطناعي */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t(clientId ? "dash.ai.allClients" : "dash.rangeNote", { n: range })}</span>
@@ -732,7 +786,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </div>
         </div>
       </section>
-
+      </>
+      ) : null}
     </div>
   );
 }
