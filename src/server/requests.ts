@@ -61,6 +61,11 @@ export async function purgeAbandonedDrafts(userId: string, exceptId?: string) {
   });
 }
 
+/** وضع النيابة: مسودات هذا المشرف غير المكتملة لهذا العميل (بديل purgeAbandonedDrafts). */
+export async function purgeBehalfDrafts(adminId: string, clientId: string) {
+  await db.templateRequest.deleteMany({ where: { clientId, createdByAdminId: adminId, status: "DRAFT", keepDraft: false } });
+}
+
 export type DuplicateRequest = {
   id: string;
   referenceNo: number | null;

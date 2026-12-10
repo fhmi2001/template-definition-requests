@@ -5,6 +5,7 @@ import { BrandLogo } from "@/components/brand";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SkipLink } from "@/components/skip-link";
 import { getT } from "@/i18n/server";
+import { getUserSession } from "@/server/auth/dal";
 import type { MessageKey } from "@/i18n/translate";
 
 type Section = "new" | "mine" | "import" | "guide";
@@ -66,9 +67,27 @@ export async function UserShell({
   children: ReactNode;
 }) {
   const { t } = await getT();
+  // وضع النيابة: شريط دائم يذكّر المشرف بأنه يرفع الطلب باسم العميل (لا يظهر للعميل أبداً)
+  const behalf = (await getUserSession())?.behalf ?? null;
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <SkipLink label={t("common.skipToContent")} />
+      {behalf ? (
+        <div role="status" className="bg-warn-50 text-warn-700">
+          <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 text-small sm:px-6">
+            <span>
+              {t("au.behalfBanner", { client: clientName })}{" "}
+              <span dir="ltr" className="font-mono">{behalf.notifyEmail}</span>
+              {behalf.sendEmail ? "" : ` · ${t("au.noEmail")}`}
+            </span>
+            <form action={logoutUserAction}>
+              <button type="submit" className="font-semibold underline underline-offset-4">
+                {t("au.behalfExit")}
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : null}
       <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex min-h-16 w-full max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6">
           <Link href="/home" className="rounded-lg">

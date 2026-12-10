@@ -10,6 +10,7 @@ import type { ActionState } from "@/lib/action-state";
 import { awarenessClientNameSchema, fieldErrors, templateSchema, uuidSchema } from "@/lib/validation";
 import { AD_SENDER_NAME_MAX, AWARENESS, allowedSenderTypes, isTypeBlocked } from "@/lib/sender-types";
 import { db } from "@/server/db";
+import { audit } from "@/server/audit";
 import { requireUser } from "@/server/auth/dal";
 import { findClientSender } from "@/server/client-senders";
 import {
@@ -22,6 +23,7 @@ import {
   getOwnRequest,
   isFromReview,
   purgeAbandonedDrafts,
+  purgeBehalfDrafts,
   requestPath,
 } from "@/server/requests";
 import { reviewContent } from "@/lib/content-review";
@@ -48,7 +50,7 @@ import { notifyStatusChange } from "@/server/request-review";
  * تُنشأ مسودة الطلب هنا، أو تُحدَّث إن عاد العميل لتغيير اسم المرسل.
  */
 export async function chooseSenderAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { user, client } = await requireUser();
+  const { userId, client, behalf } = await requireUser();
   const { t } = await getT();
   const raw = formData.getAll("senderId").map(String).filter(Boolean);
 
@@ -77,9 +79,11 @@ export async function chooseSenderAction(_prev: ActionState, formData: FormData)
     }
   } else {
     // طلب جديد: ما تركه العميل دون إكمال يُحذف (عدا ما حُفظ للعودة لاحقاً)
-    await purgeAbandonedDrafts(user.id);
+    // وضع النيابة: تُحذف مسودات المشرف نفسه لهذا العميل، ويُحفظ المشرف على المسودة
+    if (behalf) await purgeBehalfDrafts(behalf.adminId, client.id);
+    else if (userId) await purgeAbandonedDrafts(userId);
     const created = await db.templateRequest.create({
-      data: { clientId: client.id, userId: user.id, senderId: sender.id, senderName: sender.name },
+      data: { clientId: client.id, userId, senderId: sender.id, senderName: sender.name, createdByAdminId: behalf?.adminId ?? null },
       select: { id: true },
     });
     draftId = created.id;
@@ -164,9 +168,9 @@ function readContent(formData: FormData): { text: string; specs: VariableSpec[] 
 }
 
 async function loadContentDraft(draftId: string) {
-  const { user, client } = await requireUser();
+  const { userId, client } = await requireUser();
   const found = await getDraftWithSender(client.id, draftId);
-  return { user, client, found };
+  return { userId, client, found };
 }
 
 /** يحفظ النص والمتغيرات كما هي (حتى لو لم تتحقق الشروط) حتى لا يضيع عمل العميل. */
@@ -287,7 +291,7 @@ function sniffPledge(buf: Buffer): { mime: string; ext: string } | null {
 }
 
 export async function uploadPledgeAction(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { user, found } = await loadContentDraft(draftId);
+  const { userId, found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
   if (!allowsExceptions(found.sender?.customerType)) return { error: t("req.err.pledgeNotAllowed") };
@@ -311,7 +315,7 @@ export async function uploadPledgeAction(draftId: string, _prev: ActionState, fo
         size: buf.length,
         sha256: createHash("sha256").update(buf).digest("hex"),
         data: new Uint8Array(buf),
-        uploadedById: user.id,
+        uploadedById: userId,
       },
     }),
   ]);
@@ -334,7 +338,9 @@ export async function removePledgeAction(draftId: string, _prev: ActionState): P
 
 /** تقديم الطلب بعد إعادة التحقق من كل المراحل في الخادم. */
 export async function submitRequestAction(draftId: string, _prev: ActionState): Promise<ActionState> {
-  const { user, client } = await requireUser();
+  const { userId, client, behalf } = await requireUser();
+  // وضع النيابة: بريد الاستلام اختياري (اختاره المشرف عند البدء)
+  const silent = !!behalf && !behalf.sendEmail;
   const { t, locale } = await getT();
   const found = await getDraftWithSender(client.id, draftId);
   if (!found) {
@@ -358,19 +364,36 @@ export async function submitRequestAction(draftId: string, _prev: ActionState): 
         referenceNo: Number(n),
         customerType: found.sender?.customerType ?? null,
         exceptions: check.evaluation.exceptions,
-        userId: user.id,
-        locale,
+        userId,
+        // وضع النيابة: لغة رسائل العميل وبريد الإشعارات كما حددهما المشرف، والمشرف يُحفظ داخلياً فقط
+        locale: behalf?.locale ?? locale,
         reviewStatus: "RECEIVED",
+        ...(behalf ? { notifyEmail: behalf.notifyEmail, createdByAdminId: behalf.adminId } : {}),
       },
     });
     if (res.count !== 1) return null;
     const change = await tx.requestStatusChange.create({
-      data: { requestId: found.draft.id, fromStatus: null, toStatus: "RECEIVED", createdAt: now },
+      data: {
+        requestId: found.draft.id,
+        fromStatus: null,
+        toStatus: "RECEIVED",
+        createdAt: now,
+        ...(silent ? { emailStatus: "SKIPPED" as const, emailError: "admin-upload-silent" } : {}),
+      },
       select: { id: true },
     });
     return change.id;
   });
   if (!changeId) return { error: t("req.err.submitFailed") };
-  after(() => notifyStatusChange(changeId));
+  if (behalf) {
+    await audit({
+      adminId: behalf.adminId,
+      action: "request_upload.submit",
+      entityType: "template_request",
+      entityId: found.draft.id,
+      metadata: { source: "manual", clientId: client.id, notifyEmail: behalf.notifyEmail, sendEmail: behalf.sendEmail },
+    });
+  }
+  if (!silent) after(() => notifyStatusChange(changeId));
   redirect(requestPath.submitted(found.draft.id));
 }

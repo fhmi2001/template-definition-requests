@@ -15,6 +15,7 @@ import {
 import {
   clearPendingOtpEmail,
   createUserSession,
+  clearUserCookie,
   destroySession,
   getPendingOtpEmail,
   setPendingOtpEmail,
@@ -27,7 +28,7 @@ import { emailSchema, otpCodeSchema } from "@/lib/validation";
 import type { ActionState } from "@/lib/action-state";
 import { getT } from "@/i18n/server";
 import { getUserSession } from "@/server/auth/dal";
-import { purgeAbandonedDrafts } from "@/server/requests";
+import { purgeAbandonedDrafts, purgeBehalfDrafts } from "@/server/requests";
 
 type IssueResult = { ok: true } | { ok: false; state: ActionState };
 
@@ -256,7 +257,13 @@ export async function verifyOtpAction(_prev: ActionState, formData: FormData): P
 
 export async function logoutUserAction() {
   const s = await getUserSession();
-  if (s) await purgeAbandonedDrafts(s.user.id);
+  // وضع النيابة (مشرف يتصفح صفحات العميل): الخروج يعيد المشرف إلى لوحة الإدارة
+  if (s?.behalf) {
+    await purgeBehalfDrafts(s.behalf.adminId, s.client.id);
+    await clearUserCookie();
+    redirect("/admin/upload");
+  }
+  if (s?.userId) await purgeAbandonedDrafts(s.userId);
   await destroySession("USER");
   redirect("/login");
 }

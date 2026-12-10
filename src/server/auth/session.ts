@@ -36,6 +36,59 @@ export async function readSessionId(token: string | undefined, actor: Actor) {
   }
 }
 
+/**
+ * وضع «الرفع نيابةً عن العميل»: المشرف يتصفح صفحات العميل نفسها (نفس الترتيب والشروط) باسم العميل.
+ * لا جلسة في قاعدة البيانات: كل البيانات في توكن موقّع قصير العمر يوضع في كوكي جلسة العميل،
+ * ويُتحقق في كل طلب من أن المشرف والعميل ما زالا مفعّلين (انظر getUserSession).
+ */
+export type BehalfClaims = {
+  adminId: string;
+  clientId: string;
+  /** بريد الإشعارات الذي أدخله المشرف (مسجلاً كان أم لا) */
+  notifyEmail: string;
+  /** هل يُرسل بريد الاستلام عند التقديم */
+  sendEmail: boolean;
+  /** لغة رسائل العميل */
+  locale: string;
+  /** مستخدم العميل صاحب البريد إن كان مسجلاً، وإلا null */
+  userId: string | null;
+};
+const BEHALF_TTL_MS = 2 * 60 * 60 * 1000; // ساعتان
+
+export async function createBehalfSession(claims: BehalfClaims) {
+  const expiresAt = new Date(Date.now() + BEHALF_TTL_MS);
+  const token = await new SignJWT({ ...claims })
+    .setProtectedHeader({ alg: "HS256" })
+    .setAudience("BEHALF")
+    .setIssuedAt()
+    .setExpirationTime(expiresAt)
+    .sign(secretKey());
+  (await cookies()).set(USER_COOKIE, token, cookieOptions(expiresAt, "/"));
+}
+
+/** يعيد بيانات وضع النيابة من التوكن، أو null إن لم يكن توكن نيابة صالحاً. */
+export async function readBehalf(token: string | undefined): Promise<BehalfClaims | null> {
+  if (!token) return null;
+  try {
+    const { payload: p } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"], audience: "BEHALF" });
+    if (typeof p.adminId !== "string" || typeof p.clientId !== "string" || typeof p.notifyEmail !== "string") return null;
+    return {
+      adminId: p.adminId,
+      clientId: p.clientId,
+      notifyEmail: p.notifyEmail,
+      sendEmail: p.sendEmail === true,
+      locale: typeof p.locale === "string" ? p.locale : "ar",
+      userId: typeof p.userId === "string" ? p.userId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearUserCookie() {
+  (await cookies()).delete({ name: USER_COOKIE, path: "/" });
+}
+
 function cookieOptions(expires: Date, path: string) {
   return { httpOnly: true, secure: isProduction(), sameSite: "lax" as const, path, expires };
 }

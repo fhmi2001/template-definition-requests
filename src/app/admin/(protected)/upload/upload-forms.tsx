@@ -2,29 +2,24 @@
 
 import { useActionState, useState } from "react";
 import { useT } from "@/i18n/client";
-import { adminManualRequestAction, adminUploadRequestsFileAction } from "@/actions/admin-request-uploads";
+import { adminStartManualAction, adminUploadRequestsFileAction } from "@/actions/admin-request-uploads";
 import { initialState } from "@/lib/action-state";
-import { IMPORT_MAX_VARIABLES, MAX_REQUEST_FILE_BYTES } from "@/lib/request-import";
-import { SENDER_TYPES } from "@/lib/sender-types";
-import { VARIABLE_TYPES } from "@/lib/template-rules";
+import { MAX_REQUEST_FILE_BYTES } from "@/lib/request-import";
 import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { buttonClass } from "@/components/button-styles";
 
-const textareaClass = "w-full rounded-xl border border-field bg-white px-3.5 py-2.5 text-sm leading-6";
-
 /**
  * رفع الطلبات نيابةً عن العميل: رأس مشترك (العميل، بريد الإشعارات، إرسال الإشعار، اللغة)
- * ثم إحدى الطريقتين: ملف إكسل أو إدخال يدوي لطلب واحد. كلاهما ينتهي بصفحة المعاينة نفسها.
+ * ثم إحدى الطريقتين: ملف إكسل (معاينة ثم تقديم)، أو إدخال يدوي ينقل المشرف إلى صفحات العميل نفسها.
  */
 export function AdminUploadForms({ clients }: { clients: { id: string; name: string }[] }) {
   const t = useT();
   const [mode, setMode] = useState<"excel" | "manual">("excel");
   const [excelState, excelAction] = useActionState(adminUploadRequestsFileAction, initialState);
-  const [manualState, manualAction] = useActionState(adminManualRequestAction, initialState);
+  const [manualState, manualAction] = useActionState(adminStartManualAction, initialState);
   const [clientId, setClientId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [varCount, setVarCount] = useState(2);
   const state = mode === "excel" ? excelState : manualState;
   const error = (mode === "excel" ? localError : null) ?? state.error;
 
@@ -117,61 +112,10 @@ export function AdminUploadForms({ clients }: { clients: { id: string; name: str
           </div>
         </section>
       ) : (
-        <section className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
-          <p className="text-sm text-muted">{t("au.manualHint")}</p>
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field id="au-sender" label={t("col.senderName")} hint={t("au.senderHint")}>
-              <input id="au-sender" name="senderName" type="text" dir="ltr" required maxLength={40} className={inputClass(false)} />
-            </Field>
-            <Field id="au-type" label={t("col.senderType")}>
-              <select id="au-type" name="senderType" defaultValue="Service" className={inputClass(false)}>
-                {SENDER_TYPES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field id="au-awareness" label={<>Client Name (Awareness) <span className="font-normal text-muted">{t("common.optional")}</span></>}>
-              <input id="au-awareness" name="awarenessClientName" type="text" maxLength={255} className={inputClass(false)} />
-            </Field>
-            <Field id="au-tname" label={t("template.name")}>
-              <input id="au-tname" name="templateName" type="text" dir="auto" required maxLength={100} className={inputClass(false)} />
-            </Field>
-          </div>
-          <Field id="au-tdesc" label={t("template.description")}>
-            <textarea id="au-tdesc" name="templateDescription" dir="auto" rows={2} required maxLength={1000} className={textareaClass} />
-          </Field>
-          <Field id="au-message" label={t("content.title")} hint={t("au.messageHint")}>
-            <textarea id="au-message" name="message" dir="auto" rows={5} required maxLength={1000} className={textareaClass} />
-          </Field>
-
-          <div className="flex flex-col gap-3">
-            <h3 className="text-small font-semibold">{t("content.varsTitle")}</h3>
-            {Array.from({ length: varCount }, (_, i) => (
-              <div key={i} className="grid gap-3 sm:grid-cols-[1fr_180px_120px]">
-                <input name={`var${i + 1}Name`} type="text" dir="auto" maxLength={100} aria-label={t("au.varName", { n: i + 1 })} placeholder={t("au.varName", { n: i + 1 })} className={inputClass(false)} />
-                <select name={`var${i + 1}Type`} defaultValue="" aria-label={t("au.varType", { n: i + 1 })} className={inputClass(false)}>
-                  <option value="">{t("au.varType", { n: i + 1 })}</option>
-                  {VARIABLE_TYPES.map((v) => (
-                    <option key={v.value} value={v.value}>
-                      {t(v.key)}
-                    </option>
-                  ))}
-                </select>
-                <input name={`var${i + 1}Length`} type="number" min={1} dir="ltr" aria-label={t("au.varLength", { n: i + 1 })} placeholder={t("au.varLength", { n: i + 1 })} className={inputClass(false)} />
-              </div>
-            ))}
-            {varCount < IMPORT_MAX_VARIABLES ? (
-              <div>
-                <button type="button" className={buttonClass("secondary", "sm")} onClick={() => setVarCount((n) => n + 1)}>
-                  {t("au.addVar")}
-                </button>
-              </div>
-            ) : null}
-          </div>
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+          <p className="text-sm leading-6 text-muted">{t("au.manualHint")}</p>
           <div>
-            <SubmitButton pendingText={t("common.working")}>{t("au.checkManual")}</SubmitButton>
+            <SubmitButton pendingText={t("common.working")}>{t("au.startManual")}</SubmitButton>
           </div>
         </section>
       )}

@@ -8,11 +8,12 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth/dal";
+import { createBehalfSession } from "@/server/auth/session";
 import { getT } from "@/i18n/server";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
 import type { ActionState } from "@/lib/action-state";
 import { uuidSchema } from "@/lib/validation";
-import { IMPORT_MAX_VARIABLES, IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES, type RowInput, type RowResult } from "@/lib/request-import";
+import { IMPORT_PLEDGE_MAX_BYTES, MAX_REQUEST_FILE_BYTES, type RowInput, type RowResult } from "@/lib/request-import";
 import { RequestFileError, readRequestsFile } from "@/server/request-import/read";
 import { aiBlocking, loadContext, runRowAi, validateRows } from "@/server/request-import/validate";
 import { applyImportStep, importIsExpired } from "@/server/request-import/apply";
@@ -51,7 +52,7 @@ async function readHead(formData: FormData): Promise<Head | { error: "au.err.cli
   };
 }
 
-async function createImport(adminId: string, head: Head, fileName: string, sha: string, inputs: RowInput[], source: "excel" | "manual") {
+async function createImport(adminId: string, head: Head, fileName: string, sha: string, inputs: RowInput[], source: "excel") {
   const rows: RowResult[] = inputs.map((input) => ({ input, verdict: "pending", notes: [] }));
   const imp = await db.requestImport.create({
     data: {
@@ -101,31 +102,31 @@ export async function adminUploadRequestsFileAction(_prev: ActionState, formData
   redirect(`${BASE}/${id}`);
 }
 
-/** الإدخال اليدوي لطلب واحد: يُبنى منه صف واحد بنفس أعمدة ملف الإكسل، ثم يمرّ بنفس الفحص والمعاينة. */
-export async function adminManualRequestAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+/**
+ * الإدخال اليدوي: ينقل المشرف إلى صفحات العميل نفسها (اختيار المرسل، النوع، القالب، النص، المراجعة)
+ * بنفس الترتيب والتصميم والشروط والتحقق، ليسجّل الطلب باسم العميل. انظر createBehalfSession.
+ */
+export async function adminStartManualAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { admin } = await requireAdmin();
   const { t } = await getT();
   const head = await readHead(formData);
   if ("error" in head) return { error: t(head.error) };
-  const text = (k: string, max: number) => String(formData.get(k) ?? "").replace(/\r\n?/g, "\n").trim().slice(0, max);
-  const input: RowInput = {
-    row: 1,
-    senderName: text("senderName", 40),
-    senderType: text("senderType", 40),
-    awarenessClientName: text("awarenessClientName", 255),
-    templateName: text("templateName", 300),
-    templateDescription: text("templateDescription", 2000),
-    message: text("message", 4000),
-    vars: Array.from({ length: IMPORT_MAX_VARIABLES }, (_, i) => ({
-      name: text(`var${i + 1}Name`, 100),
-      type: text(`var${i + 1}Type`, 30),
-      length: text(`var${i + 1}Length`, 10),
-    })),
-  };
-  if (!input.senderName || !input.message) return { error: t("au.err.manualRequired") };
-  const sha = createHash("sha256").update(JSON.stringify(input)).digest("hex");
-  const id = await createImport(admin.id, head, t("au.manualFileName"), sha, [input], "manual");
-  redirect(`${BASE}/${id}`);
+  await createBehalfSession({
+    adminId: admin.id,
+    clientId: head.client.id,
+    notifyEmail: head.notifyEmail,
+    sendEmail: head.sendEmail,
+    locale: head.locale,
+    userId: head.userId,
+  });
+  await audit({
+    adminId: admin.id,
+    action: "request_upload.start_manual",
+    entityType: "client",
+    entityId: head.client.id,
+    metadata: { notifyEmail: head.notifyEmail, sendEmail: head.sendEmail },
+  });
+  redirect("/home");
 }
 
 type Preview = { id: string; createdAt: Date; client: { id: string; name: string } };
