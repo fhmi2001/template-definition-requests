@@ -14,7 +14,7 @@ import {
 import { initialState } from "@/lib/action-state";
 import { Alert, ConfirmButton, SubmitButton } from "@/components/ui";
 import { buttonClass } from "@/components/button-styles";
-import { markTokens } from "@/lib/template-rules";
+import { markTokens, variableTypeCode } from "@/lib/template-rules";
 import type { AppliedItem } from "@/lib/request-import";
 
 /** رفع خطاب التعهد الواحد للدفعة. */
@@ -199,7 +199,7 @@ export function ImportDecision({ importId, count, canApply, resume, admin = fals
                                   <span dir="ltr" className="font-mono text-meta font-semibold">#Var{k + 1}#</span>
                                   <span dir="auto" className="truncate text-meta">{v.name || "—"}</span>
                                 </span>
-                                <span dir="ltr" className="text-meta text-muted">{v.type ?? "—"} · {t("ri.col.varLength")} {v.length ?? "—"}</span>
+                                <span dir="ltr" className="text-meta text-muted">{variableTypeCode(v.type) || "—"} · {t("ri.col.varLength")} {v.length ?? "—"}</span>
                               </li>
                             ))}
                           </ul>
