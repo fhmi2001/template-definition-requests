@@ -569,8 +569,15 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <section aria-labelledby="dash-idle" className={`${card} flex flex-col gap-4 p-6`}>
           <div className="flex items-baseline justify-between gap-3">
-            <h3 id="dash-idle" className="text-title font-bold">{t("dash.cl.idle")}</h3>
-            <span className="rounded-full bg-chip px-2.5 py-0.5 text-meta font-bold tabular-nums text-ink-2">{formatNumber(d.clients.idleCount)}</span>
+            <h3 id="dash-idle" className="flex items-center gap-2.5 text-title font-bold">
+              {t("dash.cl.idle")}
+              <span className="rounded-full bg-chip px-2.5 py-0.5 text-meta font-bold tabular-nums text-ink-2">{formatNumber(d.clients.idleCount)}</span>
+            </h3>
+            {d.clients.idleCount ? (
+              <a href="/admin/clients/export.xlsx?idle=1" className={buttonClass("outline", "sm")}>
+                {t("dash.cl.idleExport")}
+              </a>
+            ) : null}
           </div>
           <p className="text-meta text-muted">{t("dash.cl.idleHint")}</p>
           {d.clients.idle.length ? (

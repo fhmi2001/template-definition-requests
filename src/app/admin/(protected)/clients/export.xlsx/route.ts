@@ -5,7 +5,7 @@ import { clientsExportTable, exportStamp } from "@/server/clients-export";
 /** تصدير العملاء إلى ملف Excel بنفس فلاتر القائمة. */
 export async function GET(req: Request) {
   if (!(await getAdminSession())) return new Response("Unauthorized", { status: 401 });
-  const { header, rows, locale } = await clientsExportTable(req.url);
+  const { header, rows, locale, idle } = await clientsExportTable(req.url);
 
   const wb = new ExcelJS.Workbook();
   wb.creator = "Template Definition Requests";
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   return new Response(buffer as ArrayBuffer, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="clients-${exportStamp()}.xlsx"`,
+      "Content-Disposition": `attachment; filename="${idle ? "clients-without-requests" : "clients"}-${exportStamp()}.xlsx"`,
       "Cache-Control": "no-store",
     },
   });

@@ -530,6 +530,7 @@ export const ar = {
   "dash.cl.admin": "رفع من الإدارة نيابةً عن العميل",
   "dash.cl.idle": "عملاء بلا طلبات",
   "dash.cl.idleHint": "عملاء مفعّلون لم يقدّموا أي طلب منذ تسجيلهم. الأحدث تسجيلاً أولاً.",
+  "dash.cl.idleExport": "تنزيل Excel",
   "dash.filter.all": "كل العملاء",
   "dash.filter.apply": "تطبيق",
   "dash.export": "تصدير Excel",

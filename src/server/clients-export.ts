@@ -9,10 +9,13 @@ const MAX_ROWS = 20_000;
 /** جدول العملاء للتصدير بنفس فلاتر الصفحة: صف العناوين ثم صف لكل عميل. */
 export async function clientsExportTable(url: string) {
   const { t, locale } = await getT();
-  const f = parseClientFilters(Object.fromEntries(new URL(url).searchParams));
+  const params = new URL(url).searchParams;
+  const f = parseClientFilters(Object.fromEntries(params));
+  // idle=1: تقرير «عملاء بلا طلبات» في لوحة المتابعة (مفعّلون لم يقدّموا أي طلب، الأحدث تسجيلاً أولاً)
+  const idle = params.get("idle") === "1";
   const clients = await db.client.findMany({
-    where: buildClientWhere(f),
-    orderBy: clientOrderBy(f),
+    where: idle ? { isActive: true, requests: { none: { status: "SUBMITTED" } } } : buildClientWhere(f),
+    orderBy: idle ? [{ createdAt: "desc" }] : clientOrderBy(f),
     take: MAX_ROWS,
     select: clientRowSelect,
   });
@@ -45,7 +48,7 @@ export async function clientsExportTable(url: string) {
     c._count.requests,
     formatDate(c.createdAt, locale),
   ]);
-  return { header, rows, locale };
+  return { header, rows, locale, idle };
 }
 
 export const exportStamp = () => new Date().toISOString().slice(0, 10);

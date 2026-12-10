@@ -529,6 +529,7 @@ export const en: Record<MessageKey, Entry> = {
   "dash.cl.admin": "Uploaded by admin on behalf of the client",
   "dash.cl.idle": "Clients with no requests",
   "dash.cl.idleHint": "Active clients that have never submitted a request. Most recently registered first.",
+  "dash.cl.idleExport": "Download Excel",
   "dash.filter.all": "All clients",
   "dash.filter.apply": "Apply",
   "dash.export": "Export Excel",
