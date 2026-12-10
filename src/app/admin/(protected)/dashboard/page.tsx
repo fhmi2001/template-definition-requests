@@ -44,7 +44,7 @@ function delta(now: number, prev: number) {
 function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Locale; labels: { incoming: string; done: string } }) {
   const W = 960;
   const H = 240;
-  const pad = { top: 12, bottom: 28, start: 36, end: 8 };
+  const pad = { top: 20, bottom: 28, start: 36, end: 8 };
   const max = Math.max(1, ...points.map((p) => Math.max(p.incoming, p.done)));
   // سقف المحور: أقرب رقم «نظيف» فوق القيمة العليا
   const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => max / s <= 4) ?? Math.ceil(max / 4);
@@ -52,7 +52,9 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
   const innerW = W - pad.start - pad.end;
   const innerH = H - pad.top - pad.bottom;
   const slot = innerW / points.length;
-  const bar = Math.max(2, Math.min(14, slot * 0.36));
+  // عرض العمود يتناسب مع عدد الأيام: عريض في 7 أيام، ونحيل في 30
+  const bar = Math.max(2, Math.min(44, slot * 0.3));
+  const showValues = points.length <= 10;
   const y = (v: number) => pad.top + innerH - (v / top) * innerH;
   const labelEvery = Math.ceil(points.length / 8);
   const short = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Riyadh" });
@@ -75,6 +77,16 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
             <rect x={cx - slot / 2} y={pad.top} width={slot} height={innerH} fill="transparent" />
             <rect x={cx - bar - 1} y={y(p.incoming)} width={bar} height={Math.max(0, pad.top + innerH - y(p.incoming))} rx="2" className="fill-info-700" />
             <rect x={cx + 1} y={y(p.done)} width={bar} height={Math.max(0, pad.top + innerH - y(p.done))} rx="2" className="fill-brand-400" />
+            {showValues && p.incoming ? (
+              <text x={cx - bar / 2 - 1} y={y(p.incoming) - 5} textAnchor="middle" className="fill-info-700 text-[11px] font-semibold tabular-nums">
+                {p.incoming}
+              </text>
+            ) : null}
+            {showValues && p.done ? (
+              <text x={cx + bar / 2 + 1} y={y(p.done) - 5} textAnchor="middle" className="fill-brand-700 text-[11px] font-semibold tabular-nums">
+                {p.done}
+              </text>
+            ) : null}
             {i % labelEvery === 0 ? (
               <text x={cx} y={H - 8} textAnchor="middle" className="fill-subtle text-[11px]">
                 {short.format(p.label)}
@@ -100,6 +112,57 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const requestsHref = (s: StatusKey) => `/admin/requests?status=${s}`;
   const flowIncoming = d.flow.reduce((s, p) => s + p.incoming, 0);
   const flowDone = d.flow.reduce((s, p) => s + p.done, 0);
+  const overallRate = d.counts.APPROVED + d.counts.REJECTED ? Math.round((d.counts.APPROVED / (d.counts.APPROVED + d.counts.REJECTED)) * 100) : null;
+  const pctOf = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
+
+  /** صف بشريط أفقي: التسمية، الشريط بنسبة القيمة إلى الأعلى، ثم الرقم. */
+  const barRow = (opts: { key: string; label: ReactNode; value: number; max: number; meta?: ReactNode; tone?: string; href?: string }) => {
+    const inner = (
+      <>
+        <span className="flex items-baseline justify-between gap-3 text-small">
+          <span className="min-w-0 truncate">{opts.label}</span>
+          <span className="flex flex-none items-baseline gap-3 tabular-nums">
+            {opts.meta ? <span className="text-meta text-subtle">{opts.meta}</span> : null}
+            <span className="min-w-8 text-end font-semibold">{formatNumber(opts.value)}</span>
+          </span>
+        </span>
+        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-hair" aria-hidden="true">
+          <span className={`block h-full rounded-full ${opts.tone ?? "bg-night"}`} style={{ width: `${Math.max(2, (opts.value / Math.max(1, opts.max)) * 100)}%` }} />
+        </span>
+      </>
+    );
+    return (
+      <li key={opts.key}>
+        {opts.href ? (
+          <Link href={opts.href} className="flex flex-col gap-1.5 rounded-lg px-2 py-2 hover:bg-canvas-2">{inner}</Link>
+        ) : (
+          <div className="flex flex-col gap-1.5 px-2 py-2">{inner}</div>
+        )}
+      </li>
+    );
+  };
+  /** صف مقبول/مرفوض: شريط مقسوم ونسبة الرفض. */
+  const splitRow = (s: { key: string; approved: number; rejected: number }, label: ReactNode) => {
+    const n = s.approved + s.rejected;
+    return (
+      <li key={s.key} className="flex flex-col gap-1.5 px-2 py-2">
+        <span className="flex items-baseline justify-between gap-3 text-small">
+          <span className="min-w-0 truncate">{label}</span>
+          <span className="flex flex-none items-baseline gap-3 tabular-nums">
+            <span className="text-meta text-subtle">{t("dash.rej.ofDecided", { r: formatNumber(s.rejected), n: formatNumber(n) })}</span>
+            <span className={`min-w-10 text-end font-semibold ${s.rejected ? "text-danger-700" : "text-brand-700"}`}>{pctOf(s.rejected, n)}%</span>
+          </span>
+        </span>
+        <span className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-hair" aria-hidden="true">
+          {s.approved ? <span className="bg-brand-400" style={{ width: `${(s.approved / n) * 100}%` }} /> : null}
+          {s.rejected ? <span className="bg-danger-600" style={{ width: `${(s.rejected / n) * 100}%` }} /> : null}
+        </span>
+      </li>
+    );
+  };
+  const empty = <p className="px-2 py-6 text-small text-muted">{t("dash.empty")}</p>;
+  const methodTotal = d.method.manual + d.method.excel + d.method.admin;
+
   const attentionTotal = d.attention.lateReceived.count + d.attention.lateSent.count + d.attention.failedEmails.count;
 
   const kpi = (opts: { label: string; value: ReactNode; hint?: ReactNode; href?: string; tone?: string; accent?: string }) => {
@@ -133,12 +196,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     );
   };
 
-  const attentionBlock = (opts: { title: string; count: number; href: string; items: { id: string; referenceNo: number | null; clientName: string; senderName: string; since: Date | null }[]; tone: string }) => (
+  const attentionBlock = (opts: { title: string; count: number; of?: number; href: string; items: { id: string; referenceNo: number | null; clientName: string; senderName: string; since: Date | null }[]; tone: string }) => (
     <li className="flex flex-col gap-2 border-t border-hair py-4 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2.5 text-small font-semibold">
           <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-bold tabular-nums ${opts.count ? opts.tone : "bg-chip text-subtle"}`}>{formatNumber(opts.count)}</span>
           {opts.title}
+          {opts.of !== undefined ? <span className="font-normal text-subtle">{t("dash.attention.of", { n: formatNumber(opts.of) })}</span> : null}
         </span>
         {opts.count ? (
           <Link href={opts.href} className="text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
@@ -234,8 +298,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <span className="text-meta text-muted">{attentionTotal ? t("dash.attention.total", { n: formatNumber(attentionTotal) }) : t("dash.attention.clear")}</span>
           </div>
           <ul className="flex flex-col">
-            {attentionBlock({ title: t("dash.attention.lateReceived", { n: LATE_RECEIVED_DAYS }), count: d.attention.lateReceived.count, href: requestsHref("RECEIVED"), items: d.attention.lateReceived.items, tone: "bg-info-50 text-info-700" })}
-            {attentionBlock({ title: t("dash.attention.lateSent", { n: LATE_SENT_DAYS }), count: d.attention.lateSent.count, href: requestsHref("UNDER_REVIEW"), items: d.attention.lateSent.items, tone: "bg-warn-50 text-warn-700" })}
+            {attentionBlock({ title: t("dash.attention.lateReceived", { n: LATE_RECEIVED_DAYS }), count: d.attention.lateReceived.count, of: d.counts.RECEIVED, href: requestsHref("RECEIVED"), items: d.attention.lateReceived.items, tone: "bg-info-50 text-info-700" })}
+            {attentionBlock({ title: t("dash.attention.lateSent", { n: LATE_SENT_DAYS }), count: d.attention.lateSent.count, of: d.counts.UNDER_REVIEW, href: requestsHref("UNDER_REVIEW"), items: d.attention.lateSent.items, tone: "bg-warn-50 text-warn-700" })}
             {attentionBlock({ title: t("dash.attention.failedEmails"), count: d.attention.failedEmails.count, href: "/admin/requests", items: d.attention.failedEmails.items, tone: "bg-danger-50 text-danger-700" })}
           </ul>
         </section>
@@ -265,6 +329,18 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               </li>
             ))}
           </ul>
+          <dl className="mt-auto grid grid-cols-2 gap-4 border-t border-hair pt-5">
+            <div className="flex flex-col gap-1">
+              <dt className={eyebrow}>{t("dash.status.overallRate")}</dt>
+              <dd className="text-[1.5rem] font-semibold leading-none tabular-nums text-brand-700">{overallRate === null ? "—" : `${overallRate}%`}</dd>
+              <dd className="text-meta text-muted">{t("dash.status.overallRateHint")}</dd>
+            </div>
+            <div className="flex flex-col gap-1">
+              <dt className={eyebrow}>{t("dash.status.dailyAvg")}</dt>
+              <dd className="text-[1.5rem] font-semibold leading-none tabular-nums">{(d.incomingInRange / range).toFixed(1)}</dd>
+              <dd className="text-meta text-muted">{t("dash.status.dailyAvgHint", { n: range })}</dd>
+            </div>
+          </dl>
         </section>
       </div>
 
@@ -344,6 +420,143 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </>
         )}
       </section>
+
+      {/* ── المرحلة الثانية ── */}
+      <div className="flex flex-col gap-1.5 pt-2">
+        <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
+        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.rej.title")}</h2>
+      </div>
+
+      {/* 5) تحليل الرفض */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="dash-reasons" className={`${card} flex flex-col gap-4 p-6`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="dash-reasons" className="text-title font-bold">{t("dash.rej.reasons")}</h3>
+            <span className="text-meta tabular-nums text-muted">{t("dash.rej.summary", { r: formatNumber(d.rejection.total), n: formatNumber(d.rejection.decided), p: pctOf(d.rejection.total, d.rejection.decided) })}</span>
+          </div>
+          {d.rejection.reasons.length ? (
+            <ul className="flex flex-col">
+              {d.rejection.reasons.map((r) => (
+                <li key={r.key} className="flex items-start justify-between gap-4 border-t border-hair px-2 py-3 first:border-t-0">
+                  <span dir="auto" className="min-w-0 text-small leading-6 text-ink-2">{r.key === "—" ? t("dash.rej.noReason") : r.key}</span>
+                  <span className="flex-none rounded-full bg-danger-50 px-2.5 py-0.5 text-meta font-bold tabular-nums text-danger-700">{formatNumber(r.n)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : empty}
+        </section>
+
+        <section aria-labelledby="dash-rej-clients" className={`${card} flex flex-col gap-4 p-6`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="dash-rej-clients" className="text-title font-bold">{t("dash.rej.clients")}</h3>
+            <span className="text-meta text-muted">{t("dash.rej.clientsHint")}</span>
+          </div>
+          {d.rejection.clients.length ? <ul className="flex flex-col">{d.rejection.clients.map((c) => splitRow(c, c.name))}</ul> : empty}
+        </section>
+
+        <section aria-labelledby="dash-rej-type" className={`${card} flex flex-col gap-4 p-6`}>
+          <h3 id="dash-rej-type" className="text-title font-bold">{t("dash.rej.bySenderType")}</h3>
+          {d.rejection.bySenderType.length ? <ul className="flex flex-col">{d.rejection.bySenderType.map((s) => splitRow(s, <span dir="ltr">{s.key}</span>))}</ul> : empty}
+        </section>
+
+        <section aria-labelledby="dash-rej-customer" className={`${card} flex flex-col gap-4 p-6`}>
+          <h3 id="dash-rej-customer" className="text-title font-bold">{t("dash.rej.byCustomerType")}</h3>
+          {d.rejection.byCustomerType.length ? <ul className="flex flex-col">{d.rejection.byCustomerType.map((s) => splitRow(s, <span dir="ltr">{s.key}</span>))}</ul> : empty}
+        </section>
+      </div>
+
+      {/* 6) العملاء والمرسلون */}
+      <div className="flex flex-col gap-1.5 pt-2">
+        <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
+        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.cl.title")}</h2>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="dash-top-clients" className={`${card} flex flex-col gap-4 p-6`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="dash-top-clients" className="text-title font-bold">{t("dash.cl.top")}</h3>
+            <span className="text-meta tabular-nums text-muted">{t("dash.cl.active", { n: formatNumber(d.clients.activeInRange) })}</span>
+          </div>
+          {d.clients.top.length ? (
+            <ul className="flex flex-col">
+              {d.clients.top.map((c) =>
+                barRow({
+                  key: c.id,
+                  label: c.name,
+                  value: c.n,
+                  max: d.clients.top[0].n,
+                  meta: c.approvalRate === null ? t("dash.cl.noDecision") : t("dash.cl.approval", { p: Math.round(c.approvalRate * 100) }),
+                  tone: "bg-info-700",
+                  href: `/admin/clients/${c.id}`,
+                }),
+              )}
+            </ul>
+          ) : empty}
+        </section>
+
+        <section aria-labelledby="dash-top-senders" className={`${card} flex flex-col gap-4 p-6`}>
+          <h3 id="dash-top-senders" className="text-title font-bold">{t("dash.cl.senders")}</h3>
+          {d.senders.length ? (
+            <ul className="flex flex-col">
+              {d.senders.map((s) => barRow({ key: s.key, label: <span dir="ltr" className="font-mono text-id">{s.key}</span>, value: s.n, max: d.senders[0].n, tone: "bg-brand-400" }))}
+            </ul>
+          ) : empty}
+        </section>
+
+        <section aria-labelledby="dash-method" className={`${card} flex flex-col gap-5 p-6`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="dash-method" className="text-title font-bold">{t("dash.cl.method")}</h3>
+            <span className="text-meta tabular-nums text-muted">{t("dash.status.total", { n: formatNumber(methodTotal) })}</span>
+          </div>
+          {methodTotal ? (
+            <>
+              <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair" aria-hidden="true">
+                {d.method.manual ? <span className="bg-info-700" style={{ width: `${(d.method.manual / methodTotal) * 100}%` }} /> : null}
+                {d.method.excel ? <span className="bg-brand-400" style={{ width: `${(d.method.excel / methodTotal) * 100}%` }} /> : null}
+                {d.method.admin ? <span className="bg-warn-600" style={{ width: `${(d.method.admin / methodTotal) * 100}%` }} /> : null}
+              </div>
+              <ul className="flex flex-col">
+                {([
+                  ["dash.cl.manual", d.method.manual, "bg-info-700"],
+                  ["dash.cl.excel", d.method.excel, "bg-brand-400"],
+                  ["dash.cl.admin", d.method.admin, "bg-warn-600"],
+                ] as const).map(([k, n, dot]) => (
+                  <li key={k} className="flex items-center justify-between gap-3 border-t border-hair px-2 py-2.5 text-small first:border-t-0">
+                    <span className="flex items-center gap-2.5">
+                      <span className={`size-2.5 rounded-full ${dot}`} aria-hidden="true" />
+                      {t(k)}
+                    </span>
+                    <span className="flex items-baseline gap-3 tabular-nums">
+                      <span className="text-meta text-subtle">{pctOf(n, methodTotal)}%</span>
+                      <span className="min-w-12 text-end font-semibold">{formatNumber(n)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : empty}
+        </section>
+
+        <section aria-labelledby="dash-idle" className={`${card} flex flex-col gap-4 p-6`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="dash-idle" className="text-title font-bold">{t("dash.cl.idle")}</h3>
+            <span className="rounded-full bg-chip px-2.5 py-0.5 text-meta font-bold tabular-nums text-ink-2">{formatNumber(d.clients.idleCount)}</span>
+          </div>
+          <p className="text-meta text-muted">{t("dash.cl.idleHint")}</p>
+          {d.clients.idle.length ? (
+            <ul className="flex flex-col">
+              {d.clients.idle.map((c) => (
+                <li key={c.id} className="border-t border-hair first:border-t-0">
+                  <Link href={`/admin/clients/${c.id}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-small hover:bg-canvas-2">
+                    <span className="min-w-0 truncate">{c.name}</span>
+                    <span className="flex-none text-meta tabular-nums text-subtle">{formatDate(c.createdAt, locale)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : empty}
+        </section>
+      </div>
     </div>
   );
 }
