@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const id = uuidSchema.safeParse((await ctx.params).id);
   if (!id.success) notFound();
   const imp = await db.requestImport.findFirst({
-    where: { id: id.data, clientId: client.id },
+    where: { id: id.data, clientId: client.id, adminId: null },
     select: { rows: true, result: true, pledgeSha256: true, status: true },
   });
   if (!imp) notFound();

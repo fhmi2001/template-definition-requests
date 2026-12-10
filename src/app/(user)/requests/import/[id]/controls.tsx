@@ -4,6 +4,13 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { applyImportStepAction, cancelRequestImportAction, checkImportStepAction, saveAwarenessNamesAction, uploadImportPledgeAction } from "@/actions/request-imports";
+import {
+  adminApplyImportStepAction,
+  adminCancelRequestImportAction,
+  adminCheckImportStepAction,
+  adminSaveAwarenessNamesAction,
+  adminUploadPledgeAction,
+} from "@/actions/admin-request-uploads";
 import { initialState } from "@/lib/action-state";
 import { Alert, ConfirmButton, SubmitButton } from "@/components/ui";
 import { buttonClass } from "@/components/button-styles";
@@ -11,8 +18,8 @@ import { markTokens } from "@/lib/template-rules";
 import type { AppliedItem } from "@/lib/request-import";
 
 /** رفع خطاب التعهد الواحد للدفعة. */
-export function PledgeUpload({ importId, uploadedName }: { importId: string; uploadedName: string | null }) {
-  const [state, action] = useActionState(uploadImportPledgeAction.bind(null, importId), initialState);
+export function PledgeUpload({ importId, uploadedName, admin = false }: { importId: string; uploadedName: string | null; admin?: boolean }) {
+  const [state, action] = useActionState((admin ? adminUploadPledgeAction : uploadImportPledgeAction).bind(null, importId), initialState);
   const [file, setFile] = useState<File | null>(null);
   const t = useT();
   return (
@@ -38,7 +45,9 @@ export function PledgeUpload({ importId, uploadedName }: { importId: string; upl
  * التقديم: زر يفتح نافذة تأكيد ثم نافذة تقدم تسجّل القوالب على دفعات (10 في كل خطوة)
  * وتعرض كل قالب سُجّل بكامل بياناته. إن أُغلقت الصفحة في منتصفها تُستأنف عند فتحها (resume).
  */
-export function ImportDecision({ importId, count, canApply, resume }: { importId: string; count: number; canApply: boolean; resume: boolean }) {
+export function ImportDecision({ importId, count, canApply, resume, admin = false }: { importId: string; count: number; canApply: boolean; resume: boolean; admin?: boolean }) {
+  // admin: الرفع من الإدارة نيابةً عن العميل يستخدم إجراءات الإدارة (نفس المنطق بصلاحية المشرف)
+  const applyStep = admin ? adminApplyImportStepAction : applyImportStepAction;
   const router = useRouter();
   const t = useT();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -58,7 +67,7 @@ export function ImportDecision({ importId, count, canApply, resume }: { importId
       let r: Awaited<ReturnType<typeof applyImportStepAction>> | null = null;
       for (let tries = 0; tries < 3 && !r; tries++) {
         r = await Promise.race([
-          applyImportStepAction(importId).catch(() => null),
+          applyStep(importId).catch(() => null),
           new Promise<null>((res) => setTimeout(() => res(null), 45_000)),
         ]);
       }
@@ -104,7 +113,7 @@ export function ImportDecision({ importId, count, canApply, resume }: { importId
           </button>
         ) : null}
         {resume ? null : (
-          <form action={cancelRequestImportAction.bind(null, importId)}>
+          <form action={(admin ? adminCancelRequestImportAction : cancelRequestImportAction).bind(null, importId)}>
             <ConfirmButton message={t("ri.cancelConfirm")}>{t("common.cancel")}</ConfirmButton>
           </form>
         )}
@@ -215,8 +224,8 @@ export function ImportDecision({ importId, count, canApply, resume }: { importId
 }
 
 /** اسم الجهة (Client Name) لكل قالب من نوع Awareness: شرط لقبول القالب. */
-export function AwarenessNames({ importId, rows }: { importId: string; rows: { row: number; sender: string; template: string }[] }) {
-  const [state, action] = useActionState(saveAwarenessNamesAction.bind(null, importId), initialState);
+export function AwarenessNames({ importId, rows, admin = false }: { importId: string; rows: { row: number; sender: string; template: string }[]; admin?: boolean }) {
+  const [state, action] = useActionState((admin ? adminSaveAwarenessNamesAction : saveAwarenessNamesAction).bind(null, importId), initialState);
   const t = useT();
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -249,7 +258,8 @@ export function AwarenessNames({ importId, rows }: { importId: string; rows: { r
 }
 
 /** يشغّل الفحص خطوة بخطوة مع شريط تقدم، ثم يحدّث الصفحة لعرض النتيجة. */
-export function CheckProgress({ importId, total, initialDone }: { importId: string; total: number; initialDone: number }) {
+export function CheckProgress({ importId, total, initialDone, admin = false }: { importId: string; total: number; initialDone: number; admin?: boolean }) {
+  const checkStep = admin ? adminCheckImportStepAction : checkImportStepAction;
   const router = useRouter();
   const t = useT();
   const [done, setDone] = useState(initialDone);
@@ -269,7 +279,7 @@ export function CheckProgress({ importId, total, initialDone }: { importId: stri
           let r: Awaited<ReturnType<typeof checkImportStepAction>> | null = null;
           for (let tries = 0; tries < 3 && !r && !cancelled; tries++) {
             r = await Promise.race([
-              checkImportStepAction(importId).catch(() => null),
+              checkStep(importId).catch(() => null),
               new Promise<null>((res) => setTimeout(() => res(null), 40_000)),
             ]);
           }

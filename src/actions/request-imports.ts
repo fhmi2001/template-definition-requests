@@ -54,7 +54,7 @@ export async function uploadRequestsFileAction(_prev: ActionState, formData: For
 async function ownPreview(importId: string, clientId: string) {
   const id = uuidSchema.safeParse(importId);
   if (!id.success) return null;
-  const imp = await db.requestImport.findFirst({ where: { id: id.data, clientId, status: "PREVIEW" }, select: { id: true, createdAt: true } });
+  const imp = await db.requestImport.findFirst({ where: { id: id.data, clientId, adminId: null, status: "PREVIEW" }, select: { id: true, createdAt: true } });
   return imp && !importIsExpired(imp.createdAt) ? imp : null;
 }
 

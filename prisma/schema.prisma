@@ -212,6 +212,8 @@ model Admin {
   clientImports  ClientImport[]
   auditLogs      AuditLog[]
   statusChanges  RequestStatusChange[]
+  requestsCreated TemplateRequest[] @relation("RequestCreatedByAdmin")
+  requestImports  RequestImport[]
 
   @@map("admins")
 }
@@ -362,12 +364,18 @@ model TemplateRequest {
   rejectionReason String?       @map("rejection_reason") @db.VarChar(1000)
   reviewedAt      DateTime?     @map("reviewed_at") /// آخر تغيير للحالة من الإدارة
 
+  // رُفع من الإدارة نيابةً عن العميل (لا يظهر للعميل)
+  /// بريد الإشعارات الذي أدخله المشرف عند الرفع: تُرسل إليه إشعارات الحالة سواء كان مسجلاً أم لا
+  notifyEmail      String? @map("notify_email") @db.VarChar(254)
+  createdByAdminId String? @map("created_by_admin_id") @db.Uuid
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   client      Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
   user        User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   sender      Sender?             @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  createdByAdmin Admin?           @relation("RequestCreatedByAdmin", fields: [createdByAdminId], references: [id], onDelete: SetNull)
   attachments   RequestAttachment[]
   statusChanges RequestStatusChange[]
 
@@ -607,8 +615,15 @@ model RequestImport {
   createdAt  DateTime            @default(now()) @map("created_at")
   finishedAt DateTime?           @map("finished_at")
 
+  // رفع من الإدارة نيابةً عن العميل: المشرف، بريد الإشعارات، هل يُرسل بريد الاستلام، ولغة رسائل العميل
+  adminId     String? @map("admin_id") @db.Uuid
+  notifyEmail String? @map("notify_email") @db.VarChar(254)
+  sendEmail   Boolean @default(true) @map("send_email")
+  locale      String? @db.VarChar(5)
+
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
   user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  admin  Admin? @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   @@index([clientId, createdAt(sort: Desc)])
   @@map("request_imports")
