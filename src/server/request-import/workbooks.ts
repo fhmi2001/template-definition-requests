@@ -2,6 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import { COLUMNS, varHeader } from "./read";
 import { SENDER_TYPES } from "@/lib/sender-types";
+import { variableTypeCode } from "@/lib/template-rules";
 import { IMPORT_MAX_ROWS, IMPORT_MAX_VARIABLES, type ApplyOutcome, type Note, type RowResult } from "@/lib/request-import";
 import type { T, TX } from "@/i18n/translate";
 
@@ -51,7 +52,7 @@ export async function buildRequestsTemplate(t: T, locale: string, senderNames: s
     }
     sheet.getCell(r, 2).dataValidation = { type: "list", allowBlank: true, formulae: [`"${SENDER_TYPES.join(",")}"`] };
     for (let n = 1; n <= IMPORT_MAX_VARIABLES; n++) {
-      sheet.getCell(r, col(n, "Type")).dataValidation = { type: "list", allowBlank: true, formulae: ['"NUMBER,TEXT,ALPHANUMERIC,URL"'] };
+      sheet.getCell(r, col(n, "Type")).dataValidation = { type: "list", allowBlank: true, formulae: ['"NUMBER,TEXT,TEXT & NUMBER,URL"'] };
     }
     sheet.getCell(r, 5).alignment = { wrapText: true, vertical: "top" };
   }
@@ -66,7 +67,7 @@ export async function buildRequestsTemplate(t: T, locale: string, senderNames: s
   help.addRow([t("ri.tpl.example")]).font = { bold: true };
   help.addRow(["Sender Name: EXAMPLE | Sender Type: Service | Template Name: Order ready"]);
   help.addRow(["Message: Dear customer, your order ORDER_NO is ready. Pick it up by PICKUP_DATE."]);
-  help.addRow(["Var1 Name: ORDER_NO | Var1 Type: ALPHANUMERIC | Var1 Length: 10"]);
+  help.addRow(["Var1 Name: ORDER_NO | Var1 Type: TEXT & NUMBER | Var1 Length: 10"]);
   help.addRow(["Var2 Name: PICKUP_DATE | Var2 Type: TEXT | Var2 Length: 12"]);
   return wb.xlsx.writeBuffer();
 }
@@ -119,7 +120,7 @@ export async function buildResultsWorkbook(args: {
       i.templateName,
       i.templateDescription,
       i.message,
-      ...i.vars.flatMap((v) => [v.name, v.type, v.length]),
+      ...i.vars.flatMap((v) => [v.name, variableTypeCode(v.type), v.length]),
       status,
       notesText(t.x, notes),
       i.awarenessClientName,

@@ -2,7 +2,7 @@ import { getT } from "@/i18n/server";
 import { referenceText } from "@/server/requests";
 import { importIsExpired } from "@/server/request-import/apply";
 import type { ApplyOutcome, Note, RowResult } from "@/lib/request-import";
-import { markTokens } from "@/lib/template-rules";
+import { markTokens, variableTypeCode } from "@/lib/template-rules";
 import { LinkButton } from "@/components/link-button";
 import { Alert } from "@/components/ui";
 import { AwarenessNames, CheckProgress, ImportDecision, PledgeUpload } from "./controls";
@@ -231,7 +231,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
                               <span dir="auto" className="truncate text-meta">{d.varNames?.[k] || "—"}</span>
                             </span>
                             <span dir="ltr" className="text-meta text-muted">
-                              {v.type ?? "—"} · {t("ri.col.varLength")} {v.length ?? "—"}
+                              {variableTypeCode(v.type) || "—"} · {t("ri.col.varLength")} {v.length ?? "—"}
                             </span>
                           </li>
                         ))}
@@ -243,7 +243,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
                           <li key={k} className="flex flex-col rounded-lg bg-canvas-2 px-2 py-1.5">
                             <span dir="auto" className="truncate text-meta font-semibold">{v.name || "—"}</span>
                             <span dir="ltr" className="text-meta text-muted">
-                              {v.type || "—"} · {t("ri.col.varLength")} {v.length || "—"}
+                              {variableTypeCode(v.type) || "—"} · {t("ri.col.varLength")} {v.length || "—"}
                             </span>
                           </li>
                         ))}

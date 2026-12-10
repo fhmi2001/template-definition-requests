@@ -33,6 +33,12 @@ export const VARIABLE_TYPES = [
   { value: "URL", key: "varType.URL" },
 ] as const;
 export type VariableType = (typeof VARIABLE_TYPES)[number]["value"];
+/**
+ * الاسم الظاهر لنوع المتغير في ملف الإكسل وجداوله: ALPHANUMERIC يظهر «TEXT & NUMBER».
+ * القيمة المخزّنة تبقى ALPHANUMERIC (قاعدة البيانات والربط مع المزوّد لا يتغيران).
+ */
+export const TEXT_AND_NUMBER = "TEXT & NUMBER";
+export const variableTypeCode = (type: string | null | undefined) => (type?.toUpperCase() === "ALPHANUMERIC" ? TEXT_AND_NUMBER : (type ?? ""));
 export type VariableSpec = { type: VariableType | null; length: number | null };
 
 export const variableTypeLabel = (t: T, type: string | null) => {

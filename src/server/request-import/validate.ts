@@ -152,7 +152,9 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
     input.vars.forEach((v, i) => {
       const n = i + 1;
       if (!v.name && !v.type && !v.length) return;
-      const type = v.type.toUpperCase().replace(/[\s_-]+/g, "");
+      // «TEXT & NUMBER» (وكل صيغه: Text and Number، Text&Numbers) هو ALPHANUMERIC، والاسم القديم يبقى مقبولاً
+      const typed = v.type.toUpperCase().replace(/[\s_&-]+/g, "");
+      const type = /^TEXT(?:AND)?NUMBERS?$/.test(typed) ? "ALPHANUMERIC" : typed;
       const length = v.length.trim() === "" ? null : Number(v.length.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
       if (!v.name) (notes.push(err("ri.err.varNameMissing", { n })), (varsOk = false));
       if (!v.type) (notes.push(err("ri.err.varTypeMissing", { n })), (varsOk = false));
