@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
+import { uuidSchema } from "@/lib/validation";
+import { buttonClass, inputClass } from "@/components/button-styles";
 import { getT } from "@/i18n/server";
 import { DASHBOARD_RANGES, LATE_RECEIVED_DAYS, LATE_SENT_DAYS, loadDashboard, type DashboardRange, type FlowPoint, type StageTime } from "@/server/admin-dashboard";
 import { referenceText } from "@/server/requests";
@@ -99,17 +102,26 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
   );
 }
 
-export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ range?: string; client?: string }> }) {
   await requireAdmin();
   const { t, locale } = await getT();
-  const raw = Number((await searchParams).range);
+  const sp = await searchParams;
+  const raw = Number(sp.range);
   const range: DashboardRange = (DASHBOARD_RANGES as readonly number[]).includes(raw) ? (raw as DashboardRange) : 30;
-  const d = await loadDashboard(range);
+  const clients = await db.client.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+  const picked = uuidSchema.safeParse(sp.client);
+  const clientId = picked.success && clients.some((c) => c.id === picked.data) ? picked.data : null;
+  const d = await loadDashboard(range, clientId);
+  /** رابط اللوحة مع الحفاظ على العميل المختار */
+  const self = (r: number) => `/admin/dashboard?range=${r}${clientId ? `&client=${clientId}` : ""}`;
 
   const totalAll = d.counts.RECEIVED + d.counts.UNDER_REVIEW + d.counts.APPROVED + d.counts.REJECTED;
   const decidedMonth = d.month.approved + d.month.rejected;
   const approvalRate = decidedMonth ? Math.round((d.month.approved / decidedMonth) * 100) : null;
   const requestsHref = (s: StatusKey) => `/admin/requests?status=${s}`;
+  const budgetPct = d.ai.monthlyBudgetUsd > 0 ? Math.min(100, Math.round((d.ai.monthSpendUsd / d.ai.monthlyBudgetUsd) * 100)) : null;
+  const usd = (v: number) => `$${v.toFixed(v < 10 ? 2 : 0)}`;
+  const varMax = Math.max(1, ...d.exceptions.varBuckets);
   const flowIncoming = d.flow.reduce((s, p) => s + p.incoming, 0);
   const flowDone = d.flow.reduce((s, p) => s + p.done, 0);
   const overallRate = d.counts.APPROVED + d.counts.REJECTED ? Math.round((d.counts.APPROVED / (d.counts.APPROVED + d.counts.REJECTED)) * 100) : null;
@@ -249,11 +261,28 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           <h1 className="text-page font-bold tracking-tight sm:text-display">{t("dash.title")}</h1>
           <p className="text-small text-muted">{t("dash.intro")}</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <form method="get" action="/admin/dashboard" className="flex items-center gap-2">
+          <input type="hidden" name="range" value={range} />
+          <label htmlFor="dash-client" className="sr-only">{t("col.client")}</label>
+          <select id="dash-client" name="client" defaultValue={clientId ?? ""} className={`${inputClass(false)} !min-h-10 !w-56 !py-1.5 text-meta`}>
+            <option value="">{t("dash.filter.all")}</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className={buttonClass("secondary", "sm")}>{t("dash.filter.apply")}</button>
+        </form>
+        <a href={`/admin/dashboard/export.xlsx?range=${range}${clientId ? `&client=${clientId}` : ""}`} className={buttonClass("outline", "sm")}>
+          {t("dash.export")}
+        </a>
         <nav aria-label={t("dash.range")} className="inline-flex rounded-xl border border-line bg-white p-1">
           {DASHBOARD_RANGES.map((r) => (
             <Link
               key={r}
-              href={`/admin/dashboard?range=${r}`}
+              href={self(r)}
               aria-current={r === range ? "page" : undefined}
               className={`rounded-lg px-3.5 py-1.5 text-meta font-semibold tabular-nums transition-colors ${r === range ? "bg-night text-white" : "text-muted hover:text-ink"}`}
             >
@@ -261,6 +290,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             </Link>
           ))}
         </nav>
+        </div>
       </header>
 
       {/* 1) المؤشرات */}
@@ -557,6 +587,144 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           ) : empty}
         </section>
       </div>
+
+      {/* ── المرحلة الثالثة ── */}
+      <div className="flex flex-col gap-1.5 pt-2">
+        <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
+        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.exc.title")}</h2>
+      </div>
+
+      {/* 7) الاستثناءات والامتثال */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="dash-exc" className={`${card} flex flex-col gap-4 p-6`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="dash-exc" className="text-title font-bold">{t("dash.exc.used")}</h3>
+            <span className="text-meta tabular-nums text-muted">{t("dash.exc.summary", { n: formatNumber(d.exceptions.requests), p: pctOf(d.exceptions.requests, d.incomingInRange) })}</span>
+          </div>
+          {d.exceptions.counts.length ? (
+            <ul className="flex flex-col">
+              {d.exceptions.counts.map((e) => barRow({ key: e.key, label: t.x(`exception.${e.key}`), value: e.n, max: d.exceptions.counts[0].n, tone: "bg-warn-600" }))}
+            </ul>
+          ) : empty}
+          {d.exceptions.clients.length ? (
+            <div className="flex flex-col gap-2 border-t border-hair pt-4">
+              <span className={eyebrow}>{t("dash.exc.clients")}</span>
+              <ul className="flex flex-col">
+                {d.exceptions.clients.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/admin/clients/${c.id}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-small hover:bg-canvas-2">
+                      <span className="min-w-0 truncate">{c.name}</span>
+                      <span className="flex-none font-semibold tabular-nums">{formatNumber(c.n)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+
+        <section aria-labelledby="dash-vars" className={`${card} flex flex-col gap-4 p-6`}>
+          <div className="flex flex-col gap-1">
+            <h3 id="dash-vars" className="text-title font-bold">{t("dash.exc.varsTitle")}</h3>
+            <p className="text-meta text-muted">{t("dash.exc.varsHint")}</p>
+          </div>
+          {d.incomingInRange ? (
+            <div className="flex h-44 items-end gap-3 px-1 pt-6" role="img" aria-label={t("dash.exc.varsTitle")}>
+              {d.exceptions.varBuckets.map((n, i) => (
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                  <span className="text-meta font-semibold tabular-nums text-ink-2">{formatNumber(n)}</span>
+                  <span className={`w-full rounded-t-md ${i > 2 ? "bg-warn-600" : "bg-night"}`} style={{ height: `${Math.max(n ? 3 : 0, (n / varMax) * 100)}%` }} />
+                  <span className="text-meta tabular-nums text-subtle" dir="ltr">{i === 6 ? "6+" : i}</span>
+                </div>
+              ))}
+            </div>
+          ) : empty}
+        </section>
+      </div>
+
+      {/* 8) الذكاء الاصطناعي */}
+      <div className="flex flex-col gap-1.5 pt-2">
+        <span className={eyebrow}>{t(clientId ? "dash.ai.allClients" : "dash.rangeNote", { n: range })}</span>
+        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.ai.title")}</h2>
+      </div>
+
+      <section aria-label={t("dash.ai.title")} className={`${card} flex flex-col`}>
+        <div className="grid divide-y divide-hair sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x rtl:lg:divide-x-reverse">
+          {([
+            [t("dash.ai.checks"), formatNumber(d.ai.checks), t("dash.ai.flaggedHint", { n: formatNumber(d.ai.flagged) }), "text-ink"],
+            [t("dash.ai.errors"), `${pctOf(d.ai.errors, d.ai.checks)}%`, t("dash.ai.errorsHint", { n: formatNumber(d.ai.errors) }), d.ai.errors ? "text-danger-700" : "text-ink"],
+            [t("dash.ai.latency"), d.ai.meanLatencyMs === null ? "—" : `${(d.ai.meanLatencyMs / 1000).toFixed(1)}s`, t("dash.ai.latencyHint"), "text-ink"],
+            [t("dash.ai.cost"), usd(d.ai.costUsd), t("dash.rangeNote", { n: range }), "text-ink"],
+          ] as const).map(([label, value, hint, tone]) => (
+            <div key={label} className="flex flex-col gap-2 px-6 py-5">
+              <span className={eyebrow}>{label}</span>
+              <span className={`text-[1.75rem] font-semibold leading-none tabular-nums tracking-tight ${tone}`} dir="ltr">{value}</span>
+              <span className="text-meta text-muted">{hint}</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-2 border-t border-hair px-6 py-5">
+          <div className="flex items-baseline justify-between gap-3 text-small">
+            <span className="font-semibold">{t("dash.ai.monthSpend")}</span>
+            <span className="tabular-nums text-muted" dir="ltr">
+              {usd(d.ai.monthSpendUsd)} / {d.ai.monthlyBudgetUsd > 0 ? usd(d.ai.monthlyBudgetUsd) : "∞"}
+            </span>
+          </div>
+          {budgetPct !== null ? (
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-hair" aria-hidden="true">
+              <span className={`block h-full rounded-full ${budgetPct >= 90 ? "bg-danger-600" : budgetPct >= 70 ? "bg-warn-600" : "bg-brand-400"}`} style={{ width: `${Math.max(1, budgetPct)}%` }} />
+            </div>
+          ) : null}
+          {!d.ai.enabled ? <p className="text-meta text-warn-700">{t("dash.ai.disabled")}</p> : null}
+        </div>
+        <div className="grid gap-6 border-t border-hair p-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-3">
+            <span className={eyebrow}>{t("dash.ai.topFlags")}</span>
+            {d.ai.flags.length ? <ul className="flex flex-col">{d.ai.flags.map((f) => barRow({ key: f.key, label: t.x(`ai.flag.${f.key}`), value: f.n, max: d.ai.flags[0].n, tone: "bg-info-700" }))}</ul> : empty}
+          </div>
+          <div className="flex flex-col gap-3">
+            <span className={eyebrow}>{t("dash.ai.errorKinds")}</span>
+            {d.ai.errorKinds.length ? <ul className="flex flex-col">{d.ai.errorKinds.map((e) => barRow({ key: e.key, label: <span dir="ltr" className="font-mono text-meta">{e.key}</span>, value: e.n, max: d.ai.errorKinds[0].n, tone: "bg-danger-600" }))}</ul> : <p className="px-2 py-6 text-small text-muted">{t("dash.ai.noErrors")}</p>}
+          </div>
+        </div>
+      </section>
+
+      {/* 9) نشاط فريق الإدارة */}
+      <div className="flex flex-col gap-1.5 pt-2">
+        <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
+        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.team.title")}</h2>
+      </div>
+
+      <section aria-label={t("dash.team.title")} className={`${card} overflow-x-auto`}>
+        <table className="w-full min-w-[640px] border-collapse text-small">
+          <thead className="text-meta text-subtle">
+            <tr>
+              {[t("dash.team.admin"), t("rv.UNDER_REVIEW"), t("rv.APPROVED"), t("rv.REJECTED"), t("dash.team.uploads"), t("dash.team.total")].map((h, i) => (
+                <th key={h} className={`border-b border-line px-5 py-3 font-semibold uppercase tracking-[0.06em] ${i ? "text-end" : "text-start"}`}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {d.team.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-8 text-center text-muted">{t("dash.empty")}</td>
+              </tr>
+            ) : null}
+            {d.team.map((m) => (
+              <tr key={m.id} className="border-b border-hair last:border-b-0">
+                <td className="px-5 py-3 font-semibold">{m.name}</td>
+                <td className="px-5 py-3 text-end tabular-nums text-warn-700">{formatNumber(m.sent)}</td>
+                <td className="px-5 py-3 text-end tabular-nums text-brand-700">{formatNumber(m.approved)}</td>
+                <td className="px-5 py-3 text-end tabular-nums text-danger-700">{formatNumber(m.rejected)}</td>
+                <td className="px-5 py-3 text-end tabular-nums">{formatNumber(m.uploads)}</td>
+                <td className="px-5 py-3 text-end font-bold tabular-nums">{formatNumber(m.sent + m.approved + m.rejected + m.uploads)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

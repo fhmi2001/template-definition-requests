@@ -1,5 +1,7 @@
 import "server-only";
 import { db } from "@/server/db";
+import { getAiSettings } from "@/server/ai/settings";
+import { monthSpendUsd } from "@/server/ai/check";
 
 /**
  * بيانات لوحة المتابعة (الصفحة الرئيسية للإدارة). كل الأرقام من جداول المنصة كما هي:
@@ -36,14 +38,16 @@ export type StageTime = { median: number | null; mean: number | null; n: number 
 export type FlowPoint = { key: string; label: Date; incoming: number; done: number };
 type LateItem = { id: string; referenceNo: number | null; clientName: string; senderName: string; since: Date | null };
 
-export async function loadDashboard(range: DashboardRange) {
+/** clientId: يقصر الأرقام على عميل واحد (عدا قسم الذكاء الاصطناعي وقائمة العملاء بلا طلبات). */
+export async function loadDashboard(range: DashboardRange, clientId: string | null = null) {
   const now = new Date();
   const rangeStart = new Date(startOfRiyadhDay(now).getTime() - (range - 1) * DAY);
   const monthStart = startOfRiyadhMonth(now);
   const prevMonthStart = startOfRiyadhMonth(now, -1);
   const lateReceivedBefore = new Date(now.getTime() - LATE_RECEIVED_DAYS * DAY);
   const lateSentBefore = new Date(now.getTime() - LATE_SENT_DAYS * DAY);
-  const submitted = { status: "SUBMITTED" as const };
+  const submitted = { status: "SUBMITTED" as const, ...(clientId ? { clientId } : {}) };
+  const ofClient = clientId ? { request: { clientId } } : {};
   const lateSelect = { id: true, referenceNo: true, senderName: true, submittedAt: true, reviewedAt: true, client: { select: { name: true } } };
 
   const [
@@ -66,6 +70,11 @@ export async function loadDashboard(range: DashboardRange) {
     decided,
     idleClientCount,
     idleClients,
+    aiRows,
+    aiSettings,
+    aiMonthSpend,
+    adminChanges,
+    admins,
   ] = await Promise.all([
     db.templateRequest.groupBy({ by: ["reviewStatus"], where: submitted, _count: { _all: true } }),
     db.templateRequest.findFirst({
@@ -93,9 +102,9 @@ export async function loadDashboard(range: DashboardRange) {
       take: 5,
       select: lateSelect,
     }),
-    db.requestStatusChange.count({ where: { emailStatus: "FAILED", createdAt: { gte: new Date(now.getTime() - 30 * DAY) } } }),
+    db.requestStatusChange.count({ where: { ...ofClient, emailStatus: "FAILED", createdAt: { gte: new Date(now.getTime() - 30 * DAY) } } }),
     db.requestStatusChange.findMany({
-      where: { emailStatus: "FAILED", createdAt: { gte: new Date(now.getTime() - 30 * DAY) } },
+      where: { ...ofClient, emailStatus: "FAILED", createdAt: { gte: new Date(now.getTime() - 30 * DAY) } },
       orderBy: { createdAt: "desc" },
       take: 5,
       select: { createdAt: true, request: { select: lateSelect } },
@@ -108,13 +117,15 @@ export async function loadDashboard(range: DashboardRange) {
         clientId: true,
         senderName: true,
         createdByAdminId: true,
+        exceptions: true,
+        variables: true,
         client: { select: { name: true } },
         // بريد الاستلام «ملخص دفعة» يميّز ما قُدّم عبر ملف إكسل
         statusChanges: { where: { toStatus: "RECEIVED" }, take: 1, select: { emailError: true } },
       },
     }),
     db.requestStatusChange.findMany({
-      where: { toStatus: { in: ["APPROVED", "REJECTED"] }, createdAt: { gte: rangeStart } },
+      where: { ...ofClient, toStatus: { in: ["APPROVED", "REJECTED"] }, createdAt: { gte: rangeStart } },
       select: { createdAt: true },
       take: 20_000,
     }),
@@ -133,8 +144,21 @@ export async function loadDashboard(range: DashboardRange) {
         statusChanges: { orderBy: { createdAt: "asc" }, select: { toStatus: true, createdAt: true } },
       },
     }),
-    db.client.count({ where: { isActive: true, requests: { none: submitted } } }),
-    db.client.findMany({ where: { isActive: true, requests: { none: submitted } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, createdAt: true } }),
+    db.client.count({ where: { isActive: true, requests: { none: { status: "SUBMITTED" } } } }),
+    db.client.findMany({ where: { isActive: true, requests: { none: { status: "SUBMITTED" } } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, createdAt: true } }),
+    db.aiCheck.findMany({
+      where: { kind: "check", createdAt: { gte: rangeStart } },
+      take: 20_000,
+      select: { status: true, flags: true, costUsd: true, latencyMs: true, error: true },
+    }),
+    getAiSettings().catch(() => null),
+    monthSpendUsd().catch(() => 0),
+    db.requestStatusChange.findMany({
+      where: { ...ofClient, adminId: { not: null }, createdAt: { gte: rangeStart } },
+      take: 20_000,
+      select: { adminId: true, toStatus: true },
+    }),
+    db.admin.findMany({ select: { id: true, username: true, displayName: true } }),
   ]);
 
   const counts = { RECEIVED: 0, UNDER_REVIEW: 0, APPROVED: 0, REJECTED: 0 };
@@ -220,6 +244,53 @@ export async function loadDashboard(range: DashboardRange) {
     else method.manual++;
   }
 
+  // ── المرحلة الثالثة: الاستثناءات، الذكاء الاصطناعي، نشاط فريق الإدارة ──
+  const exceptionCounts = tally(incomingRows.flatMap((r) => r.exceptions), 10);
+  const withException = incomingRows.filter((r) => r.exceptions.length > 0);
+  const exceptionClients = tally(withException.map((r) => r.clientId), 6).map((c) => ({ id: c.key, name: clientNames.get(c.key) ?? "—", n: c.n }));
+  // توزيع عدد المتغيرات في القوالب الواردة: 0 إلى 5، ثم 6 فأكثر
+  const varBuckets = [0, 0, 0, 0, 0, 0, 0];
+  for (const r of incomingRows) {
+    const n = Array.isArray(r.variables) ? r.variables.length : 0;
+    varBuckets[Math.min(n, 6)]++;
+  }
+
+  const aiErrors = aiRows.filter((r) => r.status === "error");
+  const aiLatency = aiRows.filter((r) => r.status !== "error" && r.latencyMs > 0).map((r) => r.latencyMs);
+  const ai = {
+    enabled: !!aiSettings?.enabled,
+    checks: aiRows.length,
+    flagged: aiRows.filter((r) => r.status === "flagged").length,
+    errors: aiErrors.length,
+    costUsd: aiRows.reduce((s, r) => s + Number(r.costUsd), 0),
+    meanLatencyMs: mean(aiLatency),
+    monthSpendUsd: aiMonthSpend,
+    monthlyBudgetUsd: aiSettings?.monthlyBudgetUsd ?? 0,
+    flags: tally(aiRows.flatMap((r) => r.flags), 6),
+    // نوع الخطأ: ما قبل أول «:» أو «(» (مثل bad_output أو timeout أو rate_limit_error)
+    errorKinds: tally(aiErrors.map((r) => (r.error ?? "—").split(/[:(]/)[0].trim().slice(0, 40) || "—"), 5),
+  };
+
+  type Member = { id: string; name: string; sent: number; approved: number; rejected: number; uploads: number };
+  const adminName = new Map<string, string>(admins.map((a): [string, string] => [a.id, a.displayName || a.username]));
+  const team = new Map<string, Member>();
+  const member = (id: string): Member => {
+    const found = team.get(id);
+    if (found) return found;
+    const created: Member = { id, name: adminName.get(id) ?? "—", sent: 0, approved: 0, rejected: 0, uploads: 0 };
+    team.set(id, created);
+    return created;
+  };
+  for (const c of adminChanges) {
+    if (!c.adminId) continue;
+    const m = member(c.adminId);
+    if (c.toStatus === "UNDER_REVIEW") m.sent++;
+    else if (c.toStatus === "APPROVED") m.approved++;
+    else if (c.toStatus === "REJECTED") m.rejected++;
+  }
+  for (const r of incomingRows) if (r.createdByAdminId) member(r.createdByAdminId).uploads++;
+  const teamRows = [...team.values()].sort((a, b) => b.sent + b.approved + b.rejected + b.uploads - (a.sent + a.approved + a.rejected + a.uploads));
+
   const late = (r: { id: string; referenceNo: number | null; senderName: string; client: { name: string } }, since: Date | null): LateItem => ({
     id: r.id,
     referenceNo: r.referenceNo,
@@ -246,6 +317,11 @@ export async function loadDashboard(range: DashboardRange) {
     senders: topSenders,
     method,
     incomingInRange: incomingRows.length,
+    exceptions: { requests: withException.length, counts: exceptionCounts, clients: exceptionClients, varBuckets },
+    ai,
+    team: teamRows,
+    range,
+    clientId,
   };
 }
 
