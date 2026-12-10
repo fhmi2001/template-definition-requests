@@ -13,6 +13,7 @@ const icon = (d: string): ReactNode => (
 );
 
 const items: { href: string; label: MessageKey; icon: ReactNode; superOnly?: boolean }[] = [
+  { href: "/admin/dashboard", label: "nav.dashboard", icon: icon("M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z") },
   { href: "/admin/requests", label: "nav.requests", icon: icon("M4 5h16v11H8l-4 4V5z") },
   { href: "/admin/upload", label: "nav.upload", icon: icon("M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 18v-6M9 15l3-3 3 3") },
   { href: "/admin/clients", label: "nav.clients", icon: icon("M4 21V7l8-4 8 4v14M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01") },
