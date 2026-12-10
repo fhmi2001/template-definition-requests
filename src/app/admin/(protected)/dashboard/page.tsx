@@ -588,13 +588,50 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </section>
       </div>
 
+      {/* 7) نشاط فريق الإدارة */}
+      <div className="flex flex-col gap-1.5 pt-2">
+        <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
+        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.team.title")}</h2>
+      </div>
+
+      <section aria-label={t("dash.team.title")} className={`${card} overflow-x-auto`}>
+        <table className="w-full min-w-[640px] border-collapse text-small">
+          <thead className="text-meta text-subtle">
+            <tr>
+              {[t("dash.team.admin"), t("rv.UNDER_REVIEW"), t("rv.APPROVED"), t("rv.REJECTED"), t("dash.team.uploads"), t("dash.team.total")].map((h, i) => (
+                <th key={h} className={`border-b border-line px-5 py-3 font-semibold uppercase tracking-[0.06em] ${i ? "text-end" : "text-start"}`}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {d.team.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-5 py-8 text-center text-muted">{t("dash.empty")}</td>
+              </tr>
+            ) : null}
+            {d.team.map((m) => (
+              <tr key={m.id} className="border-b border-hair last:border-b-0">
+                <td className="px-5 py-3 font-semibold">{m.name}</td>
+                <td className="px-5 py-3 text-end tabular-nums text-warn-700">{formatNumber(m.sent)}</td>
+                <td className="px-5 py-3 text-end tabular-nums text-brand-700">{formatNumber(m.approved)}</td>
+                <td className="px-5 py-3 text-end tabular-nums text-danger-700">{formatNumber(m.rejected)}</td>
+                <td className="px-5 py-3 text-end tabular-nums">{formatNumber(m.uploads)}</td>
+                <td className="px-5 py-3 text-end font-bold tabular-nums">{formatNumber(m.sent + m.approved + m.rejected + m.uploads)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
       {/* ── المرحلة الثالثة ── */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
         <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.exc.title")}</h2>
       </div>
 
-      {/* 7) الاستثناءات والامتثال */}
+      {/* 8) الاستثناءات والامتثال */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="dash-exc" className={`${card} flex flex-col gap-4 p-6`}>
           <div className="flex items-baseline justify-between gap-3">
@@ -642,7 +679,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </section>
       </div>
 
-      {/* 8) الذكاء الاصطناعي */}
+      {/* 9) الذكاء الاصطناعي */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t(clientId ? "dash.ai.allClients" : "dash.rangeNote", { n: range })}</span>
         <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.ai.title")}</h2>
@@ -689,42 +726,6 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </div>
       </section>
 
-      {/* 9) نشاط فريق الإدارة */}
-      <div className="flex flex-col gap-1.5 pt-2">
-        <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
-        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.team.title")}</h2>
-      </div>
-
-      <section aria-label={t("dash.team.title")} className={`${card} overflow-x-auto`}>
-        <table className="w-full min-w-[640px] border-collapse text-small">
-          <thead className="text-meta text-subtle">
-            <tr>
-              {[t("dash.team.admin"), t("rv.UNDER_REVIEW"), t("rv.APPROVED"), t("rv.REJECTED"), t("dash.team.uploads"), t("dash.team.total")].map((h, i) => (
-                <th key={h} className={`border-b border-line px-5 py-3 font-semibold uppercase tracking-[0.06em] ${i ? "text-end" : "text-start"}`}>
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {d.team.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-5 py-8 text-center text-muted">{t("dash.empty")}</td>
-              </tr>
-            ) : null}
-            {d.team.map((m) => (
-              <tr key={m.id} className="border-b border-hair last:border-b-0">
-                <td className="px-5 py-3 font-semibold">{m.name}</td>
-                <td className="px-5 py-3 text-end tabular-nums text-warn-700">{formatNumber(m.sent)}</td>
-                <td className="px-5 py-3 text-end tabular-nums text-brand-700">{formatNumber(m.approved)}</td>
-                <td className="px-5 py-3 text-end tabular-nums text-danger-700">{formatNumber(m.rejected)}</td>
-                <td className="px-5 py-3 text-end tabular-nums">{formatNumber(m.uploads)}</td>
-                <td className="px-5 py-3 text-end font-bold tabular-nums">{formatNumber(m.sent + m.approved + m.rejected + m.uploads)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
     </div>
   );
 }
