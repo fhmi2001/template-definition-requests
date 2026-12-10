@@ -64,6 +64,8 @@ export async function loadDashboard(range: DashboardRange) {
     incomingRows,
     doneRows,
     decided,
+    idleClientCount,
+    idleClients,
   ] = await Promise.all([
     db.templateRequest.groupBy({ by: ["reviewStatus"], where: submitted, _count: { _all: true } }),
     db.templateRequest.findFirst({
@@ -98,7 +100,19 @@ export async function loadDashboard(range: DashboardRange) {
       take: 5,
       select: { createdAt: true, request: { select: lateSelect } },
     }),
-    db.templateRequest.findMany({ where: { ...submitted, submittedAt: { gte: rangeStart } }, select: { submittedAt: true }, take: 20_000 }),
+    db.templateRequest.findMany({
+      where: { ...submitted, submittedAt: { gte: rangeStart } },
+      take: 20_000,
+      select: {
+        submittedAt: true,
+        clientId: true,
+        senderName: true,
+        createdByAdminId: true,
+        client: { select: { name: true } },
+        // بريد الاستلام «ملخص دفعة» يميّز ما قُدّم عبر ملف إكسل
+        statusChanges: { where: { toStatus: "RECEIVED" }, take: 1, select: { emailError: true } },
+      },
+    }),
     db.requestStatusChange.findMany({
       where: { toStatus: { in: ["APPROVED", "REJECTED"] }, createdAt: { gte: rangeStart } },
       select: { createdAt: true },
@@ -108,8 +122,19 @@ export async function loadDashboard(range: DashboardRange) {
       where: { ...submitted, reviewStatus: { in: ["APPROVED", "REJECTED"] }, reviewedAt: { gte: rangeStart } },
       orderBy: { reviewedAt: "desc" },
       take: 3_000,
-      select: { submittedAt: true, statusChanges: { orderBy: { createdAt: "asc" }, select: { toStatus: true, createdAt: true } } },
+      select: {
+        submittedAt: true,
+        clientId: true,
+        senderType: true,
+        customerType: true,
+        reviewStatus: true,
+        rejectionReason: true,
+        client: { select: { name: true } },
+        statusChanges: { orderBy: { createdAt: "asc" }, select: { toStatus: true, createdAt: true } },
+      },
     }),
+    db.client.count({ where: { isActive: true, requests: { none: submitted } } }),
+    db.client.findMany({ where: { isActive: true, requests: { none: submitted } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, createdAt: true } }),
   ]);
 
   const counts = { RECEIVED: 0, UNDER_REVIEW: 0, APPROVED: 0, REJECTED: 0 };
@@ -149,6 +174,52 @@ export async function loadDashboard(range: DashboardRange) {
   }
   const stage = (xs: number[]): StageTime => ({ median: median(xs), mean: mean(xs), n: xs.length });
 
+  // ── المرحلة الثانية: تحليل الرفض، والعملاء والمرسلون (كلها ضمن المدة المختارة) ──
+  type Split = { key: string; approved: number; rejected: number };
+  const split = (pick: (r: (typeof decided)[number]) => string) => {
+    const m = new Map<string, Split>();
+    for (const r of decided) {
+      const key = pick(r);
+      const s = m.get(key) ?? { key, approved: 0, rejected: 0 };
+      if (r.reviewStatus === "REJECTED") s.rejected++;
+      else s.approved++;
+      m.set(key, s);
+    }
+    return [...m.values()].sort((a, b) => b.approved + b.rejected - (a.approved + a.rejected));
+  };
+  const bySenderType = split((r) => r.senderType ?? "—");
+  const byCustomerType = split((r) => r.customerType ?? "—");
+  const clientNames = new Map<string, string>();
+  for (const r of decided) clientNames.set(r.clientId, r.client.name);
+  for (const r of incomingRows) clientNames.set(r.clientId, r.client.name);
+  // العملاء الأعلى رفضاً: من له 3 قرارات على الأقل ورفض واحد على الأقل
+  const rejectingClients = split((r) => r.clientId)
+    .filter((s) => s.approved + s.rejected >= 3 && s.rejected > 0)
+    .map((s) => ({ ...s, name: clientNames.get(s.key) ?? "—", rate: s.rejected / (s.approved + s.rejected) }))
+    .sort((a, b) => b.rate - a.rate || b.rejected - a.rejected)
+    .slice(0, 6);
+  const decisionsByClient = new Map(split((r) => r.clientId).map((s) => [s.key, s]));
+
+  const tally = (keys: string[], top: number) => {
+    const m = new Map<string, number>();
+    for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
+    return [...m.entries()].map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n).slice(0, top);
+  };
+  const rejectedRows = decided.filter((r) => r.reviewStatus === "REJECTED");
+  const reasons = tally(rejectedRows.map((r) => (r.rejectionReason ?? "").replace(/\s+/g, " ").trim() || "—"), 6);
+  const topClients = tally(incomingRows.map((r) => r.clientId), 8).map((c) => {
+    const dec = decisionsByClient.get(c.key);
+    const decidedN = dec ? dec.approved + dec.rejected : 0;
+    return { id: c.key, name: clientNames.get(c.key) ?? "—", n: c.n, approvalRate: dec && decidedN ? dec.approved / decidedN : null };
+  });
+  const topSenders = tally(incomingRows.map((r) => r.senderName), 8);
+  const method = { manual: 0, excel: 0, admin: 0 };
+  for (const r of incomingRows) {
+    if (r.createdByAdminId) method.admin++;
+    else if (r.statusChanges[0]?.emailError === "bulk-summary") method.excel++;
+    else method.manual++;
+  }
+
   const late = (r: { id: string; referenceNo: number | null; senderName: string; client: { name: string } }, since: Date | null): LateItem => ({
     id: r.id,
     referenceNo: r.referenceNo,
@@ -170,6 +241,11 @@ export async function loadDashboard(range: DashboardRange) {
     },
     flow: points,
     cycle: { toSent: stage(toSent), toDecision: stage(toDecision), total: stage(total) },
+    rejection: { total: rejectedRows.length, decided: decided.length, reasons, bySenderType, byCustomerType, clients: rejectingClients },
+    clients: { top: topClients, activeInRange: new Set(incomingRows.map((r) => r.clientId)).size, idleCount: idleClientCount, idle: idleClients },
+    senders: topSenders,
+    method,
+    incomingInRange: incomingRows.length,
   };
 }
 
