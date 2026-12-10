@@ -208,7 +208,7 @@ export async function adminVerifyAction(_prev: ActionState, formData: FormData):
   await createAdminSession(admin.id, meta);
   await clearPendingAdmin();
   await audit({ adminId: admin.id, action: "admin.login", entityType: "admin", entityId: admin.id, ip: meta.ip });
-  redirect("/admin/clients");
+  redirect("/admin/dashboard");
 }
 
 /** زر «إعادة الإرسال» في شاشة الرمز. */
