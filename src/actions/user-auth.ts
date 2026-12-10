@@ -130,10 +130,39 @@ export async function requestOtpAction(_prev: ActionState, formData: FormData): 
   }
   const email = parsed.data;
 
+  const { ip } = await requestMeta();
+  const { t } = await getT();
+  const byIp = await hitRateLimit(`lookup:ip:${ip}`, 20, 15 * 60);
+  if (!byIp.allowed) {
+    return { error: t("auth.tooManyDevice", { wait: waitText(byIp.retryAfterSec, t) }), tone: "warning", values: { email } };
+  }
+
+  // البريد غير مسجّل (أو معطّل): اعتذار صريح بلا إرسال
+  const user = await db.user.findUnique({ where: { email }, include: { client: true } });
+  if (!user || !user.isActive || !user.client.isActive) {
+    return { error: t("auth.emailNotFound"), tone: "warning", values: { email } };
+  }
+
+  // له جوال والخدمة مفعّلة: يختار القناة قبل أي إرسال
+  if (user.mobile && smsReady(await getSmsSettings())) {
+    await setPendingOtpEmail(email);
+    redirect("/verify?choose=1");
+  }
+
+  // بريد فقط: الإرسال تلقائياً عبر البريد
   const result = await issueOtp(email, { reuseRecent: true });
   if (!result.ok) return result.state;
 
   await setPendingOtpEmail(email);
+  redirect("/verify");
+}
+
+/** زر «عبر البريد» في شاشة اختيار القناة. */
+export async function sendEmailOtpAction(_prev: ActionState): Promise<ActionState> {
+  const email = await getPendingOtpEmail();
+  if (!email) redirect("/login");
+  const result = await issueOtp(email, { reuseRecent: true });
+  if (!result.ok) return result.state;
   redirect("/verify");
 }
 
