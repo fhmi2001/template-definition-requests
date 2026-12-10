@@ -10,7 +10,18 @@ import { loadContext, validateRows } from "./validate";
 
 export const importIsExpired = (createdAt: Date) => Date.now() - createdAt.getTime() > IMPORT_TTL_HOURS * 3600_000;
 
-type Actor = { userId: string; client: { id: string; name: string }; locale: string };
+/**
+ * من يقدّم الدفعة. عند الرفع من الإدارة نيابةً عن العميل: userId قد يكون null (البريد غير مسجل)،
+ * و adminId المشرف، و notifyEmail بريد الإشعارات، و sendSummary هل يُرسل بريد الاستلام.
+ */
+export type Actor = {
+  userId: string | null;
+  client: { id: string; name: string };
+  locale: string;
+  adminId?: string | null;
+  notifyEmail?: string | null;
+  sendSummary?: boolean;
+};
 
 /** عدد القوالب التي تُسجَّل في الخطوة الواحدة (تبقى كل خطوة ضمن مهلة الخادم). */
 export const APPLY_BATCH = 10;
@@ -28,7 +39,8 @@ const isCreatable = (r: RowResult) => r.verdict !== "fail" && r.verdict !== "nee
  * - لا تُعلَّم الدفعة «مقدَّمة» ويُرسل ملخص البريد إلا بعد آخر قالب.
  */
 export async function applyImportStep(importId: string, actor: Actor, tx: TX): Promise<ApplyStep> {
-  const imp = await db.requestImport.findFirst({ where: { id: importId, clientId: actor.client.id } });
+  // دفعات الإدارة لا يقدّمها إلا مشرف، ودفعات العميل لا يقدّمها إلا العميل
+  const imp = await db.requestImport.findFirst({ where: { id: importId, clientId: actor.client.id, adminId: actor.adminId ? { not: null } : null } });
   if (!imp) return { ok: false, error: "ri.err.notPreview" };
   const stored = imp.rows as unknown as RowResult[];
   const creatable = new Set(stored.filter(isCreatable).map((r) => r.input.row));
@@ -130,6 +142,8 @@ export async function applyImportStep(importId: string, actor: Actor, tx: TX): P
           referenceNo: Number(n),
           locale: actor.locale,
           reviewStatus: "RECEIVED",
+          notifyEmail: actor.notifyEmail ?? null,
+          createdByAdminId: actor.adminId ?? null,
         },
         select: { id: true },
       });
@@ -148,7 +162,14 @@ export async function applyImportStep(importId: string, actor: Actor, tx: TX): P
         });
       }
       await trx.requestStatusChange.create({
-        data: { requestId: req.id, fromStatus: null, toStatus: "RECEIVED", createdAt: at, emailStatus: "SKIPPED", emailError: "bulk-summary" },
+        data: {
+          requestId: req.id,
+          fromStatus: null,
+          toStatus: "RECEIVED",
+          createdAt: at,
+          emailStatus: "SKIPPED",
+          emailError: actor.sendSummary === false ? "admin-upload-silent" : "bulk-summary",
+        },
       });
       await trx.requestImport.update({
         where: { id: imp.id },
@@ -181,5 +202,6 @@ async function finalize(importId: string, actor: Actor, outcomes: ApplyOutcome[]
     select: { referenceNo: true, senderName: true, senderType: true, templateName: true },
   });
   const created = rows.map((r) => ({ referenceNo: r.referenceNo as number, senderName: r.senderName, senderType: r.senderType as string, templateName: r.templateName }));
-  after(() => sendImportSummary({ clientId: actor.client.id, userId: actor.userId, locale: actor.locale, created, skipped: outcomes.length - created.length }));
+  if (actor.sendSummary === false) return;
+  after(() => sendImportSummary({ clientId: actor.client.id, userId: actor.userId, to: actor.notifyEmail ?? null, locale: actor.locale, created, skipped: outcomes.length - created.length }));
 }

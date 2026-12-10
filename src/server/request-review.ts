@@ -9,8 +9,12 @@ import { referenceText } from "@/server/requests";
 import { sendEmail } from "@/server/email/send";
 import { renderRequestReceived, renderStatusChanged } from "@/server/email/request-emails";
 
-/** بريد العميل لإشعارات الطلب: من قدّمه، وإلا أول بريد مفعّل لنفس العميل. */
-export async function requestRecipient(request: { clientId: string; user: { email: string; isActive: boolean } | null }) {
+/**
+ * بريد العميل لإشعارات الطلب: بريد الإشعارات الذي أدخله المشرف عند الرفع نيابةً عن العميل (مسجلاً كان أم لا)،
+ * وإلا من قدّمه، وإلا أول بريد مفعّل لنفس العميل.
+ */
+export async function requestRecipient(request: { clientId: string; notifyEmail?: string | null; user: { email: string; isActive: boolean } | null }) {
+  if (request.notifyEmail) return request.notifyEmail;
   if (request.user?.isActive) return request.user.email;
   const other = await db.user.findFirst({
     where: { clientId: request.clientId, isActive: true },

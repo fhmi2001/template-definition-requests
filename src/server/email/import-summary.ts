@@ -9,10 +9,12 @@ import { MAIL, emailLayout } from "./layout";
 type Created = { referenceNo: number; senderName: string; senderType: string; templateName: string };
 
 /** بريد واحد بملخص دفعة الإكسل (بدل بريد استلام لكل طلب). */
-export async function sendImportSummary(args: { clientId: string; userId: string; locale: string; created: Created[]; skipped: number }) {
+export async function sendImportSummary(args: { clientId: string; userId: string | null; to?: string | null; locale: string; created: Created[]; skipped: number }) {
   try {
-    const user = await db.user.findUnique({ where: { id: args.userId }, select: { email: true, isActive: true } });
+    const user = args.userId ? await db.user.findUnique({ where: { id: args.userId }, select: { email: true, isActive: true } }) : null;
+    // بريد الإشعارات الذي أدخله المشرف عند الرفع نيابةً عن العميل يتقدّم على غيره
     const to =
+      args.to ??
       (user?.isActive ? user.email : null) ??
       (await db.user.findFirst({ where: { clientId: args.clientId, isActive: true }, orderBy: { createdAt: "asc" }, select: { email: true } }))?.email;
     if (!to) return;
