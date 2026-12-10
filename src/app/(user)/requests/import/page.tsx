@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import { IMPORT_MAX_ROWS, IMPORT_MAX_VARIABLES } from "@/lib/request-import";
@@ -15,7 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ImportRequestsPage() {
-  const { user, client } = await requireUser();
+  const { user, client, behalf } = await requireUser();
+  // وضع النيابة: رفع الإكسل من لوحة الإدارة
+  if (behalf) redirect("/admin/upload");
   const { t } = await getT();
   const lines = ["ri.how1", "ri.how2", "ri.how3", "ri.how4", "ri.how5"] as const;
   return (

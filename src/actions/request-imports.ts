@@ -18,8 +18,10 @@ const BASE = "/requests/import";
 
 /** رفع الملف: يُقرأ ويُفحص كل صف بنفس شروط المنصة، ثم تُعرض المعاينة. لا يُقدَّم شيء قبل التأكيد. */
 export async function uploadRequestsFileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { user, client } = await requireUser();
+  const { userId, client, behalf } = await requireUser();
   const { t } = await getT();
+  // وضع النيابة: رفع الإكسل من قسم «رفع طلبات» في لوحة الإدارة
+  if (behalf) return { error: t("au.err.behalfExcel") };
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: t("upload.chooseFile") };
   if (!/\.xlsx$/i.test(file.name)) return { error: t("upload.xlsxOnly") };
@@ -41,7 +43,7 @@ export async function uploadRequestsFileAction(_prev: ActionState, formData: For
   const imp = await db.requestImport.create({
     data: {
       clientId: client.id,
-      userId: user.id,
+      userId,
       fileName: file.name.replace(/[\\/]/g, "_").slice(0, 255),
       fileSha256: createHash("sha256").update(buffer).digest("hex"),
       rows: rows as unknown as Prisma.InputJsonValue,
@@ -145,11 +147,12 @@ export type ApplyProgress = { ok: true; done: number; total: number; finished: b
  * خطوة تقديم واحدة (حتى 10 قوالب) تستدعيها نافذة التقدم بالتتابع. آمنة للإعادة: لا يتكرر قالب سُجّل.
  */
 export async function applyImportStepAction(importId: string): Promise<ApplyProgress> {
-  const { user, client } = await requireUser();
+  const { userId, client, behalf } = await requireUser();
   const { t, locale } = await getT();
+  if (behalf) return { ok: false, error: t("au.err.behalfExcel") };
   const id = uuidSchema.safeParse(importId);
   if (!id.success) return { ok: false, error: t("v.invalidIdDot") };
-  const r = await applyImportStep(id.data, { userId: user.id, client: { id: client.id, name: client.name }, locale }, t.x);
+  const r = await applyImportStep(id.data, { userId, client: { id: client.id, name: client.name }, locale }, t.x);
   if (!r.ok) return { ok: false, error: t(r.error) };
   if (r.finished) {
     revalidatePath(`${BASE}/${id.data}`);
