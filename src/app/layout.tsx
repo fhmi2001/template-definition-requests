@@ -6,17 +6,29 @@ import { I18nProvider } from "@/i18n/client";
 import { ClientErrorReporter } from "@/components/client-error-reporter";
 import "./globals.css";
 
-// الخطوط تُستضاف مع التطبيق وتُحمَّل مسبقاً (بدل ملف CSS خارجي من Google يؤخر ظهور الصفحة)
+// الخطوط تُستضاف مع التطبيق بدل ملف CSS خارجي من Google يؤخر ظهور الصفحة.
+//
+// preload: false مقصود. مع preload يضع Next وسم <link rel="preload"> لكل ملف خط،
+// فتُنزَّل الأحد عشر ملفاً (222KB) على كل صفحة وفي كل لغة، وتتعطّل خاصية unicode-range
+// في @font-face التي وُجدت لتمنع ذلك بالضبط: مستخدم الإنجليزية كان ينزّل 135KB من
+// المحارف العربية لا يرسم بها حرفاً واحداً.
+//
+// بدونه يقرأ المتصفح unicode-range وينزّل الشريحة والوزن اللذين تحتاجهما الصفحة فقط،
+// ومتى احتاجت نصاً عربياً نزّلها عندئذ — فلا يسقط شيء إلى خط احتياطي.
+// الثمن: الخط يصل بعد تحليل CSS لا قبله، و display: "swap" يعرض النص فوراً بخط النظام
+// ثم يبدّله. اخترنا هذا على حجب 222KB من المسار الحرج.
 const sans = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
+  preload: false,
   variable: "--font-plex-sans",
 });
 const mono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   display: "swap",
+  preload: false,
   variable: "--font-plex-mono",
 });
 
