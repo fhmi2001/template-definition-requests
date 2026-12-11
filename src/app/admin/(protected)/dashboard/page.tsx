@@ -37,7 +37,7 @@ const RING_LEN = 2 * Math.PI * RING_R;
 const pctOf0 = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 /** min-w-0: عنصر الشبكة أو flex له min-width:auto افتراضياً، فلا ينضغط تحت min-content ويطفح خارج عموده على الشاشات الضيّقة. */
-const card = "dash-in min-w-0 rounded-2xl border border-line bg-white";
+const card = "dash-in min-w-0 rounded-2xl border border-line bg-surface";
 const eyebrow = "text-meta font-semibold uppercase tracking-[0.08em] text-subtle";
 /** صف رأس البطاقة. العنوان (الابن الأول) يقبل الانضغاط حتى لا يدفع min-content عمود الشبكة خارج الشاشة على الجوال. */
 const cardHead = "flex items-baseline justify-between gap-3 [&>*:first-child]:min-w-0";
@@ -325,7 +325,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <a href={`/admin/dashboard/export.xlsx?range=${range}${clientId ? `&client=${clientId}` : ""}`} className={buttonClass("outline", "sm")}>
           {t("dash.export")}
         </a>
-        <nav aria-label={t("dash.range")} className="inline-flex rounded-xl border border-line bg-white p-1">
+        <nav aria-label={t("dash.range")} className="inline-flex rounded-xl border border-line bg-surface p-1">
           {DASHBOARD_RANGES.map((r) => (
             <Link
               key={r}
