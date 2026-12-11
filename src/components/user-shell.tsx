@@ -93,7 +93,10 @@ export async function UserShell({
           <Link href="/home" className="rounded-lg">
             <BrandLogo product={t("app.name")} />
           </Link>
-          <nav aria-label={t("unav.label")} className="order-last -mx-1 flex w-full gap-1 sm:order-none sm:w-auto">
+          {/* flex-wrap: عناصر flex تأخذ min-width:auto فترفض الانضغاط تحت min-content وتدفع الصفحة أفقياً.
+              بدونها «Template conditions» كان يفيض 19px عند 320px و288px عند تكبير 200% (WCAG 1.4.10 و1.4.4).
+              الالتفاف لا الشبكة: عند 390px تتسع الأربعة في صف واحد كما هي، ولا ينكسر الصف إلا حين يعجز فعلاً. */}
+          <nav aria-label={t("unav.label")} className="order-last -mx-1 flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">
             {NAV.map((n) => {
               const on = n.key === section;
               return (
