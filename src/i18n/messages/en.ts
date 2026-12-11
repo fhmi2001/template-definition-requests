@@ -121,6 +121,7 @@ export const en: Record<MessageKey, Entry> = {
   "login.intro": "Enter your registered email address and we'll send you a 6-digit verification code.",
   "login.footerWarn": "Never share your verification code with anyone.",
   "login.email": "Email address",
+  "login.emailHint": "For example: name@company.com",
   "login.sending": "Sending…",
   "login.send": "Send verification code",
   "login.hint": "The code is valid for 5 minutes. You can request a new one after 60 seconds.",

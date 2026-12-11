@@ -75,12 +75,15 @@ export function Field({
         {label}
       </label>
       {control}
+      {/* wrap-anywhere على الملاحظتين: التلميحات والأخطاء تحوي بريداً وروابط ومعرّفات،
+          وهي رموز لا تنكسر، فعرضها الأدنى يدفع الصفحة أفقياً عند تكبير النص. قياساً:
+          «name@company.com» عند 200% دفع قشرة الدخول إلى 331px في حاوية 320px. */}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-meta text-danger-600">
+        <p id={`${id}-error`} role="alert" className="wrap-anywhere text-meta text-danger-600">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-meta text-muted">{hint}</p>
+        <p id={`${id}-hint`} className="wrap-anywhere text-meta text-muted">{hint}</p>
       ) : null}
     </div>
   );
