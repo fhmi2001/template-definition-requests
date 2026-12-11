@@ -21,7 +21,7 @@
 ## Build checks
 - `npx tsc --noEmit` — the Prisma client may not be generated in some environments, so filter the output:
   `npx tsc --noEmit 2>&1 | grep -v "TS7006\|generated/prisma"`
-- Known, harmless pre-existing error: `src/server/requests.ts(243)` `rv.${any}`.
+- The filtered typecheck is clean (0 errors). There is no longer a known pre-existing error to ignore: the one in `src/server/requests.ts(243)` is not reported, and the real one (a nullable `templateName` reaching the import-summary email) was fixed in a1db274.
 - There is no eslint config.
 
 ## Code patterns
