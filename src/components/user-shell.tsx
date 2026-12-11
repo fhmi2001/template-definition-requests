@@ -4,6 +4,7 @@ import { logoutUserAction } from "@/actions/user-auth";
 import { BrandLogo } from "@/components/brand";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SkipLink } from "@/components/skip-link";
+import { DetailsMenu } from "@/components/details-menu";
 import { getT } from "@/i18n/server";
 import { getUserSession } from "@/server/auth/dal";
 import type { MessageKey } from "@/i18n/translate";
@@ -21,7 +22,7 @@ const NAV: { key: Section; href: string; label: MessageKey }[] = [
 async function AccountMenu({ email, clientName }: { email: string; clientName: string }) {
   const { t } = await getT();
   return (
-    <details className="group relative">
+    <DetailsMenu className="group relative">
       <summary
         aria-label={`${clientName} – ${t("unav.account")}`}
         className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-1.5 hover:bg-canvas [&::-webkit-details-marker]:hidden"
@@ -50,7 +51,7 @@ async function AccountMenu({ email, clientName }: { email: string; clientName: s
           </button>
         </form>
       </div>
-    </details>
+    </DetailsMenu>
   );
 }
 
