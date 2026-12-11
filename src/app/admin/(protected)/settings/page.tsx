@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CARD_SHELL } from "@/components/surfaces";
 import Link from "next/link";
 import { getT } from "@/i18n/server";
 import { db } from "@/server/db";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settings.title") };
 }
 
-const card = "rounded-2xl border border-line bg-white p-5";
+const card = `${CARD_SHELL} p-5`;
 const th = "px-3 py-2 text-start text-meta font-semibold text-muted";
 const td = "px-3 py-2.5 text-small tabular-nums";
 
@@ -66,7 +67,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const stat = (label: string, value: string, sub?: string) => (
     <div className={card}>
       <p className="text-meta text-muted">{label}</p>
-      <p className="mt-1 text-title font-bold tabular-nums">{value}</p>
+      <p className="mt-1 text-title font-semibold tabular-nums">{value}</p>
       {sub ? <p className="text-meta text-muted tabular-nums">{sub}</p> : null}
     </div>
   );
@@ -101,7 +102,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <>
       <section aria-labelledby="ai-title" className={`${card} flex flex-col gap-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="ai-title" className="text-title font-bold">{t("ai.title")}</h2>
+          <h2 id="ai-title" className="text-title font-semibold">{t("ai.title")}</h2>
           <span className={`rounded-full px-3 py-1 text-meta font-semibold ${pub.enabled && pub.tokenMasked ? "bg-brand-50 text-brand-700" : "bg-chip text-muted"}`}>
             {pub.enabled && pub.tokenMasked ? t("ai.state.on") : t("ai.state.off")}
           </span>
@@ -111,7 +112,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </section>
 
       <section aria-labelledby="rep-title" className="flex flex-col gap-4">
-        <h2 id="rep-title" className="text-title font-bold">{t("ai.report.title")}</h2>
+        <h2 id="rep-title" className="text-title font-semibold">{t("ai.report.title")}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stat(t("ai.report.checks"), formatNumber(month.length), t("ai.report.flagged", { n: formatNumber(count(month, "flagged")) }))}
           {stat(t("ai.report.cost"), usd(spent), sar(spent))}
@@ -131,8 +132,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         ) : null}
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className={`${card} overflow-x-auto p-0`}>
-            <h3 className="px-5 pt-4 text-small font-bold">{t("ai.report.daily")}</h3>
+          {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
+          <div tabIndex={0} className={`${card} overflow-x-auto p-0`}>
+            <h3 className="px-5 pt-4 text-small font-semibold">{t("ai.report.daily")}</h3>
             <table className="mt-2 w-full">
               <thead>
                 <tr className="border-b border-hair">
@@ -161,8 +163,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </table>
           </div>
 
-          <div className={`${card} overflow-x-auto p-0`}>
-            <h3 className="px-5 pt-4 text-small font-bold">{t("ai.report.recent")}</h3>
+          <div tabIndex={0} className={`${card} overflow-x-auto p-0`}>
+            <h3 className="px-5 pt-4 text-small font-semibold">{t("ai.report.recent")}</h3>
             <table className="mt-2 w-full">
               <thead>
                 <tr className="border-b border-hair">

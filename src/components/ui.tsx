@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { cloneElement, isValidElement, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import { buttonClass, cx, type ButtonVariant } from "./button-styles";
 
@@ -16,6 +16,18 @@ export function SubmitButton({
 }: ComponentProps<"button"> & { pendingText?: string; variant?: ButtonVariant }) {
   const { pending } = useFormStatus();
   const t = useT();
+  const ref = useRef<HTMLButtonElement>(null);
+  const wasPending = useRef(false);
+
+  // الزر يُعطَّل أثناء الإرسال، وتعطيل عنصر مركَّز يُسقط التركيز إلى body.
+  // بعد إرسال فاشل يبقى المستخدم في الصفحة بلا موضع تركيز، فيبدأ Tab من أول المستند من جديد.
+  // نُعيده إلى الزر عند انتهاء الإرسال، وفقط إن كان قد سقط فعلاً إلى body: لو نقل النموذج
+  // التركيز إلى حقل أو عنصر آخر لا نسحبه منه. role="alert" يتكفّل بنطق الخطأ لقارئ الشاشة.
+  useEffect(() => {
+    if (wasPending.current && !pending && document.activeElement === document.body) ref.current?.focus();
+    wasPending.current = pending;
+  }, [pending]);
+
   return (
     <button
       type="submit"
@@ -23,6 +35,7 @@ export function SubmitButton({
       aria-disabled={pending || rest.disabled}
       className={cx(buttonClass(variant), className)}
       {...rest}
+      ref={ref}
     >
       {pending ? (pendingText ?? t("common.working")) : children}
     </button>
@@ -62,12 +75,15 @@ export function Field({
         {label}
       </label>
       {control}
+      {/* wrap-anywhere على الملاحظتين: التلميحات والأخطاء تحوي بريداً وروابط ومعرّفات،
+          وهي رموز لا تنكسر، فعرضها الأدنى يدفع الصفحة أفقياً عند تكبير النص. قياساً:
+          «name@company.com» عند 200% دفع قشرة الدخول إلى 331px في حاوية 320px. */}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-meta text-danger-600">
+        <p id={`${id}-error`} role="alert" className="wrap-anywhere text-meta text-danger-600">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-meta text-muted">{hint}</p>
+        <p id={`${id}-hint`} className="wrap-anywhere text-meta text-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -136,7 +152,7 @@ export function ConfirmButton({
       <dialog
         ref={dialogRef}
         aria-labelledby={messageId}
-        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-line bg-white p-6 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
+        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
       >
         <p id={messageId} className="text-body">
           {message}

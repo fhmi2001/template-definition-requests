@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
@@ -7,6 +6,7 @@ import { importIsExpired } from "@/server/request-import/apply";
 import { formatDateTime } from "@/lib/format";
 import type { ApplyOutcome, RowResult } from "@/lib/request-import";
 import { AdminUploadForms } from "./upload-forms";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 /** الفحص بالذكاء الاصطناعي لعدة قوالب قد يطول. */
 export const maxDuration = 60;
@@ -33,19 +33,19 @@ export default async function AdminUploadPage() {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] font-bold">{t("au.title")}</h1>
+        <h1 className="text-page font-bold">{t("au.title")}</h1>
         <p className="text-sm leading-6 text-muted">{t("au.intro")}</p>
       </div>
 
       <AdminUploadForms clients={clients} />
 
       <section aria-labelledby="au-recent" className="flex flex-col gap-3">
-        <h2 id="au-recent" className="text-lg font-bold">
+        <h2 id="au-recent" className="text-title font-semibold">
           {t("au.recent")}
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <TableScroll>
           <table className="w-full min-w-[760px] border-collapse text-sm">
-            <thead className="bg-canvas-2 text-[13px] text-muted">
+            <thead className="bg-canvas-2 text-meta text-muted">
               <tr>
                 {(["au.col.when", "col.client", "au.col.source", "au.col.email", "au.col.count", "au.col.by", "au.col.status"] as const).map((k) => (
                   <th key={k} className="border-b border-line px-3 py-3 text-start font-semibold">
@@ -70,13 +70,13 @@ export default async function AdminUploadPage() {
                 return (
                   <tr key={r.id} className="border-b border-line last:border-b-0">
                     <td className="whitespace-nowrap px-3 py-3">
-                      <Link href={`/admin/upload/${r.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+                      <TextLink href={`/admin/upload/${r.id}`}>
                         {formatDateTime(r.createdAt, locale)}
-                      </Link>
+                      </TextLink>
                     </td>
                     <td className="px-3 py-3">{r.client.name}</td>
                     <td dir="auto" className="px-3 py-3">{r.fileName}</td>
-                    <td dir="ltr" className="px-3 py-3 text-start font-mono text-[13px]">
+                    <td dir="ltr" className="px-3 py-3 text-start font-mono text-meta">
                       {r.notifyEmail ?? "—"}
                       {r.sendEmail ? "" : ` (${t("au.noEmail")})`}
                     </td>
@@ -88,7 +88,7 @@ export default async function AdminUploadPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </section>
     </div>
   );

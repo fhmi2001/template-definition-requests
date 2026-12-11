@@ -26,12 +26,12 @@ export function AdminLoginForm() {
           spellCheck={false}
           defaultValue={state.values?.username ?? ""}
           required
-          className={`${inputClass(!!state.fields?.username)} text-left font-mono`}
+          className={`${inputClass(!!state.fields?.username)} font-mono`}
         />
       </Field>
 
       <Field id="password" label={t("adminLogin.password")} error={state.fields?.password}>
-        <div className="flex overflow-hidden rounded-xl border border-field bg-white focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand-600 focus-within:outline-solid">
+        <div className="flex overflow-hidden rounded-xl border border-field bg-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand-600 focus-within:outline-solid">
           <input
             id="password"
             name="password"
@@ -39,7 +39,7 @@ export function AdminLoginForm() {
             dir="ltr"
             autoComplete="current-password"
             required
-            className="h-[46px] min-w-0 flex-1 px-3.5 text-left font-mono text-base outline-none"
+            className="h-[46px] min-w-0 flex-1 px-3.5 font-mono text-base outline-none"
           />
           <button
             type="button"
@@ -56,7 +56,7 @@ export function AdminLoginForm() {
         </div>
       </Field>
 
-      <SubmitButton pendingText={t("adminLogin.checking")} className="h-12 text-base">
+      <SubmitButton pendingText={t("adminLogin.checking")} className="min-h-12 text-base">
         {t("adminLogin.submit")}
       </SubmitButton>
     </form>

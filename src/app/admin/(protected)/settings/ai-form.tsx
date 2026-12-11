@@ -37,7 +37,7 @@ export function AiSettingsForm({ s }: { s: S }) {
         </label>
 
         <Field id="token" label={t("ai.f.token")} error={f?.token} hint={s.tokenBroken ? t("ai.f.tokenBroken") : s.tokenMasked ? t("ai.f.tokenSaved", { mask: s.tokenMasked }) : t("ai.f.tokenHint")}>
-          <input id="token" name="token" type="password" dir="ltr" autoComplete="off" placeholder="sk-ant-…" className={`${inputClass(!!f?.token)} text-left font-mono`} />
+          <input id="token" name="token" type="password" dir="ltr" autoComplete="off" placeholder="sk-ant-…" className={`${inputClass(!!f?.token)} font-mono`} />
         </Field>
         {s.tokenMasked || s.tokenBroken ? (
           <label className="flex items-center gap-2 text-meta text-muted">
@@ -47,12 +47,12 @@ export function AiSettingsForm({ s }: { s: S }) {
         ) : null}
 
         <Field id="workspaceId" label={t("ai.f.workspace")} error={f?.workspaceId} hint={t("ai.f.workspaceHint")}>
-          <input id="workspaceId" name="workspaceId" type="text" dir="ltr" autoComplete="off" defaultValue={s.workspaceId} placeholder="wrkspc_…" className={`${inputClass(!!f?.workspaceId)} text-left font-mono`} />
+          <input id="workspaceId" name="workspaceId" type="text" dir="ltr" autoComplete="off" defaultValue={s.workspaceId} placeholder="wrkspc_…" className={`${inputClass(!!f?.workspaceId)} font-mono`} />
         </Field>
 
         <div className="grid gap-5 md:grid-cols-3">
           <Field id="model" label={t("ai.f.model")} error={f?.model} hint={t("ai.f.modelHint")}>
-            <input id="model" name="model" type="text" dir="ltr" defaultValue={s.model} list="ai-models" className={`${inputClass(!!f?.model)} text-left font-mono`} />
+            <input id="model" name="model" type="text" dir="ltr" defaultValue={s.model} list="ai-models" className={`${inputClass(!!f?.model)} font-mono`} />
             <datalist id="ai-models">
               <option value="claude-haiku-5-5" />
               <option value="claude-sonnet-5-5" />
@@ -74,16 +74,16 @@ export function AiSettingsForm({ s }: { s: S }) {
 
         <div className="grid gap-5 md:grid-cols-4">
           <Field id="monthlyBudgetUsd" label={t("ai.f.budget")} error={f?.monthlyBudgetUsd} hint={t("ai.f.budgetHint")}>
-            <input id="monthlyBudgetUsd" name="monthlyBudgetUsd" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.monthlyBudgetUsd} className={`${inputClass(!!f?.monthlyBudgetUsd)} text-left`} />
+            <input id="monthlyBudgetUsd" name="monthlyBudgetUsd" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.monthlyBudgetUsd} className={inputClass(!!f?.monthlyBudgetUsd)} />
           </Field>
           <Field id="priceInPerM" label={t("ai.f.priceIn")} error={f?.priceInPerM}>
-            <input id="priceInPerM" name="priceInPerM" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.priceInPerM} className={`${inputClass(!!f?.priceInPerM)} text-left`} />
+            <input id="priceInPerM" name="priceInPerM" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.priceInPerM} className={inputClass(!!f?.priceInPerM)} />
           </Field>
           <Field id="priceOutPerM" label={t("ai.f.priceOut")} error={f?.priceOutPerM}>
-            <input id="priceOutPerM" name="priceOutPerM" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.priceOutPerM} className={`${inputClass(!!f?.priceOutPerM)} text-left`} />
+            <input id="priceOutPerM" name="priceOutPerM" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.priceOutPerM} className={inputClass(!!f?.priceOutPerM)} />
           </Field>
           <Field id="usdToSar" label={t("ai.f.sar")} error={f?.usdToSar}>
-            <input id="usdToSar" name="usdToSar" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.usdToSar} className={`${inputClass(!!f?.usdToSar)} text-left`} />
+            <input id="usdToSar" name="usdToSar" type="number" step="0.01" min="0" dir="ltr" defaultValue={s.usdToSar} className={inputClass(!!f?.usdToSar)} />
           </Field>
         </div>
         <p className="text-meta text-muted">{t("ai.f.priceNote")}</p>

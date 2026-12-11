@@ -12,7 +12,7 @@ function Bar({ className = "" }: { className?: string }) {
 }
 
 function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6 ${className}`}>{children}</div>;
+  return <div className={`flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6 ${className}`}>{children}</div>;
 }
 
 async function Loading() {
@@ -38,7 +38,7 @@ export async function ClientPageSkeleton({ variant }: { variant: "picker" | "ste
   const { t } = await getT();
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur-md">
         <div className="mx-auto flex min-h-16 w-full max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6">
           <BrandLogo product={t("app.name")} />
           <div className="hidden gap-2 sm:flex">

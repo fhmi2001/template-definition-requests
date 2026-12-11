@@ -39,7 +39,7 @@ export async function StatusTracker({
   ];
 
   return (
-    <section aria-labelledby="track-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
+    <section aria-labelledby="track-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="track-title" className="text-title font-bold">
           {t("track.title")}
@@ -69,7 +69,7 @@ export async function StatusTracker({
                 data-track-node={i === 2 ? "decision" : undefined}
                 data-tone={rejected ? "rejected" : undefined}
                 className={`relative flex size-7 flex-none items-center justify-center rounded-full ${
-                  rejected ? "bg-danger-600 text-white" : done ? "bg-brand-600 text-white" : "border-2 border-line-strong bg-white"
+                  rejected ? "bg-danger-600 text-white" : done ? "bg-brand-600 text-white" : "border-2 border-line-strong bg-surface"
                 } ${current && !decided ? "ring-4 ring-brand-100" : ""}`}
               >
                 {rejected ? (

@@ -31,7 +31,7 @@ export function CreateSenderForm() {
             placeholder="SenderName"
             autoComplete="off"
             defaultValue={state.ok ? "" : (state.values?.name ?? "")}
-            className={`${inputClass(!!state.fields?.name)} text-left font-mono`}
+            className={`${inputClass(!!state.fields?.name)} font-mono`}
           />
         </Field>
         <Field id="new-sender-desc" label={<>{t("senders.description")} <span className="font-normal text-muted">{t("common.optional")}</span></>} error={state.fields?.description}>
@@ -86,7 +86,7 @@ export function EditSenderForm({
             maxLength={11}
             autoComplete="off"
             defaultValue={state.values?.name ?? name}
-            className={`${inputClass(!!state.fields?.name)} text-left font-mono`}
+            className={`${inputClass(!!state.fields?.name)} font-mono`}
           />
         </Field>
         <Field id="edit-sender-desc" label={<>{t("senders.description")} <span className="font-normal text-muted">{t("common.optional")}</span></>} error={state.fields?.description}>

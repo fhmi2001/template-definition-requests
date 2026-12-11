@@ -6,6 +6,7 @@ import { markTokens, variableTypeCode } from "@/lib/template-rules";
 import { LinkButton } from "@/components/link-button";
 import { Alert } from "@/components/ui";
 import { AwarenessNames, CheckProgress, ImportDecision, PledgeUpload } from "./controls";
+import { TableScroll } from "@/components/surfaces";
 
 export type PreviewImport = {
   id: string;
@@ -83,7 +84,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
   );
 
   const tile = (label: string, value: number, tone = "") => (
-    <div className="flex flex-col gap-1 rounded-xl border border-line bg-white p-4">
+    <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4">
       <span className="text-meta text-muted">{label}</span>
       <span className={`text-display font-bold tabular-nums ${tone}`}>{value}</span>
     </div>
@@ -112,7 +113,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
       ) : null}
 
       {preview && !expired && needsName > 0 ? (
-        <section className="flex flex-col gap-3 rounded-2xl border border-warn-200 bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-2xl border border-warn-200 bg-surface p-5">
           <h2 className="text-title font-bold">{t("ri.nameTitle")}</h2>
           <p className="text-meta text-ink-2">{t("ri.nameBody", { n: needsName })}</p>
           <AwarenessNames
@@ -124,7 +125,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
       ) : null}
 
       {preview && !expired && needsPledge > 0 ? (
-        <section className="flex flex-col gap-3 rounded-2xl border border-warn-200 bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-2xl border border-warn-200 bg-surface p-5">
           <h2 className="text-title font-bold">{t("ri.pledgeTitle")}</h2>
           <p className="text-meta text-ink-2">{t("ri.pledgeBody", { n: needsPledge })}</p>
           <PledgeUpload admin={admin} importId={imp.id} uploadedName={imp.pledgeName} />
@@ -132,7 +133,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
       ) : null}
 
       {preview && !expired ? (
-        <section className="flex flex-col gap-3 rounded-2xl border border-brand-200 bg-white p-5">
+        <section className="flex flex-col gap-3 rounded-2xl border border-brand-200 bg-surface p-5">
           <h2 className="text-title font-bold">{t("ri.decision")}</h2>
           {needsName > 0 ? <Alert tone="warning">{t("ri.nameSkipWarn", { n: needsName })}</Alert> : null}
           {blockedByPledge ? <Alert tone="warning">{t("ri.blockedByPledge")}</Alert> : null}
@@ -159,14 +160,14 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
             key={k}
             href={`${base}/${imp.id}?tab=${k}`}
             aria-current={tab === k ? "page" : undefined}
-            className={`rounded-xl border px-4 py-2 text-small font-semibold ${tab === k ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-white text-ink-2"}`}
+            className={`rounded-xl border px-4 py-2 text-small font-semibold ${tab === k ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-surface text-ink-2"}`}
           >
             {t(label)} <span className="tabular-nums">({n})</span>
           </a>
         ))}
       </nav>
 
-      <section className="overflow-x-auto rounded-2xl border border-line bg-white">
+      <TableScroll as="section">
         <table className="w-full min-w-[880px] table-fixed border-collapse text-small">
           <colgroup>
             <col className="w-[44px]" />
@@ -267,7 +268,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
             })}
           </tbody>
         </table>
-      </section>
+      </TableScroll>
       </>
       )}
     </>

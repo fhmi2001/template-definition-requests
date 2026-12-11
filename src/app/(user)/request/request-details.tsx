@@ -5,6 +5,7 @@ import { composeMessage, exceptionLabel, findNamedPlaceholders, tokenText, type 
 import { getT } from "@/i18n/server";
 import { MessageBubble } from "@/components/message-bubble";
 import { TemplatePreview } from "./template-preview";
+import { TableScroll, TextLinkExternal } from "@/components/surfaces";
 
 function Row({ label, children, ltr }: { label: string; children: React.ReactNode; ltr?: boolean }) {
   return (
@@ -31,7 +32,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-5 py-5 sm:px-6">
+    <section aria-labelledby={id} className="flex flex-col gap-1 rounded-2xl border border-line bg-surface px-5 py-5 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="text-title font-bold">
           {title}
@@ -132,7 +133,7 @@ export async function RequestDetails({
           </MessageBubble>
         </div>
         {r.specs.length ? (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <TableScroll inset>
             <table className="w-full border-collapse text-small">
               <caption className="sr-only">{t("content.varsTitle")}</caption>
               <thead>
@@ -152,7 +153,7 @@ export async function RequestDetails({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : named.length ? null : (
           <p className="text-small text-muted">{t("details.noVars")}</p>
         )}
@@ -166,9 +167,9 @@ export async function RequestDetails({
             <Row label={t("details.exceptions")}>{r.exceptions.map((e) => exceptionLabel(t, e)).join(t("common.listSep"))}</Row>
             <Row label={t("content.pledgeTitle")}>
               {r.pledge ? (
-                <a href={r.pledge.href} dir="auto" className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                <TextLinkExternal href={r.pledge.href} dir="auto" bold>
                   {r.pledge.fileName}
-                </a>
+                </TextLinkExternal>
               ) : (
                 t("details.pledgeNotUploaded")
               )}

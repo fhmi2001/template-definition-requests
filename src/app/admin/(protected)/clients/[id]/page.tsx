@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   deleteClientAction,
@@ -21,6 +20,7 @@ import { senderTypeLabel } from "@/lib/sender-types";
 import { Alert, ConfirmButton } from "@/components/ui";
 import { REVIEW_STATUSES, REVIEW_STYLE } from "@/lib/review-status";
 import { referenceText } from "@/server/requests";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 
 const REQUESTS_SHOWN = 10;
@@ -81,15 +81,15 @@ export default async function ClientDetailPage({
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
-          <Link href="/admin/clients" className="text-brand-600 underline-offset-4 hover:underline">
+        <div className="text-meta text-muted">
+          <TextLink href="/admin/clients">
             {t("clients.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> {client.name}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-[28px] font-bold">{client.name}</h1>
+            <h1 className="text-page font-bold">{client.name}</h1>
             <p className="text-sm text-muted">
               {t("clientDetail.added", { date: formatDateTime(client.createdAt, locale) })}
               {client.createdBy ? (
@@ -123,28 +123,28 @@ export default async function ClientDetailPage({
 
       {created ? <Alert tone="success">{t("clients.ok.added")}</Alert> : null}
 
-      <section aria-labelledby="info-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
-        <h2 id="info-title" className="text-lg font-bold">
+      <section aria-labelledby="info-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
+        <h2 id="info-title" className="text-title font-semibold">
           {t("clientDetail.info")}
         </h2>
         <EditClientForm clientId={client.id} name={client.name} notes={client.notes} />
       </section>
 
-      <section aria-labelledby="emails-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="emails-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-col gap-1">
-          <h2 id="emails-title" className="text-lg font-bold">
+          <h2 id="emails-title" className="text-title font-semibold">
             {t("clients.emails")}
           </h2>
-          <p className="text-[13px] text-muted">{t("clientDetail.emailsIntro")}</p>
+          <p className="text-meta text-muted">{t("clientDetail.emailsIntro")}</p>
         </div>
 
         {client.users.length === 0 ? (
           <p className="rounded-xl bg-warn-50 px-3.5 py-3 text-sm text-warn-700">{t("clientDetail.noEmails")}</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <TableScroll inset>
             <table aria-labelledby="emails-title" className="w-full min-w-[820px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.email")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.mobile")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.status")}</th>
@@ -157,7 +157,7 @@ export default async function ClientDetailPage({
               <tbody>
                 {client.users.map((u) => (
                   <tr key={u.id} className="border-b border-hair last:border-0">
-                    <td dir="ltr" className="px-4 py-3 font-mono text-[13px]">
+                    <td dir="ltr" className="px-4 py-3 font-mono text-meta">
                       {u.email}
                     </td>
                     <td className="px-4 py-3">
@@ -165,24 +165,24 @@ export default async function ClientDetailPage({
                     </td>
                     <td className="px-4 py-3">
                       {u.isActive ? (
-                        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[13px] font-semibold text-brand-700">{t("state.activeM")}</span>
+                        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-meta font-semibold text-brand-700">{t("state.activeM")}</span>
                       ) : (
-                        <span className="rounded-full bg-chip px-2.5 py-1 text-[13px] font-semibold text-ink-2">{t("state.disabledM")}</span>
+                        <span className="rounded-full bg-chip px-2.5 py-1 text-meta font-semibold text-ink-2">{t("state.disabledM")}</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-[13px] text-muted">{formatDateTime(u.lastLoginAt, locale)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-meta text-muted">{formatDateTime(u.lastLoginAt, locale)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-2">
                         <form action={toggleEmailAction.bind(null, u.id)}>
                           <ConfirmButton
-                            className="min-h-10 px-3 text-[13px]"
+                            className="min-h-10 px-3 text-meta"
                             message={u.isActive ? t("clientDetail.disableEmailConfirm", { email: u.email }) : t("clientDetail.enableEmailConfirm", { email: u.email })}
                           >
                             {u.isActive ? t("common.disableVerb") : t("common.enableVerb")}
                           </ConfirmButton>
                         </form>
                         <form action={removeEmailAction.bind(null, u.id)}>
-                          <ConfirmButton variant="danger" className="min-h-10 px-3 text-[13px]" message={t("clientDetail.deleteEmailConfirm", { email: u.email })}>
+                          <ConfirmButton variant="danger" className="min-h-10 px-3 text-meta" message={t("clientDetail.deleteEmailConfirm", { email: u.email })}>
                             {t("common.delete")}
                           </ConfirmButton>
                         </form>
@@ -192,18 +192,18 @@ export default async function ClientDetailPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         <AddEmailsForm clientId={client.id} />
       </section>
 
-      <section aria-labelledby="senders-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="senders-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-col gap-1">
-          <h2 id="senders-title" className="text-lg font-bold">
+          <h2 id="senders-title" className="text-title font-semibold">
             {t("clientDetail.senders")}
           </h2>
-          <p className="text-[13px] leading-6 text-muted">
+          <p className="text-meta leading-6 text-muted">
             {t("clientDetail.sendersIntro")}
           </p>
         </div>
@@ -217,10 +217,10 @@ export default async function ClientDetailPage({
             <p className="text-sm text-ink-2">
               {t("clientDetail.linkedCount", { n: senders.length, count: formatNumber(senders.length), visible: formatNumber(visible) })}
             </p>
-            <div className="overflow-x-auto rounded-xl border border-line">
+            <TableScroll inset>
               <table aria-labelledby="senders-title" className="w-full min-w-[820px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                  <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                     <th scope="col" className="px-4 py-3 font-semibold">Sender Name</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Client Name</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Sender Type</th>
@@ -235,19 +235,19 @@ export default async function ClientDetailPage({
                   {senders.map((m) => (
                     <tr key={m.id} className="border-b border-hair last:border-0">
                       <td className="px-4 py-2.5">
-                        <Link href={`/admin/senders/${m.id}`} dir="ltr" className="font-mono font-medium text-brand-600 underline-offset-4 hover:underline">
+                        <TextLink href={`/admin/senders/${m.id}`} dir="ltr" className="font-mono font-medium">
                           {m.name}
-                        </Link>
+                        </TextLink>
                       </td>
                       <td className="px-4 py-2.5">{m.clientName ?? <span className="text-muted">—</span>}</td>
                       <td className="px-4 py-2.5">{m.senderTypes.length ? m.senderTypes.map((x) => senderTypeLabel(t, x)).join(t("common.listSep")) : "—"}</td>
-                      <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-[13px]">{excelDate(m.senderExpiryDate)}</td>
+                      <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-meta">{excelDate(m.senderExpiryDate)}</td>
                       <td className="px-4 py-2.5"><SenderStatusChip status={senderStatus(m, today)} /></td>
                       <td className="px-4 py-2.5">
                         <form action={unlinkSenderAction.bind(null, m.id)} className="flex justify-end">
                           <ConfirmButton
                             variant="ghost"
-                            className="min-h-11 sm:min-h-9 whitespace-nowrap px-2.5 text-[13px] text-danger-700! hover:bg-danger-50"
+                            className="min-h-11 sm:min-h-9 whitespace-nowrap px-2.5 text-meta text-danger-700! hover:bg-danger-50"
                             message={t("clientDetail.unlinkConfirm", { sender: m.name, name: client.name })}
                           >
                             {t("clientDetail.unlink")}
@@ -258,19 +258,19 @@ export default async function ClientDetailPage({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         )}
 
         <LinkSendersForm clientId={client.id} />
       </section>
 
-      <section aria-labelledby="requests-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="requests-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-col gap-1">
-          <h2 id="requests-title" className="text-lg font-bold">
+          <h2 id="requests-title" className="text-title font-semibold">
             {t("clientDetail.requests")}
           </h2>
-          <p className="text-[13px] text-muted">{t("clientDetail.requestsIntro")}</p>
+          <p className="text-meta text-muted">{t("clientDetail.requestsIntro")}</p>
         </div>
 
         {requestsTotal === 0 ? (
@@ -279,15 +279,15 @@ export default async function ClientDetailPage({
           <>
             <ul className="flex flex-wrap gap-2">
               {REVIEW_STATUSES.map((st) => (
-                <li key={st} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${REVIEW_STYLE[st]}`}>
+                <li key={st} className={`rounded-full px-3 py-1 text-meta font-semibold ${REVIEW_STYLE[st]}`}>
                   {t(`rv.${st}`)} · {formatNumber(statusCount.get(st) ?? 0)}
                 </li>
               ))}
             </ul>
-            <div className="overflow-x-auto rounded-xl border border-line">
+            <TableScroll inset>
               <table aria-labelledby="requests-title" className="w-full min-w-[820px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                  <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                     <th scope="col" className="px-4 py-3 font-semibold">{t("col.refNo")}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{t("col.templateName")}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Sender Name</th>
@@ -302,19 +302,19 @@ export default async function ClientDetailPage({
                     return (
                       <tr key={r.id} className="border-b border-hair last:border-0">
                         <td className="whitespace-nowrap px-4 py-2.5">
-                          <Link href={`/admin/requests/${r.id}`} dir="ltr" className="font-mono font-medium text-brand-600 underline-offset-4 hover:underline">
+                          <TextLink href={`/admin/requests/${r.id}`} dir="ltr" className="font-mono font-medium">
                             {referenceText(r.referenceNo)}
-                          </Link>
+                          </TextLink>
                         </td>
                         <td className="px-4 py-2.5">{r.templateName ?? "—"}</td>
-                        <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">{r.senderName}</td>
-                        <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">
+                        <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">{r.senderName}</td>
+                        <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">
                           {by ?? <span dir="auto" className="font-sans text-muted">{t("clientDetail.removedEmail")}</span>}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-muted">{formatDateTime(r.submittedAt, locale)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-meta text-muted">{formatDateTime(r.submittedAt, locale)}</td>
                         <td className="px-4 py-2.5">
                           {r.reviewStatus ? (
-                            <span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>{t(`rv.${r.reviewStatus}`)}</span>
+                            <span className={`rounded-full px-2.5 py-1 text-meta font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>{t(`rv.${r.reviewStatus}`)}</span>
                           ) : (
                             "—"
                           )}
@@ -324,21 +324,21 @@ export default async function ClientDetailPage({
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {requestsTotal > REQUESTS_SHOWN ? (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <span className="text-muted">{t("clientDetail.requestsLatest", { n: formatNumber(REQUESTS_SHOWN), total: formatNumber(requestsTotal) })}</span>
-                <Link href={`/admin/requests?client=${client.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                <TextLink href={`/admin/requests?client=${client.id}`} bold>
                   {t("clientDetail.viewAllRequests")}
-                </Link>
+                </TextLink>
               </div>
             ) : null}
           </>
         )}
       </section>
 
-      <section aria-labelledby="danger-title" className="flex flex-col gap-3 rounded-2xl border border-danger-200 bg-white p-6">
-        <h2 id="danger-title" className="text-lg font-bold text-danger-700">
+      <section aria-labelledby="danger-title" className="flex flex-col gap-3 rounded-2xl border border-danger-200 bg-surface p-6">
+        <h2 id="danger-title" className="text-title font-semibold text-danger-700">
           {t("clientDetail.delete")}
         </h2>
         <p className="text-sm leading-6 text-muted">{t("clientDetail.deleteIntro")}</p>

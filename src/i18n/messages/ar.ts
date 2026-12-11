@@ -122,6 +122,7 @@ export const ar = {
   "login.intro": "أدخل بريدك الإلكتروني المسجّل، وسنرسل إليه رمز تحقق من 6 أرقام.",
   "login.footerWarn": "لا تشارك رمز التحقق مع أي شخص.",
   "login.email": "البريد الإلكتروني",
+  "login.emailHint": "مثال: name@company.com",
   "login.sending": "جارٍ الإرسال…",
   "login.send": "إرسال رمز التحقق",
   "login.hint": "الرمز صالح لمدة 5 دقائق، ويمكن طلب رمز جديد بعد 60 ثانية.",

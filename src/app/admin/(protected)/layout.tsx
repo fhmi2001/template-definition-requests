@@ -26,7 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-night-line pt-4 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-3 lg:px-2">
           <div className="flex min-w-0 items-center gap-3">
-            <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-full bg-brand-600 text-small font-bold text-white">
+            <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-full bg-brand-600 text-small font-semibold text-white">
               {admin.username.charAt(0).toUpperCase()}
             </span>
             <div className="flex min-w-0 flex-col">

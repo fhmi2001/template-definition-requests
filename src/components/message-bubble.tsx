@@ -30,7 +30,7 @@ export function MessageBubble({
       ) : null}
       <div
         dir="auto"
-        className="relative max-w-full self-start rounded-[20px] rounded-ss-md border border-brand-200 bg-white px-4 py-3 text-body leading-8 text-ink shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+        className="relative max-w-full self-start rounded-[20px] rounded-ss-md border border-brand-200 bg-surface px-4 py-3 text-body leading-8 text-ink shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
       >
         {children}
       </div>

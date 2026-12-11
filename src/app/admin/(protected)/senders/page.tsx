@@ -12,6 +12,7 @@ import type { T } from "@/i18n/translate";
 import { customerTypeLabel, senderTypeLabel } from "@/lib/sender-types";
 import { FilterChips, Pager } from "@/components/list-controls";
 import { buttonClass } from "@/components/button-styles";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -126,14 +127,14 @@ export default async function SendersPage({
     <div className="flex flex-col gap-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] font-bold">{t("senders.title")}</h1>
+          <h1 className="text-page font-bold">{t("senders.title")}</h1>
           <p className="text-sm leading-6 text-muted">
             {lastImport ? (
               <>
                 {t("senders.lastUpdate")}{" "}
-                <Link href={`/admin/imports/${lastImport.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+                <TextLink href={`/admin/imports/${lastImport.id}`}>
                   {formatDateTime(lastImport.startedAt, locale)}
-                </Link>
+                </TextLink>
               </>
             ) : (
               <>{t("senders.noImport")} </>
@@ -146,8 +147,8 @@ export default async function SendersPage({
         </Link>
       </div>
 
-      <details className="group rounded-2xl border border-line bg-white">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-6 text-lg font-bold">
+      <details className="group rounded-2xl border border-line bg-surface">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-6 text-title font-semibold">
           {t("senders.addManual")}
           <span aria-hidden="true" className="text-xl text-muted transition-transform group-open:rotate-45">
             +
@@ -178,23 +179,23 @@ export default async function SendersPage({
               type="search"
               defaultValue={q}
               placeholder={t("senders.searchPlaceholder")}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-field bg-white px-3.5 text-sm"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-field bg-surface px-3.5 text-sm"
             />
-            <button type="submit" className="min-h-11 rounded-xl border border-field bg-white px-4 text-sm font-semibold hover:bg-canvas">
+            <button type="submit" className="min-h-11 rounded-xl border border-field bg-surface px-4 text-sm font-semibold hover:bg-canvas">
               {t("common.search")}
             </button>
           </form>
         </div>
 
         {senders.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-white px-6 py-12 text-center text-sm text-muted">
+          <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center text-sm text-muted">
             {q || status !== "all" ? t("senders.noMatch") : t("senders.empty")}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <TableScroll>
             <table aria-labelledby="list-title" className="w-full min-w-[960px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.sender")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.client")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.senderType")}</th>
@@ -208,16 +209,16 @@ export default async function SendersPage({
                   <tr key={s.id} className="border-b border-hair align-top last:border-0">
                     <td className="px-4 py-3">
                       <div dir="ltr" className="font-mono font-medium">{s.name}</div>
-                      {s.description ? <div className="mt-1 text-[13px] text-muted">{s.description}</div> : null}
+                      {s.description ? <div className="mt-1 text-meta text-muted">{s.description}</div> : null}
                     </td>
                     <td className="px-4 py-3 leading-6">
                       {s.clientName ?? <span className="text-muted">—</span>}
-                      {s.customerType ? <div className="text-[13px] text-muted">{customerTypeLabel(t, s.customerType)}</div> : null}
-                      <div className="mt-0.5 text-[13px]">
+                      {s.customerType ? <div className="text-meta text-muted">{customerTypeLabel(t, s.customerType)}</div> : null}
+                      <div className="mt-0.5 text-meta">
                         {s.client ? (
-                          <Link href={`/admin/clients/${s.client.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+                          <TextLink href={`/admin/clients/${s.client.id}`}>
                             {t("senders.linkedTo", { name: s.client.name })}
-                          </Link>
+                          </TextLink>
                         ) : (
                           <span className="text-warn-700">{t("sf.unlinked")}</span>
                         )}
@@ -227,25 +228,25 @@ export default async function SendersPage({
                       <div className="flex flex-wrap gap-1">
                         {s.senderTypes.length
                           ? s.senderTypes.map((x) => (
-                              <span key={x} className="rounded-md bg-chip px-1.5 py-0.5 text-[13px]">
+                              <span key={x} className="rounded-md bg-chip px-1.5 py-0.5 text-meta">
                                 {senderTypeLabel(t, x)}
                               </span>
                             ))
                           : <span className="text-muted">—</span>}
                       </div>
                     </td>
-                    <td dir="ltr" className="whitespace-nowrap px-4 py-3 font-mono text-[13px]">{excelDate(s.senderExpiryDate)}</td>
+                    <td dir="ltr" className="whitespace-nowrap px-4 py-3 font-mono text-meta">{excelDate(s.senderExpiryDate)}</td>
                     <td className="px-4 py-3"><SenderStatusChip status={senderStatus(s, today)} /></td>
                     <td className="px-4 py-3">
-                      <Link href={`/admin/senders/${s.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                      <TextLink href={`/admin/senders/${s.id}`} bold>
                         {t("common.manage")}
-                      </Link>
+                      </TextLink>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         <Pager

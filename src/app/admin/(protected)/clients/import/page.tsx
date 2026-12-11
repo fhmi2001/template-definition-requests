@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { HEADER_ALIASES } from "@/server/client-import/read-clients";
@@ -9,6 +8,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { ClientsUploadForm } from "./upload-form";
 import type { MessageKey } from "@/i18n/translate";
 import { buttonClass } from "@/components/button-styles";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -30,7 +30,7 @@ async function StatusBadge({ status, expired }: { status: "PREVIEW" | "APPLIED" 
     PREVIEW: expired ? ["ci.st.expired", "bg-chip text-ink-2"] : ["ci.st.pending", "bg-warn-50 text-warn-700"],
   };
   const [label, cls] = map[status];
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${cls}`}>{t(label)}</span>;
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-meta font-semibold ${cls}`}>{t(label)}</span>;
 }
 
 export default async function ClientsImportPage() {
@@ -46,23 +46,23 @@ export default async function ClientsImportPage() {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
-          <Link href="/admin/clients" className="text-brand-600 underline-offset-4 hover:underline">
+        <div className="text-meta text-muted">
+          <TextLink href="/admin/clients">
             {t("clients.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> {t("clients.importBtn")}
         </div>
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] font-bold">{t("ci.heading")}</h1>
+          <h1 className="text-page font-bold">{t("ci.heading")}</h1>
           <p className="text-sm leading-6 text-muted">
             {t("ci.intro")}
           </p>
         </div>
       </div>
 
-      <section aria-labelledby="format-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="format-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="format-title" className="text-lg font-bold">
+          <h2 id="format-title" className="text-title font-semibold">
             {t("ci.columns")}
           </h2>
           <a
@@ -77,10 +77,10 @@ export default async function ClientsImportPage() {
             {t("ci.downloadTemplate")}
           </a>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-line">
+        <TableScroll inset>
           <table aria-labelledby="format-title" className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+              <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                 <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.column")}</th>
                 <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.required")}</th>
                 <th scope="col" className="px-4 py-3 font-semibold">{t("clients.notes")}</th>
@@ -93,7 +93,7 @@ export default async function ClientsImportPage() {
                     <div dir="ltr" className="font-mono font-medium">
                       {HEADER_ALIASES[c.key][0]}
                     </div>
-                    <div className="mt-0.5 text-[13px] text-muted">{t("ci.or")} {HEADER_ALIASES[c.key].find((a) => /[؀-ۿ]/.test(a))}</div>
+                    <div className="mt-0.5 text-meta text-muted">{t("ci.or")} {HEADER_ALIASES[c.key].find((a) => /[؀-ۿ]/.test(a))}</div>
                   </td>
                   <td className="px-4 py-3">{c.required ? t("common.yes") : <span className="text-muted">{t("ci.optional")}</span>}</td>
                   <td className="px-4 py-3 leading-6 text-ink-2">{t(c.note)}</td>
@@ -101,8 +101,8 @@ export default async function ClientsImportPage() {
               ))}
             </tbody>
           </table>
-        </div>
-        <ul className="flex list-disc flex-col gap-1.5 ps-5 text-[13px] leading-6 text-muted">
+        </TableScroll>
+        <ul className="flex list-disc flex-col gap-1.5 ps-5 text-meta leading-6 text-muted">
           <li>{t("ci.rule1")}</li>
           <li>{t("ci.rule2")}</li>
           <li>{t("ci.rule3")}</li>
@@ -110,8 +110,8 @@ export default async function ClientsImportPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="upload-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
-        <h2 id="upload-title" className="text-lg font-bold">
+      <section aria-labelledby="upload-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
+        <h2 id="upload-title" className="text-title font-semibold">
           {t("ci.upload")}
         </h2>
         <ClientsUploadForm />
@@ -119,13 +119,13 @@ export default async function ClientsImportPage() {
 
       {recent.length ? (
         <section aria-labelledby="recent-title" className="flex flex-col gap-3">
-          <h2 id="recent-title" className="text-lg font-bold">
+          <h2 id="recent-title" className="text-title font-semibold">
             {t("ci.recent")}
           </h2>
-          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <TableScroll>
             <table aria-labelledby="recent-title" className="w-full min-w-[720px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                   <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.file")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.date")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.rows")}</th>
@@ -139,15 +139,15 @@ export default async function ClientsImportPage() {
                   return (
                     <tr key={r.id} className="border-b border-hair last:border-0">
                       <td className="px-4 py-3">
-                        <Link href={`/admin/clients/import/${r.id}`} dir="ltr" className="break-all font-mono text-[13px] text-brand-600 underline-offset-4 hover:underline">
+                        <TextLink href={`/admin/clients/import/${r.id}`} dir="ltr" className="break-all font-mono text-meta">
                           {r.fileName}
-                        </Link>
+                        </TextLink>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-[13px] text-muted">
+                      <td className="whitespace-nowrap px-4 py-3 text-meta text-muted">
                         {formatDateTime(r.createdAt, locale)} · <span dir="ltr">{r.uploadedBy.username}</span>
                       </td>
                       <td dir="ltr" className="px-4 py-3 font-mono">{formatNumber(r.totalRows)}</td>
-                      <td className="px-4 py-3 text-[13px] text-ink-2">
+                      <td className="px-4 py-3 text-meta text-ink-2">
                         {totals ? t("ci.resultLine", { created: formatNumber(totals.create), updated: formatNumber(totals.update) }) : "—"}
                       </td>
                       <td className="px-4 py-3">
@@ -158,7 +158,7 @@ export default async function ClientsImportPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       ) : null}
     </div>

@@ -34,7 +34,7 @@ export async function DuplicateNotice({
         <p className="text-body text-ink-2">{t("dup.body")}</p>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-xl bg-white p-4 sm:p-5">
+      <div className="flex flex-col gap-4 rounded-xl bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="text-meta text-muted">{t("dup.previous")}</span>
           <Link

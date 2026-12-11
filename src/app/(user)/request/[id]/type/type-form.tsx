@@ -45,7 +45,7 @@ export function TypeForm({
   const typeError = state !== seenState ? state.fields?.senderType : undefined;
 
   return (
-    <form action={action} className="flex flex-col gap-7 rounded-2xl border border-line bg-white p-5 sm:p-8" noValidate>
+    <form action={action} className="flex flex-col gap-7 rounded-2xl border border-line bg-surface p-5 sm:p-8" noValidate>
       {/* القيمة المرسلة من الحالة: React يعيد ضبط أزرار الاختيار بعد كل رد خطأ، والحقل المخفي لا يتأثر */}
       <input type="hidden" name="senderType" value={type ?? ""} />
       {fromReview ? <input type="hidden" name="from" value="review" /> : null}
@@ -76,7 +76,7 @@ export function TypeForm({
                     ? "cursor-not-allowed border-dashed border-line-strong bg-canvas"
                     : on
                       ? "border-brand-600 bg-brand-50 shadow-[inset_0_0_0_1px_var(--color-brand-600)]"
-                      : "border-line-strong bg-white hover:border-field-strong hover:bg-canvas-2"
+                      : "border-line-strong bg-surface hover:border-field-strong hover:bg-canvas-2"
                 }`}
               >
                 <input
@@ -96,7 +96,7 @@ export function TypeForm({
                   <span
                     aria-hidden="true"
                     className={`mt-0.5 flex size-6 flex-none items-center justify-center rounded-full border-2 transition-colors ${
-                      on ? "border-brand-600 bg-brand-600 text-white" : "border-field-strong bg-white"
+                      on ? "border-brand-600 bg-brand-600 text-white" : "border-field-strong bg-surface"
                     }`}
                   >
                     {on ? (
@@ -123,7 +123,7 @@ export function TypeForm({
                   {o.examples.map((ex, i) => (
                     <span
                       key={ex}
-                      className={`rounded-md px-2 py-0.5 text-meta ${on ? "bg-white text-ink-2 ring-1 ring-inset ring-brand-200" : "bg-chip text-ink-2"}`}
+                      className={`rounded-md px-2 py-0.5 text-meta ${on ? "bg-surface text-ink-2 ring-1 ring-inset ring-brand-200" : "bg-chip text-ink-2"}`}
                     >
                       {ex}
                       {i < o.examples.length - 1 ? <span className="sr-only">{t("common.listSep")}</span> : null}

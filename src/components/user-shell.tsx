@@ -4,6 +4,7 @@ import { logoutUserAction } from "@/actions/user-auth";
 import { BrandLogo } from "@/components/brand";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SkipLink } from "@/components/skip-link";
+import { DetailsMenu } from "@/components/details-menu";
 import { getT } from "@/i18n/server";
 import { getUserSession } from "@/server/auth/dal";
 import type { MessageKey } from "@/i18n/translate";
@@ -21,7 +22,7 @@ const NAV: { key: Section; href: string; label: MessageKey }[] = [
 async function AccountMenu({ email, clientName }: { email: string; clientName: string }) {
   const { t } = await getT();
   return (
-    <details className="group relative">
+    <DetailsMenu className="group relative">
       <summary
         aria-label={`${clientName} – ${t("unav.account")}`}
         className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-1.5 hover:bg-canvas [&::-webkit-details-marker]:hidden"
@@ -34,7 +35,7 @@ async function AccountMenu({ email, clientName }: { email: string; clientName: s
           <path d="M6 9l6 6 6-6" />
         </svg>
       </summary>
-      <div className="absolute end-0 top-full z-30 mt-2 flex w-72 flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.18)]">
+      <div className="absolute end-0 top-full z-30 mt-2 flex w-72 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.18)]">
         <div className="flex flex-col gap-0.5">
           <span className="text-body font-semibold">{clientName}</span>
           <span dir="ltr" className="truncate text-meta text-muted">
@@ -50,7 +51,7 @@ async function AccountMenu({ email, clientName }: { email: string; clientName: s
           </button>
         </form>
       </div>
-    </details>
+    </DetailsMenu>
   );
 }
 
@@ -88,12 +89,15 @@ export async function UserShell({
           </div>
         </div>
       ) : null}
-      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur-md">
         <div className="mx-auto flex min-h-16 w-full max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6">
           <Link href="/home" className="rounded-lg">
             <BrandLogo product={t("app.name")} />
           </Link>
-          <nav aria-label={t("unav.label")} className="order-last -mx-1 flex w-full gap-1 sm:order-none sm:w-auto">
+          {/* flex-wrap: عناصر flex تأخذ min-width:auto فترفض الانضغاط تحت min-content وتدفع الصفحة أفقياً.
+              بدونها «Template conditions» كان يفيض 19px عند 320px و288px عند تكبير 200% (WCAG 1.4.10 و1.4.4).
+              الالتفاف لا الشبكة: عند 390px تتسع الأربعة في صف واحد كما هي، ولا ينكسر الصف إلا حين يعجز فعلاً. */}
+          <nav aria-label={t("unav.label")} className="order-last -mx-1 flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">
             {NAV.map((n) => {
               const on = n.key === section;
               return (

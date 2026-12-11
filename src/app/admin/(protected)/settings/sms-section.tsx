@@ -1,10 +1,11 @@
 import { getT } from "@/i18n/server";
+import { CARD_SHELL } from "@/components/surfaces";
 import { db } from "@/server/db";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { getSmsSettings, publicSmsSettings } from "@/server/sms/settings";
 import { SmsSettingsForm } from "./sms-form";
 
-const card = "rounded-2xl border border-line bg-white p-5";
+const card = `${CARD_SHELL} p-5`;
 const th = "px-3 py-2 text-start text-meta font-semibold text-muted";
 const td = "px-3 py-2.5 text-small tabular-nums";
 const riyadhDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);
@@ -32,7 +33,7 @@ export async function SmsSection() {
   const stat = (label: string, value: string) => (
     <div className={card}>
       <p className="text-meta text-muted">{label}</p>
-      <p className="mt-1 text-title font-bold tabular-nums">{value}</p>
+      <p className="mt-1 text-title font-semibold tabular-nums">{value}</p>
     </div>
   );
   const on = pub.enabled && !!pub.tokenMasked;
@@ -41,7 +42,7 @@ export async function SmsSection() {
     <>
       <section aria-labelledby="sms-title" className={`${card} flex flex-col gap-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="sms-title" className="text-title font-bold">{t("sms.title")}</h2>
+          <h2 id="sms-title" className="text-title font-semibold">{t("sms.title")}</h2>
           <span className={`rounded-full px-3 py-1 text-meta font-semibold ${on ? "bg-brand-50 text-brand-700" : "bg-chip text-muted"}`}>
             {on ? t("ai.state.on") : t("ai.state.off")}
           </span>
@@ -51,15 +52,16 @@ export async function SmsSection() {
       </section>
 
       <section aria-labelledby="sms-rep-title" className="flex flex-col gap-4">
-        <h2 id="sms-rep-title" className="text-title font-bold">{t("sms.report.title")}</h2>
+        <h2 id="sms-rep-title" className="text-title font-semibold">{t("sms.report.title")}</h2>
         <div className="grid grid-cols-3 gap-3">
           {stat(t("sms.report.total"), formatNumber(rows.length))}
           {stat(t("sms.report.sent"), formatNumber(sent))}
           {stat(t("sms.report.failed"), formatNumber(failed))}
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className={`${card} overflow-x-auto p-0`}>
-            <h3 className="px-5 pt-4 text-small font-bold">{t("ai.report.daily")}</h3>
+          {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
+          <div tabIndex={0} className={`${card} overflow-x-auto p-0`}>
+            <h3 className="px-5 pt-4 text-small font-semibold">{t("ai.report.daily")}</h3>
             <table className="mt-2 w-full">
               <thead>
                 <tr className="border-b border-hair">
@@ -83,8 +85,8 @@ export async function SmsSection() {
               </tbody>
             </table>
           </div>
-          <div className={`${card} overflow-x-auto p-0`}>
-            <h3 className="px-5 pt-4 text-small font-bold">{t("ai.report.recent")}</h3>
+          <div tabIndex={0} className={`${card} overflow-x-auto p-0`}>
+            <h3 className="px-5 pt-4 text-small font-semibold">{t("ai.report.recent")}</h3>
             <table className="mt-2 w-full min-w-[520px]">
               <thead>
                 <tr className="border-b border-hair">

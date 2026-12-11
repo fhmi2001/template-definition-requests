@@ -11,10 +11,10 @@ function PasswordFields({ fields }: { fields?: Record<string, string> }) {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <Field id="password" label={t("users.f.password")} error={fields?.password} hint={t("users.f.passwordHint")}>
-        <input id="password" name="password" type="password" autoComplete="new-password" dir="ltr" className={`${inputClass(!!fields?.password)} text-left`} />
+        <input id="password" name="password" type="password" autoComplete="new-password" dir="ltr" className={inputClass(!!fields?.password)} />
       </Field>
       <Field id="confirm" label={t("users.f.confirm")} error={fields?.confirm}>
-        <input id="confirm" name="confirm" type="password" autoComplete="new-password" dir="ltr" className={`${inputClass(!!fields?.confirm)} text-left`} />
+        <input id="confirm" name="confirm" type="password" autoComplete="new-password" dir="ltr" className={inputClass(!!fields?.confirm)} />
       </Field>
     </div>
   );
@@ -34,7 +34,7 @@ function EmailField({ value, error }: { value: string; error?: string }) {
   const t = useT();
   return (
     <Field id="email" label={t("login.email")} error={error} hint={t("users.f.emailHint")}>
-      <input id="email" name="email" type="email" dir="ltr" autoComplete="off" defaultValue={value} className={`${inputClass(!!error)} text-left font-mono`} />
+      <input id="email" name="email" type="email" dir="ltr" autoComplete="off" defaultValue={value} className={`${inputClass(!!error)} font-mono`} />
     </Field>
   );
 }
@@ -58,7 +58,7 @@ export function NewAdminForm() {
           <input id="name" name="name" type="text" defaultValue={v.name ?? ""} className={inputClass(!!state.fields?.name)} />
         </Field>
         <Field id="username" label={t("users.f.username")} error={state.fields?.username} hint={t("users.f.usernameHint")}>
-          <input id="username" name="username" type="text" dir="ltr" autoComplete="off" defaultValue={v.username ?? ""} className={`${inputClass(!!state.fields?.username)} text-left font-mono`} />
+          <input id="username" name="username" type="text" dir="ltr" autoComplete="off" defaultValue={v.username ?? ""} className={`${inputClass(!!state.fields?.username)} font-mono`} />
         </Field>
       </div>
       <div className="grid gap-5 md:grid-cols-2">

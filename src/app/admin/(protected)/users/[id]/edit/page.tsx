@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CARD_SHELL } from "@/components/surfaces";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n/server";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("users.edit") };
 }
 
-const card = "flex flex-col gap-5 rounded-2xl border border-line bg-white p-6";
+const card = `${CARD_SHELL} flex flex-col gap-5 p-6`;
 
 export default async function EditAdminPage({
   params,
@@ -69,7 +70,7 @@ export default async function EditAdminPage({
       {a.email ? null : <Alert tone="warning">{t("users.noEmailNote")}</Alert>}
 
       <section aria-labelledby="details-title" className={card}>
-        <h2 id="details-title" className="text-title font-bold">
+        <h2 id="details-title" className="text-title font-semibold">
           {t("users.details")}
         </h2>
         <EditAdminForm admin={{ id: a.id, name: a.displayName, email: a.email, role: a.role }} canChangeRole={!self} />
@@ -77,7 +78,7 @@ export default async function EditAdminPage({
 
       <section aria-labelledby="password-title" className={card}>
         <div className="flex flex-col gap-1">
-          <h2 id="password-title" className="text-title font-bold">
+          <h2 id="password-title" className="text-title font-semibold">
             {t("users.resetPassword")}
           </h2>
           <p className="text-meta text-muted">{t("users.resetIntro")}</p>
@@ -87,7 +88,7 @@ export default async function EditAdminPage({
 
       <section aria-labelledby="access-title" className={card}>
         <div className="flex flex-col gap-1">
-          <h2 id="access-title" className="text-title font-bold">
+          <h2 id="access-title" className="text-title font-semibold">
             {t("users.access")}
           </h2>
           <p className="text-meta text-muted">{a.isActive ? t("users.accessActive") : t("users.accessDisabled")}</p>

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import { uuidSchema } from "@/lib/validation";
 import { ImportPreviewBody, importHasOutcome } from "@/app/(user)/requests/import/[id]/preview-body";
+import { TextLink } from "@/components/surfaces";
 
 export const maxDuration = 60;
 
@@ -33,28 +33,28 @@ export default async function AdminUploadPreviewPage({ params, searchParams }: {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
-          <Link href="/admin/upload" className="text-brand-600 underline-offset-4 hover:underline">
+        <div className="text-meta text-muted">
+          <TextLink href="/admin/upload">
             {t("au.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> <span dir="auto">{imp.fileName}</span>
         </div>
-        <h1 className="text-[28px] font-bold">{t(importHasOutcome(imp) ? "ri.resultTitle" : "ri.previewTitle")}</h1>
-        <dl className="flex flex-wrap gap-x-8 gap-y-2 rounded-2xl border border-line bg-white p-4 text-sm">
+        <h1 className="text-page font-bold">{t(importHasOutcome(imp) ? "ri.resultTitle" : "ri.previewTitle")}</h1>
+        <dl className="flex flex-wrap gap-x-8 gap-y-2 rounded-2xl border border-line bg-surface p-4 text-sm">
           <div>
-            <dt className="text-[13px] text-muted">{t("col.client")}</dt>
+            <dt className="text-meta text-muted">{t("col.client")}</dt>
             <dd className="font-semibold">{imp.client.name}</dd>
           </div>
           <div>
-            <dt className="text-[13px] text-muted">{t("au.notifyEmail")}</dt>
+            <dt className="text-meta text-muted">{t("au.notifyEmail")}</dt>
             <dd dir="ltr" className="font-mono">{imp.notifyEmail ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-[13px] text-muted">{t("au.sendEmail")}</dt>
+            <dt className="text-meta text-muted">{t("au.sendEmail")}</dt>
             <dd>{imp.sendEmail ? t("common.yes") : t("common.no")}</dd>
           </div>
           <div>
-            <dt className="text-[13px] text-muted">{t("au.locale")}</dt>
+            <dt className="text-meta text-muted">{t("au.locale")}</dt>
             <dd>{imp.locale === "en" ? "English" : "العربية"}</dd>
           </div>
         </dl>

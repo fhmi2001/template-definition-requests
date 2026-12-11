@@ -25,7 +25,7 @@ export function SmsSettingsForm({ s }: { s: S }) {
         </label>
 
         <Field id="sms-token" label={t("sms.f.token")} error={f?.token} hint={s.tokenBroken ? t("ai.f.tokenBroken") : s.tokenMasked ? t("ai.f.tokenSaved", { mask: s.tokenMasked }) : t("sms.f.tokenHint")}>
-          <input id="sms-token" name="token" type="password" dir="ltr" autoComplete="off" className={`${inputClass(!!f?.token)} text-left font-mono`} />
+          <input id="sms-token" name="token" type="password" dir="ltr" autoComplete="off" className={`${inputClass(!!f?.token)} font-mono`} />
         </Field>
         {s.tokenMasked || s.tokenBroken ? (
           <label className="flex items-center gap-2 text-meta text-muted">
@@ -35,7 +35,7 @@ export function SmsSettingsForm({ s }: { s: S }) {
         ) : null}
 
         <Field id="sms-sender" label={t("sms.f.sender")} error={f?.senderName} hint={t("sms.f.senderHint")}>
-          <input id="sms-sender" name="senderName" type="text" dir="ltr" maxLength={11} defaultValue={s.senderName} className={`${inputClass(!!f?.senderName)} max-w-60 text-left font-mono`} />
+          <input id="sms-sender" name="senderName" type="text" dir="ltr" maxLength={11} defaultValue={s.senderName} className={`${inputClass(!!f?.senderName)} max-w-60 font-mono`} />
         </Field>
 
         <div>
@@ -47,7 +47,7 @@ export function SmsSettingsForm({ s }: { s: S }) {
         {test.error ? <Alert>{test.error}</Alert> : null}
         {test.ok ? <Alert tone="success">{test.message}</Alert> : null}
         <Field id="sms-test" label={t("sms.test.label")} hint={t("sms.test.note")}>
-          <input id="sms-test" name="mobile" type="text" dir="ltr" inputMode="numeric" placeholder="9665XXXXXXXX" className={`${inputClass(false)} max-w-60 text-left font-mono`} />
+          <input id="sms-test" name="mobile" type="text" dir="ltr" inputMode="numeric" placeholder="9665XXXXXXXX" className={`${inputClass(false)} max-w-60 font-mono`} />
         </Field>
         <div>
           <SubmitButton variant="outline" pendingText={t("common.working")}>

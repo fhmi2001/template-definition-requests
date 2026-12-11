@@ -123,7 +123,7 @@ export function ImportDecision({ importId, count, canApply, resume, admin = fals
         ref={dialogRef}
         aria-labelledby="apply-title"
         onCancel={(e) => (stage === "idle" || stage === "confirm" ? setStage("idle") : e.preventDefault())}
-        className="m-auto w-[min(96vw,1100px)] rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
+        className="m-auto w-[min(96vw,1100px)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
       >
         {stage === "confirm" ? (
           <div className="flex max-w-[460px] flex-col gap-6 p-6">
@@ -243,7 +243,7 @@ export function AwarenessNames({ importId, rows, admin = false }: { importId: st
               dir="auto"
               aria-label={t("ri.nameLabel", { row: r.row })}
               placeholder={t("ri.namePlaceholder")}
-              className="min-w-[240px] flex-1 rounded-xl border border-field bg-white px-3 py-2 text-body"
+              className="min-w-[240px] flex-1 rounded-xl border border-field bg-surface px-3 py-2 text-body"
             />
           </li>
         ))}
@@ -304,7 +304,7 @@ export function CheckProgress({ importId, total, initialDone, admin = false }: {
   // الخطوة الأولى (الشروط) تُحسب 10% من الشريط، والباقي للفحص الذكي
   const pct = phase === "rules" ? 5 : Math.min(100, Math.round(10 + (total ? (done / total) * 90 : 90)));
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6" aria-live="polite">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-6" aria-live="polite">
       <h2 className="text-title font-bold">{t("ri.checkingTitle")}</h2>
       <p className="text-meta text-ink-2">{phase === "rules" ? t("ri.phaseRules") : t("ri.phaseAi", { done, total })}</p>
       <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-3 w-full overflow-hidden rounded-full bg-canvas-2">

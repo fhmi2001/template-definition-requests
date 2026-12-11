@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CARD_SHELL } from "@/components/surfaces";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { db } from "@/server/db";
@@ -38,7 +39,7 @@ const RING_LEN = 2 * Math.PI * RING_R;
 const pctOf0 = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 /** min-w-0: عنصر الشبكة أو flex له min-width:auto افتراضياً، فلا ينضغط تحت min-content ويطفح خارج عموده على الشاشات الضيّقة. */
-const card = "dash-in min-w-0 rounded-2xl border border-line bg-surface";
+const card = `dash-in min-w-0 ${CARD_SHELL}`;
 const eyebrow = "text-meta font-semibold uppercase tracking-[0.08em] text-subtle";
 /** صف رأس البطاقة. العنوان (الابن الأول) يقبل الانضغاط حتى لا يدفع min-content عمود الشبكة خارج الشاشة على الجوال. */
 const cardHead = "flex items-baseline justify-between gap-3 [&>*:first-child]:min-w-0";
@@ -258,7 +259,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2.5 text-small font-semibold">
           {/* الحالة الصفرية بـ text-ink-2 (8.42:1 على bg-chip) لا text-subtle (4.23:1، أقل من حد 4.5:1 عند 13px عريض) — نفس ما تستخدمه شارة العملاء الخاملين. */}
-          <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-bold tabular-nums ${opts.count ? opts.tone : "bg-chip text-ink-2"}`}>{formatNumber(opts.count)}</span>
+          <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-semibold tabular-nums ${opts.count ? opts.tone : "bg-chip text-ink-2"}`}>{formatNumber(opts.count)}</span>
           {opts.title}
           {opts.of !== undefined ? <span className="font-normal text-subtle">{t("dash.attention.of", { n: formatNumber(opts.of) })}</span> : null}
         </span>
@@ -383,7 +384,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               }`}
             >
               {t(`dash.tab.${k}`)}
-              {badge ? <span className="dash-pulse rounded-full bg-danger-50 px-2 py-0.5 text-meta font-bold tabular-nums text-danger-700">{formatNumber(badge)}</span> : null}
+              {badge ? <span className="dash-pulse rounded-full bg-danger-50 px-2 py-0.5 text-meta font-semibold tabular-nums text-danger-700">{formatNumber(badge)}</span> : null}
             </Link>
           );
         })}
@@ -414,7 +415,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-1">
-            <h2 id="dash-adoption" className="text-title font-bold">{t("dash.adopt.title")}</h2>
+            <h2 id="dash-adoption" className="text-title font-semibold">{t("dash.adopt.title")}</h2>
             <p className="text-meta text-muted">{t("dash.adopt.intro", { n: formatNumber(d.adoption.total) })}</p>
           </div>
           <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
@@ -454,7 +455,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         {/* 2) ما يحتاج تصرفاً */}
         <section aria-labelledby="dash-attention" className={`${card} flex flex-col gap-5 p-6`}>
           <div className={cardHead}>
-            <h2 id="dash-attention" className="text-title font-bold">{t("dash.attention.title")}</h2>
+            <h2 id="dash-attention" className="text-title font-semibold">{t("dash.attention.title")}</h2>
             <span className="text-meta text-muted">{attentionTotal ? t("dash.attention.total", { n: formatNumber(attentionTotal) }) : t("dash.attention.clear")}</span>
           </div>
           <ul className="flex flex-col">
@@ -467,7 +468,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         {/* 3-أ) توزيع الحالات */}
         <section aria-labelledby="dash-status" className={`${card} flex flex-col gap-5 p-6`}>
           <div className={cardHead}>
-            <h2 id="dash-status" className="text-title font-bold">{t("dash.status.title")}</h2>
+            <h2 id="dash-status" className="text-title font-semibold">{t("dash.status.title")}</h2>
             <span className="text-meta tabular-nums text-muted">{t("dash.status.total", { n: formatNumber(totalAll) })}</span>
           </div>
           <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
@@ -512,7 +513,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       <section aria-labelledby="dash-flow" className={`${card} flex flex-col gap-5 p-6`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <h2 id="dash-flow" className="text-title font-bold">{t("dash.flow.title")}</h2>
+            <h2 id="dash-flow" className="text-title font-semibold">{t("dash.flow.title")}</h2>
             <p className="text-meta text-muted">{t(range === 90 ? "dash.flow.weekly" : "dash.flow.daily", { n: range })}</p>
           </div>
           <dl className="flex flex-wrap gap-x-8 gap-y-2 text-small">
@@ -558,7 +559,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       <section aria-labelledby="dash-cycle" className={`${card} flex flex-col`}>
         <div className="flex flex-wrap items-baseline justify-between gap-3 px-6 pt-6">
           <div className="flex flex-col gap-1">
-            <h2 id="dash-cycle" className="text-title font-bold">{t("dash.cycle.title")}</h2>
+            <h2 id="dash-cycle" className="text-title font-semibold">{t("dash.cycle.title")}</h2>
             <p className="text-meta text-muted">{t("dash.cycle.intro", { n: formatNumber(d.cycle.total.n), days: range })}</p>
           </div>
           <span className="text-meta text-subtle">{t("dash.cycle.medianNote")}</span>
@@ -592,14 +593,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       {/* ── المرحلة الثانية ── */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
-        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.rej.title")}</h2>
+        <h2 className="text-[1.375rem] font-semibold tracking-tight">{t("dash.rej.title")}</h2>
       </div>
 
       {/* 5) تحليل الرفض */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <section aria-labelledby="dash-reasons" className={`${card} flex flex-col gap-4 p-6`}>
           <div className={cardHead}>
-            <h3 id="dash-reasons" className="text-title font-bold">{t("dash.rej.reasons")}</h3>
+            <h3 id="dash-reasons" className="text-title font-semibold">{t("dash.rej.reasons")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.rej.summary", { r: formatNumber(d.rejection.total), n: formatNumber(d.rejection.decided), p: pctOf(d.rejection.total, d.rejection.decided) })}</span>
           </div>
           {d.rejection.reasons.length ? (
@@ -607,7 +608,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               {d.rejection.reasons.map((r) => (
                 <li key={r.key} className="flex items-start justify-between gap-4 border-t border-hair px-2 py-3 first:border-t-0">
                   <span dir="auto" className="min-w-0 text-small leading-6 text-ink-2">{r.key === "—" ? t("dash.rej.noReason") : r.key}</span>
-                  <span className="flex-none rounded-full bg-danger-50 px-2.5 py-0.5 text-meta font-bold tabular-nums text-danger-700">{formatNumber(r.n)}</span>
+                  <span className="flex-none rounded-full bg-danger-50 px-2.5 py-0.5 text-meta font-semibold tabular-nums text-danger-700">{formatNumber(r.n)}</span>
                 </li>
               ))}
             </ul>
@@ -616,19 +617,19 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <section aria-labelledby="dash-rej-clients" className={`${card} flex flex-col gap-4 p-6`}>
           <div className={cardHead}>
-            <h3 id="dash-rej-clients" className="text-title font-bold">{t("dash.rej.clients")}</h3>
+            <h3 id="dash-rej-clients" className="text-title font-semibold">{t("dash.rej.clients")}</h3>
             <span className="text-meta text-muted">{t("dash.rej.clientsHint")}</span>
           </div>
           {d.rejection.clients.length ? <ul className="flex flex-col">{d.rejection.clients.map((c) => splitRow(c, c.name))}</ul> : empty}
         </section>
 
         <section aria-labelledby="dash-rej-type" className={`${card} flex flex-col gap-4 p-6`}>
-          <h3 id="dash-rej-type" className="text-title font-bold">{t("dash.rej.bySenderType")}</h3>
+          <h3 id="dash-rej-type" className="text-title font-semibold">{t("dash.rej.bySenderType")}</h3>
           {d.rejection.bySenderType.length ? <ul className="flex flex-col">{d.rejection.bySenderType.map((s) => splitRow(s, <span dir="ltr">{s.key}</span>))}</ul> : empty}
         </section>
 
         <section aria-labelledby="dash-rej-customer" className={`${card} flex flex-col gap-4 p-6`}>
-          <h3 id="dash-rej-customer" className="text-title font-bold">{t("dash.rej.byCustomerType")}</h3>
+          <h3 id="dash-rej-customer" className="text-title font-semibold">{t("dash.rej.byCustomerType")}</h3>
           {d.rejection.byCustomerType.length ? <ul className="flex flex-col">{d.rejection.byCustomerType.map((s) => splitRow(s, <span dir="ltr">{s.key}</span>))}</ul> : empty}
         </section>
       </div>
@@ -640,13 +641,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       {/* 6) العملاء والمرسلون */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
-        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.cl.title")}</h2>
+        <h2 className="text-[1.375rem] font-semibold tracking-tight">{t("dash.cl.title")}</h2>
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <section aria-labelledby="dash-top-clients" className={`${card} flex flex-col gap-4 p-6`}>
           <div className={cardHead}>
-            <h3 id="dash-top-clients" className="text-title font-bold">{t("dash.cl.top")}</h3>
+            <h3 id="dash-top-clients" className="text-title font-semibold">{t("dash.cl.top")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.cl.active", { n: formatNumber(d.clients.activeInRange) })}</span>
           </div>
           {d.clients.top.length ? (
@@ -667,7 +668,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </section>
 
         <section aria-labelledby="dash-top-senders" className={`${card} flex flex-col gap-4 p-6`}>
-          <h3 id="dash-top-senders" className="text-title font-bold">{t("dash.cl.senders")}</h3>
+          <h3 id="dash-top-senders" className="text-title font-semibold">{t("dash.cl.senders")}</h3>
           {d.senders.length ? (
             <ul className="flex flex-col">
               {d.senders.map((s) => barRow({ key: s.key, label: <span dir="ltr" className="font-mono text-id">{s.key}</span>, value: s.n, max: d.senders[0].n, tone: "bg-brand-400" }))}
@@ -677,7 +678,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <section aria-labelledby="dash-method" className={`${card} flex flex-col gap-5 p-6`}>
           <div className={cardHead}>
-            <h3 id="dash-method" className="text-title font-bold">{t("dash.cl.method")}</h3>
+            <h3 id="dash-method" className="text-title font-semibold">{t("dash.cl.method")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.status.total", { n: formatNumber(methodTotal) })}</span>
           </div>
           {methodTotal ? (
@@ -711,9 +712,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <section aria-labelledby="dash-idle" className={`${card} flex flex-col gap-4 p-6`}>
           <div className={cardHead}>
-            <h3 id="dash-idle" className="flex items-center gap-2.5 text-title font-bold">
+            <h3 id="dash-idle" className="flex items-center gap-2.5 text-title font-semibold">
               {t("dash.cl.idle")}
-              <span className="flex-none rounded-full bg-chip px-2.5 py-0.5 text-meta font-bold tabular-nums text-ink-2">{formatNumber(d.clients.idleCount)}</span>
+              <span className="flex-none rounded-full bg-chip px-2.5 py-0.5 text-meta font-semibold tabular-nums text-ink-2">{formatNumber(d.clients.idleCount)}</span>
             </h3>
             {d.clients.idleCount ? (
               <a href="/admin/clients/export.xlsx?idle=1" className={buttonClass("outline", "sm")}>
@@ -744,7 +745,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       {/* 7) نشاط فريق الإدارة */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
-        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.team.title")}</h2>
+        <h2 className="text-[1.375rem] font-semibold tracking-tight">{t("dash.team.title")}</h2>
       </div>
 
       {/* tabIndex=0: الجدول أوسع من الحاوية على الشاشات الضيّقة (640px داخل 356px على جوال)، ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح الوصول للأعمدة الأخيرة. <section> مع aria-label هو region ضمنياً. */}
@@ -772,7 +773,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 <td className="px-5 py-3 text-end tabular-nums text-brand-700">{formatNumber(m.approved)}</td>
                 <td className="px-5 py-3 text-end tabular-nums text-danger-700">{formatNumber(m.rejected)}</td>
                 <td className="px-5 py-3 text-end tabular-nums">{formatNumber(m.uploads)}</td>
-                <td className="px-5 py-3 text-end font-bold tabular-nums">{formatNumber(m.sent + m.approved + m.rejected + m.uploads)}</td>
+                <td className="px-5 py-3 text-end font-semibold tabular-nums">{formatNumber(m.sent + m.approved + m.rejected + m.uploads)}</td>
               </tr>
             ))}
           </tbody>
@@ -786,14 +787,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       {/* ── المرحلة الثالثة ── */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t("dash.rangeNote", { n: range })}</span>
-        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.exc.title")}</h2>
+        <h2 className="text-[1.375rem] font-semibold tracking-tight">{t("dash.exc.title")}</h2>
       </div>
 
       {/* 8) الاستثناءات والامتثال */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <section aria-labelledby="dash-exc" className={`${card} flex flex-col gap-4 p-6`}>
           <div className={cardHead}>
-            <h3 id="dash-exc" className="text-title font-bold">{t("dash.exc.used")}</h3>
+            <h3 id="dash-exc" className="text-title font-semibold">{t("dash.exc.used")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.exc.summary", { n: formatNumber(d.exceptions.requests), p: pctOf(d.exceptions.requests, d.incomingInRange) })}</span>
           </div>
           {d.exceptions.counts.length ? (
@@ -820,7 +821,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <section aria-labelledby="dash-vars" className={`${card} flex flex-col gap-4 p-6`}>
           <div className="flex flex-col gap-1">
-            <h3 id="dash-vars" className="text-title font-bold">{t("dash.exc.varsTitle")}</h3>
+            <h3 id="dash-vars" className="text-title font-semibold">{t("dash.exc.varsTitle")}</h3>
             <p className="text-meta text-muted">{t("dash.exc.varsHint")}</p>
           </div>
           {d.incomingInRange ? (
@@ -845,7 +846,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       {/* 9) الذكاء الاصطناعي */}
       <div className="flex flex-col gap-1.5 pt-2">
         <span className={eyebrow}>{t(clientId ? "dash.ai.allClients" : "dash.rangeNote", { n: range })}</span>
-        <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.ai.title")}</h2>
+        <h2 className="text-[1.375rem] font-semibold tracking-tight">{t("dash.ai.title")}</h2>
       </div>
 
       <section aria-label={t("dash.ai.title")} className={`${card} flex flex-col`}>

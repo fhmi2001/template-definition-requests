@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteSenderAction, toggleSenderAction } from "@/actions/senders";
 import { db } from "@/server/db";
@@ -12,6 +11,7 @@ import { Alert, ConfirmButton } from "@/components/ui";
 import { EditSenderForm } from "../sender-forms";
 import { SenderStatusChip } from "../sender-ui";
 import { customerTypeLabel, senderTypeLabel } from "@/lib/sender-types";
+import { TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 function Row({ label, children, ltr }: { label: string; children: React.ReactNode; ltr?: boolean }) {
   return (
     <div className="flex flex-col gap-1 border-b border-hair py-3 sm:flex-row sm:gap-4">
-      <dt className="text-[13px] text-muted sm:w-48 sm:flex-none">{label}</dt>
+      <dt className="text-meta text-muted sm:w-48 sm:flex-none">{label}</dt>
       <dd dir={ltr ? "ltr" : undefined} className={`min-w-0 break-words text-sm ${ltr ? "font-mono" : ""}`}>
         {children ?? <span className="text-muted">—</span>}
       </dd>
@@ -51,10 +51,10 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
-          <Link href="/admin/senders" className="text-brand-600 underline-offset-4 hover:underline">
+        <div className="text-meta text-muted">
+          <TextLink href="/admin/senders">
             {t("senders.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> <span dir="ltr">{s.name}</span>
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -64,7 +64,7 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
             </h1>
             <div className="flex flex-wrap items-center gap-2">
               <SenderStatusChip status={status} />
-              <span className="rounded-md bg-chip px-2 py-0.5 text-[13px] font-semibold text-ink-2">
+              <span className="rounded-md bg-chip px-2 py-0.5 text-meta font-semibold text-ink-2">
                 {linked ? t("senderDetail.fromExcel") : t("senderDetail.manual")}
               </span>
             </div>
@@ -72,9 +72,9 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
               {s.client ? (
                 <>
                   {t("senderDetail.linkedTo")}{" "}
-                  <Link href={`/admin/clients/${s.client.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                  <TextLink href={`/admin/clients/${s.client.id}`} bold>
                     {s.client.name}
-                  </Link>
+                  </TextLink>
                 </>
               ) : (
                 t("senderDetail.notLinked")
@@ -99,17 +99,17 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
         </Alert>
       ) : null}
 
-      <section aria-labelledby="excel-title" className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="excel-title" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="excel-title" className="text-lg font-bold">
+          <h2 id="excel-title" className="text-title font-semibold">
             {t("senderDetail.lastPaid")}
           </h2>
           {s.lastImport ? (
-            <span className="text-[13px] text-muted">
+            <span className="text-meta text-muted">
               {t("senderDetail.lastSeen")}{" "}
-              <Link href={`/admin/imports/${s.lastImport.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+              <TextLink href={`/admin/imports/${s.lastImport.id}`}>
                 {formatDateTime(s.lastImport.startedAt, locale)}
-              </Link>
+              </TextLink>
             </span>
           ) : null}
         </div>
@@ -138,15 +138,15 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
         )}
       </section>
 
-      <section aria-labelledby="edit-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
-        <h2 id="edit-title" className="text-lg font-bold">
+      <section aria-labelledby="edit-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
+        <h2 id="edit-title" className="text-title font-semibold">
           {t("senderDetail.nameDesc")}
         </h2>
         <EditSenderForm senderId={s.id} name={s.name} description={s.description} linkedToExcel={linked} />
       </section>
 
-      <section aria-labelledby="danger-title" className="flex flex-col gap-3 rounded-2xl border border-danger-200 bg-white p-6">
-        <h2 id="danger-title" className="text-lg font-bold text-danger-700">
+      <section aria-labelledby="danger-title" className="flex flex-col gap-3 rounded-2xl border border-danger-200 bg-surface p-6">
+        <h2 id="danger-title" className="text-title font-semibold text-danger-700">
           {t("senderDetail.delete")}
         </h2>
         {linked ? (

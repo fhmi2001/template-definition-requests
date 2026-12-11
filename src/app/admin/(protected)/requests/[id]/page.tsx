@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
@@ -15,6 +14,7 @@ import { RequestDetails } from "@/app/(user)/request/request-details";
 import { AutoRefresh } from "../../imports/[id]/auto-refresh";
 import { DeleteRequestForm, ResendEmailButton, StatusForm } from "./review-forms";
 import { RevealOnUpdate, StatusBadge } from "@/components/status-motion";
+import { CARD_SHELL, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { t } = await getT();
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: r ? t("rq.detailTitle", { ref: referenceText(r.referenceNo) }) : t("rq.d.title") };
 }
 
-const card = "flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6";
+const card = `${CARD_SHELL} flex flex-col gap-4 p-5 sm:p-6`;
 
 export default async function RequestReviewPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -53,14 +53,14 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
     <div className="flex flex-col gap-6">
       {sending ? <AutoRefresh everyMs={2500} /> : null}
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
-          <Link href="/admin/requests" className="text-brand-600 underline-offset-4 hover:underline">
+        <div className="text-meta text-muted">
+          <TextLink href="/admin/requests">
             {t("rq.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> <span dir="ltr">{ref}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[28px] font-bold">
+          <h1 className="text-page font-bold">
             <span dir="ltr" className="font-mono">
               {ref}
             </span>
@@ -78,9 +78,9 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
           ) : null}
         </div>
         <p className="text-sm leading-6 text-muted">
-          <Link href={`/admin/clients/${r.client.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href={`/admin/clients/${r.client.id}`} bold>
             {r.client.name}
-          </Link>{" "}
+          </TextLink>{" "}
           ·{" "}
           {r.user
             ? t("rq.d.submittedBy", { email: r.user.email, date: formatDateTime(r.submittedAt, locale) })
@@ -92,7 +92,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
         <div className="flex min-w-0 flex-col gap-4">
           {r.reviewStatus === "REJECTED" && r.rejectionReason ? (
             <div className="rounded-2xl bg-danger-50 px-5 py-4 text-danger-700">
-              <div className="text-[13px] font-semibold">{t("rq.d.lastReason")}</div>
+              <div className="text-meta font-semibold">{t("rq.d.lastReason")}</div>
               <p dir="auto" className="mt-1 whitespace-pre-wrap text-[15px] leading-7 [text-align:match-parent]">
                 {r.rejectionReason}
               </p>
@@ -121,25 +121,25 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
 
         <aside className="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
           <section aria-labelledby="status-title" className={card}>
-            <h2 id="status-title" className="text-lg font-bold">
+            <h2 id="status-title" className="text-title font-semibold">
               {t("rq.d.statusTitle")}
             </h2>
             <StatusForm requestId={r.id} current={r.reviewStatus} authorityRef={r.authorityRef} />
-            <p className="text-[13px] leading-5 text-muted">
+            <p className="text-meta leading-5 text-muted">
               {recipient ? t("rq.d.emailTo", { email: `\u2068${recipient}\u2069`, lang: t(`lang.${reqLocale}`) }) : t("rq.d.noEmail")}
             </p>
           </section>
 
           <section aria-labelledby="delete-title" className={card}>
-            <h2 id="delete-title" className="text-lg font-bold">
+            <h2 id="delete-title" className="text-title font-semibold">
               {t("rq.del.title")}
             </h2>
-            <p className="text-[13px] leading-5 text-muted">{t("rq.del.note")}</p>
+            <p className="text-meta leading-5 text-muted">{t("rq.del.note")}</p>
             <DeleteRequestForm requestId={r.id} refText={referenceText(r.referenceNo)} />
           </section>
 
           <section aria-labelledby="history-title" className={card}>
-            <h2 id="history-title" className="text-lg font-bold">
+            <h2 id="history-title" className="text-title font-semibold">
               {t("rq.h.title")}
             </h2>
             <ol className="flex flex-col">
@@ -148,10 +148,10 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
                   <RevealOnUpdate>
                   <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${REVIEW_STYLE[c.toStatus]}`}>{t(`rv.${c.toStatus}`)}</span>
-                    <span className="text-[13px] text-muted">{formatDateTime(c.createdAt, locale)}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-meta font-semibold ${REVIEW_STYLE[c.toStatus]}`}>{t(`rv.${c.toStatus}`)}</span>
+                    <span className="text-meta text-muted">{formatDateTime(c.createdAt, locale)}</span>
                   </div>
-                  <div className="text-[13px] leading-6 text-ink-2">
+                  <div className="text-meta leading-6 text-ink-2">
                     {c.fromStatus ? t("rq.h.changed", { from: t(`rv.${c.fromStatus}`), to: t(`rv.${c.toStatus}`) }) : t("rq.h.received")}
                     {c.admin ? (
                       <>
@@ -161,7 +161,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
                     ) : null}
                   </div>
                   {c.reason ? (
-                    <div className="rounded-lg bg-canvas px-3 py-2 text-[13px] leading-6">
+                    <div className="rounded-lg bg-canvas px-3 py-2 text-meta leading-6">
                       <span className="font-semibold">{t("rq.h.reason")}</span>{" "}
                       <span dir="auto" className="whitespace-pre-wrap">
                         {c.reason}
@@ -169,7 +169,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
                     </div>
                   ) : null}
                   <div
-                    className={`text-[13px] ${
+                    className={`text-meta ${
                       c.emailStatus === "SENT" ? "text-brand-700" : c.emailStatus === "FAILED" ? "text-danger-700" : "text-muted"
                     }`}
                   >
@@ -179,7 +179,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
                         ? t(c.emailError === "silent" ? "rq.mail.SILENT" : "rq.mail.SKIPPED")
                         : t(`rq.mail.${c.emailStatus}`, { email: c.emailTo ?? "—" })}
                     {c.emailStatus === "FAILED" && c.emailError ? (
-                      <span dir="ltr" className="mt-0.5 block font-mono text-[13px] text-muted">
+                      <span dir="ltr" className="mt-0.5 block font-mono text-meta text-muted">
                         {c.emailError}
                       </span>
                     ) : null}

@@ -120,7 +120,7 @@ export function VerifyForm({
             className={`${inputClass(!!state.fields?.code)} h-16 text-center font-mono text-[32px] tracking-[0.5em]`}
           />
         </Field>
-        <SubmitButton pendingText={t("verify.checking")} className="h-12 text-body">
+        <SubmitButton pendingText={t("verify.checking")} className="min-h-12 text-body">
           {t("verify.submit")}
         </SubmitButton>
       </form>
@@ -180,12 +180,12 @@ export function ChannelChoice({ maskedEmail, maskedMobile }: { maskedEmail: stri
     <div className="flex flex-col gap-4">
       {err ? <Alert tone={err.tone ?? "error"}>{err.error}</Alert> : null}
       <form action={sendEmail}>
-        <SubmitButton pendingText={t("login.sending")} className="h-12 w-full text-body">
+        <SubmitButton pendingText={t("login.sending")} className="min-h-12 w-full text-body">
           {t("verify.viaEmail")} · <span dir="ltr">{maskedEmail}</span>
         </SubmitButton>
       </form>
       <form action={sendSms}>
-        <SubmitButton pendingText={t("login.sending")} className="h-12 w-full text-body">
+        <SubmitButton pendingText={t("login.sending")} className="min-h-12 w-full text-body">
           {t("verify.viaSms")} · <span dir="ltr">{maskedMobile}</span>
         </SubmitButton>
       </form>

@@ -7,7 +7,7 @@ import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
 
 const textareaClass = (err?: boolean) =>
-  `w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm leading-6 ${err ? "border-danger-600" : "border-field"}`;
+  `w-full rounded-xl border bg-surface px-3.5 py-2.5 text-sm leading-6 ${err ? "border-danger-600" : "border-field"}`;
 
 /** نموذج إضافة عميل جديد مع إيميلاته. */
 export function CreateClientForm() {
@@ -58,7 +58,7 @@ export function CreateClientForm() {
           rows={3}
           placeholder={"user1@company.com\nuser2@company.com"}
           defaultValue={state.ok ? "" : (state.values?.emails ?? "")}
-          className={`${textareaClass(!!state.fields?.emails)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.emails)} font-mono`}
         />
       </Field>
 
@@ -75,7 +75,7 @@ export function CreateClientForm() {
           rows={3}
           placeholder={"SenderName\nOtherSender"}
           defaultValue={state.ok ? "" : (state.values?.senderNames ?? "")}
-          className={`${textareaClass(!!state.fields?.senderNames)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.senderNames)} font-mono`}
         />
       </Field>
 
@@ -143,7 +143,7 @@ export function AddEmailsForm({ clientId }: { clientId: string }) {
           rows={2}
           placeholder="name@company.com"
           defaultValue={state.ok ? "" : (state.values?.emails ?? "")}
-          className={`${textareaClass(!!state.fields?.emails)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.emails)} font-mono`}
         />
       </Field>
       <div>
@@ -179,7 +179,7 @@ export function LinkSendersForm({ clientId }: { clientId: string }) {
           rows={2}
           placeholder="SenderName"
           defaultValue={state.ok ? "" : (state.values?.names ?? "")}
-          className={`${textareaClass(!!state.fields?.names)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.names)} font-mono`}
         />
       </Field>
       <div>
@@ -203,9 +203,9 @@ export function MobileForm({ userId, mobile }: { userId: string; mobile: string 
           aria-label={t("col.mobile")}
           placeholder="9665XXXXXXXX"
           defaultValue={state.values?.mobile ?? mobile ?? ""}
-          className={`${inputClass(!!state.fields?.mobile)} min-h-10 w-40 font-mono text-[13px]`}
+          className={`${inputClass(!!state.fields?.mobile)} min-h-10 w-40 font-mono text-meta`}
         />
-        <SubmitButton className="min-h-10 px-3 text-[13px]">{t("common.save")}</SubmitButton>
+        <SubmitButton className="min-h-10 px-3 text-meta">{t("common.save")}</SubmitButton>
       </div>
       {state.fields?.mobile ? <p className="text-[12px] text-danger-600">{state.fields.mobile}</p> : null}
       {state.ok && state.message ? <p className="text-[12px] text-brand-700">{state.message}</p> : null}

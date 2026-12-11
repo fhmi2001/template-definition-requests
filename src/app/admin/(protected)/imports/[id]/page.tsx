@@ -13,6 +13,7 @@ import { AutoRefresh } from "./auto-refresh";
 import { translateStored } from "@/i18n/translate";
 import { FilterChips } from "@/components/list-controls";
 import { buttonClass } from "@/components/button-styles";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -25,12 +26,12 @@ type Filter = "all" | "errors" | "warnings";
 function Tile({ label, value, note, tone }: { label: string; value: number; note?: string; tone?: "brand" | "warn" | "danger" }) {
   const color = tone === "brand" ? "text-brand-600" : tone === "warn" ? "text-warn-700" : tone === "danger" ? "text-danger-700" : "";
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-4">
-      <span className="text-[13px] text-muted">{label}</span>
+    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
+      <span className="text-meta text-muted">{label}</span>
       <span dir="ltr" className={`font-mono text-[28px] font-medium ${color}`}>
         {formatNumber(value)}
       </span>
-      {note ? <span className="text-[13px] leading-5 text-muted">{note}</span> : null}
+      {note ? <span className="text-meta leading-5 text-muted">{note}</span> : null}
     </div>
   );
 }
@@ -83,10 +84,10 @@ export default async function ImportReportPage({
       {running ? <AutoRefresh /> : null}
 
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
-          <Link href="/admin/imports" className="text-brand-600 underline-offset-4 hover:underline">
+        <div className="text-meta text-muted">
+          <TextLink href="/admin/imports">
             {t("imports.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> {t("ir.crumb")}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -105,7 +106,7 @@ export default async function ImportReportPage({
       </div>
 
       {running ? (
-        <div role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-white px-6 py-8 text-[15px]">
+        <div role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-6 py-8 text-[15px]">
           <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
           {t("ir.running.note")}
         </div>
@@ -125,7 +126,7 @@ export default async function ImportReportPage({
       {done ? (
         <>
           <section aria-label={t("ir.fileSummary")} className="flex flex-col gap-3">
-            <h2 className="text-base font-bold text-ink-2">{t("ci.th.file")}</h2>
+            <h2 className="text-base font-semibold text-ink-2">{t("ci.th.file")}</h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
               <Tile label={t("ir.tile.allRows")} value={batch.totalRows} />
               <Tile label={t("imports.th.paid")} value={batch.paidRows} note={t("ir.tile.ignored", { n: formatNumber(batch.totalRows - batch.paidRows) })} />
@@ -136,7 +137,7 @@ export default async function ImportReportPage({
           </section>
 
           <section aria-label={t("ir.result")} className="flex flex-col gap-3">
-            <h2 className="text-base font-bold text-ink-2">{t("senders.title")}</h2>
+            <h2 className="text-base font-semibold text-ink-2">{t("senders.title")}</h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
               <Tile label={t("ir.tile.new")} value={batch.insertedCount} tone="brand" />
               <Tile label={t("ir.tile.updated")} value={batch.updatedCount} />
@@ -150,20 +151,20 @@ export default async function ImportReportPage({
               </Alert>
             ) : null}
             <div className="flex flex-wrap gap-3 text-sm">
-              <Link href="/admin/senders" className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+              <TextLink href="/admin/senders" bold>
                 {t("ir.viewSenders")}
-              </Link>
+              </TextLink>
               {batch.missingCount ? (
-                <Link href="/admin/senders?status=missing" className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                <TextLink href="/admin/senders?status=missing" bold>
                   {t("ir.viewMissing")}
-                </Link>
+                </TextLink>
               ) : null}
             </div>
           </section>
 
           <section aria-labelledby="issues-title" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="issues-title" className="text-lg font-bold">
+              <h2 id="issues-title" className="text-title font-semibold">
                 {t("ir.rowNotes")}
               </h2>
               <FilterChips
@@ -179,15 +180,15 @@ export default async function ImportReportPage({
             </div>
 
             {issues.length === 0 ? (
-              <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-sm text-muted">
+              <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">
                 {filter === "errors" ? t("ir.noErrors") : t("ir.noNotes")}
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+                <TableScroll>
                   <table aria-labelledby="issues-title" className="w-full min-w-[900px] border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                      <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                         <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.row")}</th>
                         <th scope="col" className="px-4 py-3 font-semibold">Request Id</th>
                         <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.column")}</th>
@@ -200,23 +201,23 @@ export default async function ImportReportPage({
                       {issues.map((i) => (
                         <tr key={String(i.id)} className="border-b border-hair last:border-0">
                           <td dir="ltr" className="px-4 py-2.5 font-mono">{i.rowNumber || "—"}</td>
-                          <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">{i.requestId ?? "—"}</td>
-                          <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">{i.column ?? "—"}</td>
+                          <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">{i.requestId ?? "—"}</td>
+                          <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">{i.column ?? "—"}</td>
                           <td className="px-4 py-2.5">
                             {i.severity === "ERROR" ? (
-                              <span className="rounded-full bg-danger-50 px-2.5 py-0.5 text-[13px] font-semibold text-danger-700">{t("ir.sev.error")}</span>
+                              <span className="rounded-full bg-danger-50 px-2.5 py-0.5 text-meta font-semibold text-danger-700">{t("ir.sev.error")}</span>
                             ) : (
-                              <span className="rounded-full bg-warn-50 px-2.5 py-0.5 text-[13px] font-semibold text-warn-700">{t("ir.sev.warning")}</span>
+                              <span className="rounded-full bg-warn-50 px-2.5 py-0.5 text-meta font-semibold text-warn-700">{t("ir.sev.warning")}</span>
                             )}
                           </td>
                           <td className="px-4 py-2.5 leading-6 text-ink-2">{translateStored(locale, i.message)}</td>
-                          <td className="break-all px-4 py-2.5 font-mono text-[13px]">{i.rawValue ?? "—"}</td>
+                          <td className="break-all px-4 py-2.5 font-mono text-meta">{i.rawValue ?? "—"}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
+                </TableScroll>
+                <div className="flex flex-wrap items-center justify-between gap-3 text-meta text-muted">
                   <span>
                     {t("ir.showing", { shown: formatNumber(issues.length), total: formatNumber(shownTotal) })}
                   </span>

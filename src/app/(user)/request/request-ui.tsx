@@ -46,7 +46,7 @@ export async function ChosenSender({
   return (
     <section
       aria-label={t("chosen.aria")}
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-line bg-white px-5 py-3.5"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-line bg-surface px-5 py-3.5"
     >
       <dl className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="flex items-center gap-2.5">

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // مكتبات تعمل على الخادم فقط ولا تُحزَّم (تشفير كلمات المرور وقراءة ملفات الإكسل)
   serverExternalPackages: ["@node-rs/argon2", "exceljs"],
   experimental: {
+    // ترقيات الأمان فقط تُطبَّق تلقائياً (لا ترقيات ميزات)
+    agentUpgrade: "security",
     serverActions: {
       // ملف الإكسل حتى 10MB + هامش لترويسات الرفع
       bodySizeLimit: "11mb",

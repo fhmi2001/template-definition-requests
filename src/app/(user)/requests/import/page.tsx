@@ -28,7 +28,7 @@ export default async function ImportRequestsPage() {
           {t("ri.downloadTemplate")}
         </LinkButton>
       </PageHeader>
-      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
         <h2 className="text-title font-bold">{t("ri.howTitle")}</h2>
         <ol className="flex list-decimal flex-col gap-1.5 ps-5 text-body text-ink-2">
           {lines.map((k) => (
@@ -36,7 +36,7 @@ export default async function ImportRequestsPage() {
           ))}
         </ol>
       </section>
-      <section className="rounded-2xl border border-line bg-white p-6">
+      <section className="rounded-2xl border border-line bg-surface p-6">
         <RequestsUploadForm />
       </section>
     </UserShell>
