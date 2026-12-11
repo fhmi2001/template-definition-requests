@@ -7,3 +7,4 @@ src/generated/
 next-env.d.ts
 *.tsbuildinfo
 AGENTS.md
+.claude/settings.local.json

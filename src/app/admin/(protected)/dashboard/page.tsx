@@ -224,12 +224,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     <li className="flex flex-col gap-2 border-t border-hair py-4 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2.5 text-small font-semibold">
-          <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-bold tabular-nums ${opts.count ? opts.tone : "bg-chip text-subtle"}`}>{formatNumber(opts.count)}</span>
+          {/* الحالة الصفرية بـ text-ink-2 (8.42:1 على bg-chip) لا text-subtle (4.23:1، أقل من حد 4.5:1 عند 13px عريض) — نفس ما تستخدمه شارة العملاء الخاملين. */}
+          <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-bold tabular-nums ${opts.count ? opts.tone : "bg-chip text-ink-2"}`}>{formatNumber(opts.count)}</span>
           {opts.title}
           {opts.of !== undefined ? <span className="font-normal text-subtle">{t("dash.attention.of", { n: formatNumber(opts.of) })}</span> : null}
         </span>
+        {/* min-h-6 على الرابط: نصّ بلا حشو كان 20.1px، أقل من حد 24px لمساحة الهدف. */}
         {opts.count ? (
-          <Link href={opts.href} className="text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
+          <Link href={opts.href} className="inline-flex min-h-6 items-center text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
             {t("dash.viewAll")}
           </Link>
         ) : null}
@@ -403,7 +405,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 </dd>
                 {download && n ? (
                   <dd>
-                    <a href={download} className="text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
+                    {/* min-h-6: كان 19px، أقل من حد 24px لمساحة الهدف. */}
+                    <a href={download} className="inline-flex min-h-6 items-center text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
                       {t("dash.cl.idleExport")}
                     </a>
                   </dd>
@@ -711,7 +714,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.team.title")}</h2>
       </div>
 
-      <section aria-label={t("dash.team.title")} className={`${card} overflow-x-auto`}>
+      {/* tabIndex=0: الجدول أوسع من الحاوية على الشاشات الضيّقة (640px داخل 356px على جوال)، ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح الوصول للأعمدة الأخيرة. <section> مع aria-label هو region ضمنياً. */}
+      <section aria-label={t("dash.team.title")} tabIndex={0} className={`${card} overflow-x-auto`}>
         <table className="w-full min-w-[640px] border-collapse text-small">
           <thead className="text-meta text-subtle">
             <tr>
@@ -787,7 +791,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <p className="text-meta text-muted">{t("dash.exc.varsHint")}</p>
           </div>
           {d.incomingInRange ? (
-            <div className="flex h-44 items-end gap-3 px-1 pt-6" role="img" aria-label={t("dash.exc.varsTitle")}>
+            <div className="flex h-44 items-end gap-3 px-1 pt-6">
+              {/* بلا role="img": الأعداد وتسميات الفئات مكتوبة نصاً هنا، وrole="img" كان يحجبها عن قارئ الشاشة ويستبدلها بالعنوان. القسم مُسمّى بـ aria-labelledby. */}
               {d.exceptions.varBuckets.map((n, i) => (
                 <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                   <span className="text-meta font-semibold tabular-nums text-ink-2">{formatNumber(n)}</span>
