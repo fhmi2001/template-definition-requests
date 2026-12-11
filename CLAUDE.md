@@ -39,6 +39,7 @@
   - The `night-*` tokens are a real, in-use dark surface set (~43 uses: admin sidebar, auth shell header/footer, language switcher, brand). Not dead weight.
 - Any container with `overflow-x-auto` that holds nothing focusable needs `tabIndex={0}`, or a keyboard user cannot scroll it.
   - Use `TableScroll` from `src/components/surfaces.tsx` for a scrollable table; `tabIndex={0}` is built in, so the decision is no longer per call site. Not for scrollable nav strips — those hold links, so focus already enters them.
+- Admin heading weights are a ladder, not a habit: `text-page` (h1) at `font-bold`, everything below at `font-semibold`. Before 62c4d0e all four heading sizes were 700, so weight signalled nothing. `text-lg` is not a heading role — use `text-title` (same 18px, the role's own line-height); there are 0 `text-lg` left in `src`.
 - Never re-type a type role's pixel value in an arbitrary class. `text-[13px]` is not `text-meta`: the role carries the per-locale line-height and scales with the browser's font-size setting, the arbitrary value stays 13px at 200% text zoom. Use `text-[Npx]` only where no role has that meaning.
 - `SubmitButton` disables itself while pending, which drops focus to `<body>`; it restores focus when pending ends, but only if focus actually landed on `body`. Any new control that disables itself mid-interaction needs the same guard — otherwise the next Tab restarts from the top of the document.
 - A promotional `<aside>` beside a form must come after it in the DOM (`lg:order-first` puts it back visually), or its heading precedes the page `h1`.
@@ -137,7 +138,7 @@ After the audit fixes, the repo was run through the Impeccable skills `distill`,
 | أ | e8cacc0 | 124 `text-[13px]` → `text-meta` and 10 `text-[28px] font-bold` → `text-page`, 21 files |
 | ب | aa7971a | `tabIndex={0}` on the 10 scroll containers with no focusable child |
 | ج | b1cecae | `src/components/surfaces.tsx`: `TableScroll` (16 sites), `TextLink` (28), `CARD_SHELL` (6 consts) |
-| د | — | `quieter` on the admin panel |
+| د | 62c4d0e | `quieter` on admin: heading ladder 700/600/400 (69 headings), chart draws shortened |
 | هـ | — | `bolder` on the client-facing login / intro surface |
 | و | — | `DESIGN.md` + `.impeccable/design.json` from the real tokens |
 
@@ -145,6 +146,7 @@ What the skills found, and what was deliberately left:
 - **polish**: 170 arbitrary `text-[...]` sizes, all in app UI; 152 of them duplicated a role token and are now gone. `text-[15px]` stays — it is prose, and the only 15px roles are `text-control` (buttons) and `text-id` (mono), both semantically wrong for it. Hard-coded hex colours were checked and are **correct**: they live only in `src/server/email/*` and `src/app/global-error.tsx`, which render without the app stylesheet.
 - **clarify**: 1526 i18n keys, perfect ar/en parity, 0 Title Case violations. 13 strings are shared across 3+ keys — each checked, each a real per-context key.
 - **extract**: no component exists for the inline text link (27 copies), the card recipe (11), the scroll-table wrapper (11) or the toolbar row (21).
+- **quieter found little, by measurement**: 0 gradients, 3 shadows (all load-bearing), 4 colour families. The saturated fills are chart series and status dots — data ink; desaturating them would cost distinguishability. The admin was already quiet in decoration; what it lacked was a weight ladder.
 - **extract, what was left on purpose**: there is no `Card` component. Only the shell (`rounded-2xl border border-line bg-surface`) repeats; the padding, gap and layout differ twenty ways across ~30 inline uses, so a component would need a prop per axis. `CARD_SHELL` is composed by the 6 files that had already named the recipe locally; the inline literals stay literal, because template strings would make the classes ungreppable.
 - **Note for phase و**: `DESIGN.md` is generated from the real tokens only. The qualitative sections (creative north star, aesthetic philosophy) are **omitted, not invented** — you skipped that question, and `document`'s own rule is to ask rather than guess. Say the word and they get written.
 
