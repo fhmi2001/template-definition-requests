@@ -139,16 +139,18 @@ After the audit fixes, the repo was run through the Impeccable skills `distill`,
 | ب | aa7971a | `tabIndex={0}` on the 10 scroll containers with no focusable child |
 | ج | b1cecae | `src/components/surfaces.tsx`: `TableScroll` (16 sites), `TextLink` (28), `CARD_SHELL` (6 consts) |
 | د | 62c4d0e | `quieter` on admin: heading ladder 700/600/400 (69 headings), chart draws shortened |
-| هـ | — | `bolder` on the client-facing login / intro surface |
-| و | — | `DESIGN.md` + `.impeccable/design.json` from the real tokens |
+| هـ | 952a3ae | `bolder` on the client intro panel: `MessageBubble size="lg"`, claim+proof paired |
+| و | 18d1352 | `DESIGN.md` + `.impeccable/design.json` from the real tokens (qualitative sections omitted) |
 
 What the skills found, and what was deliberately left:
 - **polish**: 170 arbitrary `text-[...]` sizes, all in app UI; 152 of them duplicated a role token and are now gone. `text-[15px]` stays — it is prose, and the only 15px roles are `text-control` (buttons) and `text-id` (mono), both semantically wrong for it. Hard-coded hex colours were checked and are **correct**: they live only in `src/server/email/*` and `src/app/global-error.tsx`, which render without the app stylesheet.
 - **clarify**: 1526 i18n keys, perfect ar/en parity, 0 Title Case violations. 13 strings are shared across 3+ keys — each checked, each a real per-context key.
 - **extract**: no component exists for the inline text link (27 copies), the card recipe (11), the scroll-table wrapper (11) or the toolbar row (21).
+- **bolder** was scoped to the intro panel only. `MessageBubble` now takes `size="lg"` (opt-in; `md` is byte-identical to before, so request details and the content preview are untouched). The bubble is deliberately **not** at `text-page`: the component's job is to look like an SMS on a phone, and a 28px SMS stops being one.
 - **quieter found little, by measurement**: 0 gradients, 3 shadows (all load-bearing), 4 colour families. The saturated fills are chart series and status dots — data ink; desaturating them would cost distinguishability. The admin was already quiet in decoration; what it lacked was a weight ladder.
 - **extract, what was left on purpose**: there is no `Card` component. Only the shell (`rounded-2xl border border-line bg-surface`) repeats; the padding, gap and layout differ twenty ways across ~30 inline uses, so a component would need a prop per axis. `CARD_SHELL` is composed by the 6 files that had already named the recipe locally; the inline literals stay literal, because template strings would make the classes ungreppable.
-- **Note for phase و**: `DESIGN.md` is generated from the real tokens only. The qualitative sections (creative north star, aesthetic philosophy) are **omitted, not invented** — you skipped that question, and `document`'s own rule is to ask rather than guess. Say the word and they get written.
+- **`DESIGN.md` is the brand reference now.** Generated from the real tokens: 38 colours, 8 type roles, 7 radii, 17 component token sets, plus `.impeccable/design.json` with the shadows, motion, tonal ramps and 8 self-contained component snippets for the live panel. The qualitative sections (creative north star, aesthetic philosophy, descriptive colour names) are **omitted, not invented** — you skipped that question, and `document`'s own rule is to ask rather than guess. Answer it and re-run the pass and they get written.
+- The scan corrected one wrong number in the code: the night-surface focus ring is **6.9:1**, not the 7.4:1 the `globals.css` comment claimed. It clears 1.4.11 (3:1) either way.
 
 ## Open tasks
 - **TDR-000944** (TGA, government, 5 variables) is still Received.

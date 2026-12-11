@@ -24,15 +24,20 @@ function IntroPanel() {
     <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-brand-25 px-12 py-10 lg:order-first lg:flex">
       <BrandLogo size="lg" product={t("app.name")} />
 
-      <div className="flex max-w-[460px] flex-col gap-8">
-        <div className="flex flex-col gap-3">
+      {/*
+        * الإيقاع مقصود: الدعوى ثم البرهان ملتصقَين، ثم فراغ أوسع، ثم الخطوات.
+        * الفقاعة هي ما تبيعه المنصة فعلاً — رسالة بمتغيّرات — وكانت أضعف الكتل الأربع
+        * بصرياً رغم ذلك، لأن الكتل كلها كانت على مسافة واحدة وحجم واحد.
+        */}
+      <div className="flex max-w-[520px] flex-col gap-12">
+        <div className="flex flex-col gap-5">
           <h2 className="text-display font-bold text-ink">{t("auth.panel.title")}</h2>
           <p className="text-body leading-8 text-muted">{t("auth.panel.lead")}</p>
-        </div>
 
-        <MessageBubble sender="Deewan" meta={t("auth.panel.sampleMeta")}>
-          <SampleText text={t("auth.panel.sample")} />
-        </MessageBubble>
+          <MessageBubble size="lg" className="mt-3" sender="Deewan" meta={t("auth.panel.sampleMeta")}>
+            <SampleText text={t("auth.panel.sample")} />
+          </MessageBubble>
+        </div>
 
         <ol className="flex flex-col gap-3">
           {steps.map((s, i) => (
