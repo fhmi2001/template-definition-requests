@@ -6,7 +6,7 @@ import { requireAdmin } from "@/server/auth/dal";
 import { uuidSchema } from "@/lib/validation";
 import { buttonClass, inputClass } from "@/components/button-styles";
 import { getT } from "@/i18n/server";
-import { DASHBOARD_RANGES, LATE_RECEIVED_DAYS, LATE_SENT_DAYS, loadDashboard, type DashboardRange, type FlowPoint, type StageTime } from "@/server/admin-dashboard";
+import { DASHBOARD_RANGES, DASHBOARD_TABS, LATE_RECEIVED_DAYS, LATE_SENT_DAYS, loadDashboard, type DashboardRange, type DashboardTab, type FlowPoint, type StageTime } from "@/server/admin-dashboard";
 import { referenceText } from "@/server/requests";
 import { formatDate, formatNumber } from "@/lib/format";
 import type { Locale } from "@/i18n/config";
@@ -28,8 +28,9 @@ const STATUS = {
 type StatusKey = keyof typeof STATUS;
 
 /** تبويبات التقارير بترتيب الأهمية. المؤشرات تبقى ظاهرة فوقها في كل تبويب. */
-const DASH_TABS = ["today", "performance", "rejection", "clients", "team", "compliance", "ai"] as const;
-type DashTab = (typeof DASH_TABS)[number];
+/* أسماء التبويبات تأتي من admin-dashboard: نفس القائمة تحكم ما يُعرض وما يُستعلم. */
+const DASH_TABS = DASHBOARD_TABS;
+type DashTab = DashboardTab;
 
 /** حلقة نسبة التبنّي: نصف القطر ومحيط الدائرة (لرسم القوس بالحركة). */
 const RING_R = 50;
@@ -152,9 +153,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const clients = await db.client.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, select: { id: true, name: true } });
   const picked = uuidSchema.safeParse(sp.client);
   const clientId = picked.success && clients.some((c) => c.id === picked.data) ? picked.data : null;
-  const d = await loadDashboard(range, clientId);
-  /** رابط اللوحة مع الحفاظ على العميل المختار */
   const tab: DashTab = (DASH_TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as DashTab) : "today";
+  // التبويب يُحسب قبل التحميل ليقصر الاستعلامات التي لا يقرأها غيره
+  const d = await loadDashboard(range, clientId, tab);
   /** رابط اللوحة مع الحفاظ على المدة والعميل والتبويب */
   const self = (r: number, tb: DashTab = tab) => `/admin/dashboard?range=${r}${clientId ? `&client=${clientId}` : ""}${tb === "today" ? "" : `&tab=${tb}`}`;
 

@@ -13,6 +13,8 @@ const RIYADH_OFFSET = 3 * 3_600_000;
 
 export const DASHBOARD_RANGES = [7, 30, 90] as const;
 export type DashboardRange = (typeof DASHBOARD_RANGES)[number];
+export const DASHBOARD_TABS = ["today", "performance", "rejection", "clients", "team", "compliance", "ai"] as const;
+export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 /** بعد كم يوماً يُعدّ الطلب متأخراً: «مستلم» لم يُرفع للمزوّد، و«مُرسل» بلا رد من المزوّد. */
 export const LATE_RECEIVED_DAYS = 1;
 export const LATE_SENT_DAYS = 5;
@@ -38,8 +40,17 @@ export type StageTime = { median: number | null; mean: number | null; n: number 
 export type FlowPoint = { key: string; label: Date; incoming: number; done: number };
 type LateItem = { id: string; referenceNo: number | null; clientName: string; senderName: string; since: Date | null };
 
-/** clientId: يقصر الأرقام على عميل واحد (عدا قسم الذكاء الاصطناعي وقائمة العملاء بلا طلبات). */
-export async function loadDashboard(range: DashboardRange, clientId: string | null = null) {
+/**
+ * clientId: يقصر الأرقام على عميل واحد (عدا قسم الذكاء الاصطناعي وقائمة العملاء بلا طلبات).
+ *
+ * tab: التبويب المعروض. ثلاثة استعلامات لكل منها مستهلك واحد لا يُقرأ إلا في تبويبه،
+ * فتُطلب عند الحاجة فقط: doneRows (منجز المخطط ← الأداء)، aiRows (الذكاء الاصطناعي)،
+ * adminChanges (عدّادات الفريق). الباقي يبقى كما هو: incomingRows وdecided يغذّيان
+ * تبويبات متعددة، فقصرهما يغيّر أرقاماً معروضة.
+ * tab = null تعني «حمّل كل شيء»، وهو ما يحتاجه تصدير Excel.
+ */
+export async function loadDashboard(range: DashboardRange, clientId: string | null = null, tab: DashboardTab | null = null) {
+  const forTab = (t: DashboardTab) => tab === null || tab === t;
   const now = new Date();
   const rangeStart = new Date(startOfRiyadhDay(now).getTime() - (range - 1) * DAY);
   const monthStart = startOfRiyadhMonth(now);
@@ -126,11 +137,11 @@ export async function loadDashboard(range: DashboardRange, clientId: string | nu
         statusChanges: { where: { toStatus: "RECEIVED" }, take: 1, select: { emailError: true } },
       },
     }),
-    db.requestStatusChange.findMany({
+    forTab("performance") ? db.requestStatusChange.findMany({
       where: { ...ofClient, toStatus: { in: ["APPROVED", "REJECTED"] }, createdAt: { gte: rangeStart } },
       select: { createdAt: true },
       take: 20_000,
-    }),
+    }) : [],
     db.templateRequest.findMany({
       where: { ...submitted, reviewStatus: { in: ["APPROVED", "REJECTED"] }, reviewedAt: { gte: rangeStart } },
       orderBy: { reviewedAt: "desc" },
@@ -150,18 +161,18 @@ export async function loadDashboard(range: DashboardRange, clientId: string | nu
     db.client.findMany({ where: { isActive: true, requests: { none: { status: "SUBMITTED" } } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, createdAt: true } }),
     db.client.count({ where: { isActive: true } }),
     db.client.count({ where: { isActive: true, requests: { some: { status: "SUBMITTED", reviewStatus: "APPROVED" } } } }),
-    db.aiCheck.findMany({
+    forTab("ai") ? db.aiCheck.findMany({
       where: { kind: "check", createdAt: { gte: rangeStart } },
       take: 20_000,
       select: { status: true, flags: true, costUsd: true, latencyMs: true, error: true },
-    }),
+    }) : [],
     getAiSettings().catch(() => null),
     monthSpendUsd().catch(() => 0),
-    db.requestStatusChange.findMany({
+    forTab("team") ? db.requestStatusChange.findMany({
       where: { ...ofClient, adminId: { not: null }, createdAt: { gte: rangeStart } },
       take: 20_000,
       select: { adminId: true, toStatus: true },
-    }),
+    }) : [],
     db.admin.findMany({ select: { id: true, username: true, displayName: true } }),
   ]);
 
