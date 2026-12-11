@@ -39,6 +39,7 @@
   - The `night-*` tokens are a real, in-use dark surface set (~43 uses: admin sidebar, auth shell header/footer, language switcher, brand). Not dead weight.
 - Any container with `overflow-x-auto` that holds nothing focusable needs `tabIndex={0}`, or a keyboard user cannot scroll it.
 - Grid wrappers need an explicit zero-minimum mobile column (`grid-cols-[minmax(0,1fr)]`), and cards need `min-w-0`. Grid and flex items default to `min-width: auto`, so they refuse to shrink below `min-content` and push the page sideways. Arabic and English overflow at different points for the same reason.
+  - A nav or toolbar of `flex-1` items needs `flex-wrap`. Prefer wrapping to a mobile grid: a grid forces its row count at every width, while wrapping only breaks the row when the content genuinely cannot fit, so the common phone width keeps its single row.
 - Animations are CSS classes in `globals.css` (`dash-*`), with a `prefers-reduced-motion` override.
   - No `infinite`. Motion that starts on its own and runs past 5s needs a way to stop it (WCAG 2.2.2), and `prefers-reduced-motion` is not that mechanism on its own — it only reaches people who set the preference. `.dash-pulse` runs 2 iterations (4.8s).
   - Stagger delays use `:nth-child(N of .dash-in)`. Plain `nth-child` counts every sibling, so at page level the header and tab bar pushed the first card to a 180ms delay while later cards got 0 — the first card arrived last.
@@ -98,6 +99,24 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
 - Reports land in `.impeccable/audit/`. Impeccable writes a `.gitignore` there containing `*`, so a report needs `git add -f` to be kept. The two from 11 Dec are tracked; later ones are not, unless that rule is changed.
 - Check a report before committing it: no credentials, no OTP, no cookies or session data, no request numbers, no client names.
 - One known error in the 11 Dec report: it says the `night-*` tokens have no consumer. They have ~43. It measured the dashboard page and generalised.
+
+### Client-pages audit pass (11 Dec 2026)
+Two Impeccable audits of the live, signed-in client side: `/login` scored 15/20 (P1 1 · P2 3 · P3 3) and the five signed-in pages scored 17/20 (P1 1 · P2 2 · P3 1). Ten unique findings; the fonts and the focus-ring transition are shared between the two, so each is fixed once. Fixes run one phase per commit, each measured in Chromium against the compiled stylesheet.
+
+| # | Commit | Change | Priority |
+|---|---|---|---|
+| 1 | ad32825 | Top nav forced horizontal page scroll on all 5 signed-in pages — `flex-wrap` | P1 |
+| 2 | | `h-12` clips the submit label at 200% text in English | P1 |
+| 3 | | `h2` precedes `h1` on desktop (`IntroPanel`) | P2 |
+| 4 | | Focus drops to `body` after a failed submit | P2 |
+| 5 | | Account menu does not close on Escape or outside click | P2 |
+| 6 | | 222 KB of fonts in 11 files, identical on mobile | P2 |
+| 7 | | `transition-colors` animates `outline-color` on the focus ring | P3 |
+| 8 | | Email placeholder truncated at 200% | P3 |
+| 9 | | Dead `text-left` on the email input | P3 |
+| 10 | | Keep both reports in `.impeccable/audit/` | — |
+
+The audits also cleared five false positives by measurement, worth remembering before trusting a scanner: four "contrast failures" (the background walker picked the wrong ancestor — pixel sampling showed 6.36 / 5.89 / 13.57 / 4.92), "1×1 touch targets" (visually-hidden inputs whose labels are the real 358×112 targets), an "h1 clipped at 200%" (`overflow: visible`, so the text paints outside the box), a "focus-ring colour inconsistency" (a 150ms transition caught mid-flight), a "broken language switcher" (the test did not await `useTransition`), and a duplicated avatar letter in the accessible name (the avatar is `aria-hidden`; the name comes from an explicit `aria-label`).
 
 ## Open tasks
 - **TDR-000944** (TGA, government, 5 variables) is still Received.
