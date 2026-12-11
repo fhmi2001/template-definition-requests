@@ -787,7 +787,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <p className="text-meta text-muted">{t("dash.exc.varsHint")}</p>
           </div>
           {d.incomingInRange ? (
-            <div className="flex h-44 items-end gap-3 px-1 pt-6" role="img" aria-label={t("dash.exc.varsTitle")}>
+            <div className="flex h-44 items-end gap-3 px-1 pt-6">
+              {/* بلا role="img": الأعداد وتسميات الفئات مكتوبة نصاً هنا، وrole="img" كان يحجبها عن قارئ الشاشة ويستبدلها بالعنوان. القسم مُسمّى بـ aria-labelledby. */}
               {d.exceptions.varBuckets.map((n, i) => (
                 <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                   <span className="text-meta font-semibold tabular-nums text-ink-2">{formatNumber(n)}</span>
