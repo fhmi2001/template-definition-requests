@@ -3,7 +3,7 @@
 ## About the project
 - A platform where clients submit SMS template definition requests (TDR-000NNN). The team reviews each request and uploads it to the STC portal (sms.stc.com.sa).
 - Production: https://template.codemeld.io (Vercel).
-- Stack: Next.js 16.4, React 19.3, Prisma 7 (PostgreSQL), Resend for email, ExcelJS, jose (JWT). Two languages: Arabic and English.
+- Stack: Next.js 16.5, React 19.3, Prisma 7 (PostgreSQL), Resend for email, ExcelJS, jose (JWT). Two languages: Arabic and English.
 - Owner: Fahmi (Operations Manager). He writes in Arabic.
 
 ## Standing rules (always follow these)
