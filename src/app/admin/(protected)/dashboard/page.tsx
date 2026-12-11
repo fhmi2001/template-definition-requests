@@ -224,7 +224,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     <li className="flex flex-col gap-2 border-t border-hair py-4 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2.5 text-small font-semibold">
-          <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-bold tabular-nums ${opts.count ? opts.tone : "bg-chip text-subtle"}`}>{formatNumber(opts.count)}</span>
+          {/* الحالة الصفرية بـ text-ink-2 (8.42:1 على bg-chip) لا text-subtle (4.23:1، أقل من حد 4.5:1 عند 13px عريض) — نفس ما تستخدمه شارة العملاء الخاملين. */}
+          <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-bold tabular-nums ${opts.count ? opts.tone : "bg-chip text-ink-2"}`}>{formatNumber(opts.count)}</span>
           {opts.title}
           {opts.of !== undefined ? <span className="font-normal text-subtle">{t("dash.attention.of", { n: formatNumber(opts.of) })}</span> : null}
         </span>
