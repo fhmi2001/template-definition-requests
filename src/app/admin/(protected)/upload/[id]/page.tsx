@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import { uuidSchema } from "@/lib/validation";
 import { ImportPreviewBody, importHasOutcome } from "@/app/(user)/requests/import/[id]/preview-body";
+import { TextLink } from "@/components/surfaces";
 
 export const maxDuration = 60;
 
@@ -34,9 +34,9 @@ export default async function AdminUploadPreviewPage({ params, searchParams }: {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <div className="text-meta text-muted">
-          <Link href="/admin/upload" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/upload">
             {t("au.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> <span dir="auto">{imp.fileName}</span>
         </div>
         <h1 className="text-page font-bold">{t(importHasOutcome(imp) ? "ri.resultTitle" : "ri.previewTitle")}</h1>

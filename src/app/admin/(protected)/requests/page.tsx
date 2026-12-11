@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
@@ -13,6 +12,7 @@ import { buttonClass } from "@/components/button-styles";
 import { RecentChangeNote } from "@/components/status-motion";
 import { BulkBar, BulkProvider, HeadCheck, RowCheck } from "./bulk-select";
 import { QuickStatus } from "./quick-status";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -175,9 +175,9 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
             {t("rq.f.apply")}
           </button>
           {filtered ? (
-            <Link href="/admin/requests" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand-600 underline-offset-4 hover:underline">
+            <TextLink href="/admin/requests" bold className="inline-flex min-h-11 items-center px-2 text-sm">
               {t("rq.f.reset")}
-            </Link>
+            </TextLink>
           ) : null}
         </div>
       </form>
@@ -186,7 +186,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
         <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center text-sm text-muted">{filtered ? t("rq.noMatch") : t("rq.empty")}</div>
       ) : (
         <BulkProvider pageIds={requests.map((r) => r.id)} total={total} filters={filtersQuery(f, { page: 1 }).slice(1)}>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+        <TableScroll>
           <table aria-labelledby="rq-title" className="w-full min-w-[760px] table-auto border-collapse text-sm">
             <thead>
               <tr className="border-b border-line bg-canvas text-meta text-ink-2">
@@ -211,9 +211,9 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                     <RowCheck id={r.id} refText={referenceText(r.referenceNo)} />
                   </td>
                   <td className="whitespace-nowrap px-3 py-3">
-                    <Link href={`/admin/requests/${r.id}`} dir="ltr" className="font-mono font-semibold text-brand-600 underline-offset-4 hover:underline">
+                    <TextLink href={`/admin/requests/${r.id}`} dir="ltr" bold className="font-mono">
                       {referenceText(r.referenceNo)}
-                    </Link>
+                    </TextLink>
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-meta text-muted">{formatDateTime(r.submittedAt, locale)}</td>
                   <td className="px-3 py-3 font-semibold leading-6">{r.client.name}</td>
@@ -239,16 +239,16 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                   <td className="px-3 py-3">
                     <div className="flex flex-col items-start gap-2">
                       <QuickStatus requestId={r.id} refText={referenceText(r.referenceNo)} current={r.reviewStatus} authorityRef={r.authorityRef} />
-                      <Link href={`/admin/requests/${r.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                      <TextLink href={`/admin/requests/${r.id}`} bold>
                         {t("rq.view")}
-                      </Link>
+                      </TextLink>
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <BulkBar />
         </BulkProvider>
       )}

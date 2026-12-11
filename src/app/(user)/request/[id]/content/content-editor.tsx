@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { startTransition, useActionState, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   removePledgeAction,
@@ -43,10 +42,11 @@ import { useLocale, useT } from "@/i18n/client";
 import { msg, type MessageKey } from "@/i18n/core";
 import { formatTime } from "@/lib/format";
 import { useAutosave, type AutosaveStatus } from "./use-autosave";
+import { CARD_SHELL, TextLink } from "@/components/surfaces";
 
 type Pledge = { fileName: string; size: number; href: string } | null;
 
-const card = "flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6";
+const card = `${CARD_SHELL} flex flex-col gap-4 p-5 sm:p-6`;
 /** مهلة التوقف عن الكتابة قبل إظهار الشروط غير المحققة */
 const SETTLE_MS = 900;
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -464,9 +464,9 @@ export function ContentEditor({
               </span>
               <span className="text-meta text-muted">
                 {t("content.signatureNote")}{" "}
-                <Link href={signatureEditHref} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                <TextLink href={signatureEditHref} bold>
                   {t("content.editName")}
-                </Link>
+                </TextLink>
               </span>
             </div>
           ) : null}

@@ -13,6 +13,7 @@ import { AutoRefresh } from "./auto-refresh";
 import { translateStored } from "@/i18n/translate";
 import { FilterChips } from "@/components/list-controls";
 import { buttonClass } from "@/components/button-styles";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -84,9 +85,9 @@ export default async function ImportReportPage({
 
       <div className="flex flex-col gap-3">
         <div className="text-meta text-muted">
-          <Link href="/admin/imports" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/imports">
             {t("imports.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> {t("ir.crumb")}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -150,13 +151,13 @@ export default async function ImportReportPage({
               </Alert>
             ) : null}
             <div className="flex flex-wrap gap-3 text-sm">
-              <Link href="/admin/senders" className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+              <TextLink href="/admin/senders" bold>
                 {t("ir.viewSenders")}
-              </Link>
+              </TextLink>
               {batch.missingCount ? (
-                <Link href="/admin/senders?status=missing" className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                <TextLink href="/admin/senders?status=missing" bold>
                   {t("ir.viewMissing")}
-                </Link>
+                </TextLink>
               ) : null}
             </div>
           </section>
@@ -184,8 +185,7 @@ export default async function ImportReportPage({
               </div>
             ) : (
               <>
-                {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
-                <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
+                <TableScroll>
                   <table aria-labelledby="issues-title" className="w-full min-w-[900px] border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -216,7 +216,7 @@ export default async function ImportReportPage({
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
                 <div className="flex flex-wrap items-center justify-between gap-3 text-meta text-muted">
                   <span>
                     {t("ir.showing", { shown: formatNumber(issues.length), total: formatNumber(shownTotal) })}

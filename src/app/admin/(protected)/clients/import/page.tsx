@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { HEADER_ALIASES } from "@/server/client-import/read-clients";
@@ -9,6 +8,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { ClientsUploadForm } from "./upload-form";
 import type { MessageKey } from "@/i18n/translate";
 import { buttonClass } from "@/components/button-styles";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -47,9 +47,9 @@ export default async function ClientsImportPage() {
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
         <div className="text-meta text-muted">
-          <Link href="/admin/clients" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/clients">
             {t("clients.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> {t("clients.importBtn")}
         </div>
         <div className="flex flex-col gap-1.5">
@@ -77,8 +77,7 @@ export default async function ClientsImportPage() {
             {t("ci.downloadTemplate")}
           </a>
         </div>
-        {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
-        <div tabIndex={0} className="overflow-x-auto rounded-xl border border-line">
+        <TableScroll inset>
           <table aria-labelledby="format-title" className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -102,7 +101,7 @@ export default async function ClientsImportPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <ul className="flex list-disc flex-col gap-1.5 ps-5 text-meta leading-6 text-muted">
           <li>{t("ci.rule1")}</li>
           <li>{t("ci.rule2")}</li>
@@ -123,7 +122,7 @@ export default async function ClientsImportPage() {
           <h2 id="recent-title" className="text-lg font-bold">
             {t("ci.recent")}
           </h2>
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+          <TableScroll>
             <table aria-labelledby="recent-title" className="w-full min-w-[720px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -140,9 +139,9 @@ export default async function ClientsImportPage() {
                   return (
                     <tr key={r.id} className="border-b border-hair last:border-0">
                       <td className="px-4 py-3">
-                        <Link href={`/admin/clients/import/${r.id}`} dir="ltr" className="break-all font-mono text-meta text-brand-600 underline-offset-4 hover:underline">
+                        <TextLink href={`/admin/clients/import/${r.id}`} dir="ltr" className="break-all font-mono text-meta">
                           {r.fileName}
-                        </Link>
+                        </TextLink>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-meta text-muted">
                         {formatDateTime(r.createdAt, locale)} · <span dir="ltr">{r.uploadedBy.username}</span>
@@ -159,7 +158,7 @@ export default async function ClientsImportPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       ) : null}
     </div>

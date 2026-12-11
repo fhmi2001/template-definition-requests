@@ -18,6 +18,7 @@ import {
   parseAdminFilters,
 } from "@/server/admin-users";
 import { RoleTag, StatusChip, roleLabel } from "./user-ui";
+import { TableScroll } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -169,7 +170,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
             </Link>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+          <TableScroll>
             <table aria-labelledby="users-title" className="w-full min-w-[860px] border-collapse text-small">
               <thead>
                 <tr className="border-b border-line bg-canvas text-meta text-ink-2">
@@ -224,7 +225,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         {pages > 1 ? (

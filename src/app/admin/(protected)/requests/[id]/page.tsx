@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
@@ -15,6 +14,7 @@ import { RequestDetails } from "@/app/(user)/request/request-details";
 import { AutoRefresh } from "../../imports/[id]/auto-refresh";
 import { DeleteRequestForm, ResendEmailButton, StatusForm } from "./review-forms";
 import { RevealOnUpdate, StatusBadge } from "@/components/status-motion";
+import { CARD_SHELL, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { t } = await getT();
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: r ? t("rq.detailTitle", { ref: referenceText(r.referenceNo) }) : t("rq.d.title") };
 }
 
-const card = "flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6";
+const card = `${CARD_SHELL} flex flex-col gap-4 p-5 sm:p-6`;
 
 export default async function RequestReviewPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -54,9 +54,9 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
       {sending ? <AutoRefresh everyMs={2500} /> : null}
       <div className="flex flex-col gap-3">
         <div className="text-meta text-muted">
-          <Link href="/admin/requests" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/requests">
             {t("rq.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> <span dir="ltr">{ref}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -78,9 +78,9 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
           ) : null}
         </div>
         <p className="text-sm leading-6 text-muted">
-          <Link href={`/admin/clients/${r.client.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href={`/admin/clients/${r.client.id}`} bold>
             {r.client.name}
-          </Link>{" "}
+          </TextLink>{" "}
           ·{" "}
           {r.user
             ? t("rq.d.submittedBy", { email: r.user.email, date: formatDateTime(r.submittedAt, locale) })

@@ -6,6 +6,7 @@ import { markTokens, variableTypeCode } from "@/lib/template-rules";
 import { LinkButton } from "@/components/link-button";
 import { Alert } from "@/components/ui";
 import { AwarenessNames, CheckProgress, ImportDecision, PledgeUpload } from "./controls";
+import { TableScroll } from "@/components/surfaces";
 
 export type PreviewImport = {
   id: string;
@@ -166,8 +167,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
         ))}
       </nav>
 
-      {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
-      <section tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
+      <TableScroll as="section">
         <table className="w-full min-w-[880px] table-fixed border-collapse text-small">
           <colgroup>
             <col className="w-[44px]" />
@@ -268,7 +268,7 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
             })}
           </tbody>
         </table>
-      </section>
+      </TableScroll>
       </>
       )}
     </>

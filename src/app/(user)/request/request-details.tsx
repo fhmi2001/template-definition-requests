@@ -5,6 +5,7 @@ import { composeMessage, exceptionLabel, tokenText, type VariableSpec, variableT
 import { getT } from "@/i18n/server";
 import { MessageBubble } from "@/components/message-bubble";
 import { TemplatePreview } from "./template-preview";
+import { TableScroll, TextLinkExternal } from "@/components/surfaces";
 
 function Row({ label, children, ltr }: { label: string; children: React.ReactNode; ltr?: boolean }) {
   return (
@@ -128,9 +129,8 @@ export async function RequestDetails({
             <TemplatePreview text={(r.content ?? "").replace(/\s+$/, "")} specs={r.specs} signature={r.signature} />
           </MessageBubble>
         </div>
-        {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
         {r.specs.length ? (
-          <div tabIndex={0} className="overflow-x-auto rounded-xl border border-line">
+          <TableScroll inset>
             <table className="w-full border-collapse text-small">
               <caption className="sr-only">{t("content.varsTitle")}</caption>
               <thead>
@@ -150,7 +150,7 @@ export async function RequestDetails({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <p className="text-small text-muted">{t("details.noVars")}</p>
         )}
@@ -159,9 +159,9 @@ export async function RequestDetails({
             <Row label={t("details.exceptions")}>{r.exceptions.map((e) => exceptionLabel(t, e)).join(t("common.listSep"))}</Row>
             <Row label={t("content.pledgeTitle")}>
               {r.pledge ? (
-                <a href={r.pledge.href} dir="auto" className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                <TextLinkExternal href={r.pledge.href} dir="auto" bold>
                   {r.pledge.fileName}
-                </a>
+                </TextLinkExternal>
               ) : (
                 t("details.pledgeNotUploaded")
               )}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   deleteClientAction,
@@ -21,6 +20,7 @@ import { senderTypeLabel } from "@/lib/sender-types";
 import { Alert, ConfirmButton } from "@/components/ui";
 import { REVIEW_STATUSES, REVIEW_STYLE } from "@/lib/review-status";
 import { referenceText } from "@/server/requests";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 
 const REQUESTS_SHOWN = 10;
@@ -82,9 +82,9 @@ export default async function ClientDetailPage({
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
         <div className="text-meta text-muted">
-          <Link href="/admin/clients" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/clients">
             {t("clients.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> {client.name}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -141,7 +141,7 @@ export default async function ClientDetailPage({
         {client.users.length === 0 ? (
           <p className="rounded-xl bg-warn-50 px-3.5 py-3 text-sm text-warn-700">{t("clientDetail.noEmails")}</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <TableScroll inset>
             <table aria-labelledby="emails-title" className="w-full min-w-[820px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -192,7 +192,7 @@ export default async function ClientDetailPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         <AddEmailsForm clientId={client.id} />
@@ -217,7 +217,7 @@ export default async function ClientDetailPage({
             <p className="text-sm text-ink-2">
               {t("clientDetail.linkedCount", { n: senders.length, count: formatNumber(senders.length), visible: formatNumber(visible) })}
             </p>
-            <div className="overflow-x-auto rounded-xl border border-line">
+            <TableScroll inset>
               <table aria-labelledby="senders-title" className="w-full min-w-[820px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -235,9 +235,9 @@ export default async function ClientDetailPage({
                   {senders.map((m) => (
                     <tr key={m.id} className="border-b border-hair last:border-0">
                       <td className="px-4 py-2.5">
-                        <Link href={`/admin/senders/${m.id}`} dir="ltr" className="font-mono font-medium text-brand-600 underline-offset-4 hover:underline">
+                        <TextLink href={`/admin/senders/${m.id}`} dir="ltr" className="font-mono font-medium">
                           {m.name}
-                        </Link>
+                        </TextLink>
                       </td>
                       <td className="px-4 py-2.5">{m.clientName ?? <span className="text-muted">—</span>}</td>
                       <td className="px-4 py-2.5">{m.senderTypes.length ? m.senderTypes.map((x) => senderTypeLabel(t, x)).join(t("common.listSep")) : "—"}</td>
@@ -258,7 +258,7 @@ export default async function ClientDetailPage({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         )}
 
@@ -284,7 +284,7 @@ export default async function ClientDetailPage({
                 </li>
               ))}
             </ul>
-            <div className="overflow-x-auto rounded-xl border border-line">
+            <TableScroll inset>
               <table aria-labelledby="requests-title" className="w-full min-w-[820px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -302,9 +302,9 @@ export default async function ClientDetailPage({
                     return (
                       <tr key={r.id} className="border-b border-hair last:border-0">
                         <td className="whitespace-nowrap px-4 py-2.5">
-                          <Link href={`/admin/requests/${r.id}`} dir="ltr" className="font-mono font-medium text-brand-600 underline-offset-4 hover:underline">
+                          <TextLink href={`/admin/requests/${r.id}`} dir="ltr" className="font-mono font-medium">
                             {referenceText(r.referenceNo)}
-                          </Link>
+                          </TextLink>
                         </td>
                         <td className="px-4 py-2.5">{r.templateName ?? "—"}</td>
                         <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">{r.senderName}</td>
@@ -324,13 +324,13 @@ export default async function ClientDetailPage({
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {requestsTotal > REQUESTS_SHOWN ? (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <span className="text-muted">{t("clientDetail.requestsLatest", { n: formatNumber(REQUESTS_SHOWN), total: formatNumber(requestsTotal) })}</span>
-                <Link href={`/admin/requests?client=${client.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                <TextLink href={`/admin/requests?client=${client.id}`} bold>
                   {t("clientDetail.viewAllRequests")}
-                </Link>
+                </TextLink>
               </div>
             ) : null}
           </>

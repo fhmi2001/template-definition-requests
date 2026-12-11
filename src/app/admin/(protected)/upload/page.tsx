@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
@@ -7,6 +6,7 @@ import { importIsExpired } from "@/server/request-import/apply";
 import { formatDateTime } from "@/lib/format";
 import type { ApplyOutcome, RowResult } from "@/lib/request-import";
 import { AdminUploadForms } from "./upload-forms";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 /** الفحص بالذكاء الاصطناعي لعدة قوالب قد يطول. */
 export const maxDuration = 60;
@@ -43,7 +43,7 @@ export default async function AdminUploadPage() {
         <h2 id="au-recent" className="text-lg font-bold">
           {t("au.recent")}
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+        <TableScroll>
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead className="bg-canvas-2 text-meta text-muted">
               <tr>
@@ -70,9 +70,9 @@ export default async function AdminUploadPage() {
                 return (
                   <tr key={r.id} className="border-b border-line last:border-b-0">
                     <td className="whitespace-nowrap px-3 py-3">
-                      <Link href={`/admin/upload/${r.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+                      <TextLink href={`/admin/upload/${r.id}`}>
                         {formatDateTime(r.createdAt, locale)}
-                      </Link>
+                      </TextLink>
                     </td>
                     <td className="px-3 py-3">{r.client.name}</td>
                     <td dir="auto" className="px-3 py-3">{r.fileName}</td>
@@ -88,7 +88,7 @@ export default async function AdminUploadPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </section>
     </div>
   );

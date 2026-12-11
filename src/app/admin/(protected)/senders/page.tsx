@@ -12,6 +12,7 @@ import type { T } from "@/i18n/translate";
 import { customerTypeLabel, senderTypeLabel } from "@/lib/sender-types";
 import { FilterChips, Pager } from "@/components/list-controls";
 import { buttonClass } from "@/components/button-styles";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -131,9 +132,9 @@ export default async function SendersPage({
             {lastImport ? (
               <>
                 {t("senders.lastUpdate")}{" "}
-                <Link href={`/admin/imports/${lastImport.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+                <TextLink href={`/admin/imports/${lastImport.id}`}>
                   {formatDateTime(lastImport.startedAt, locale)}
-                </Link>
+                </TextLink>
               </>
             ) : (
               <>{t("senders.noImport")} </>
@@ -191,7 +192,7 @@ export default async function SendersPage({
             {q || status !== "all" ? t("senders.noMatch") : t("senders.empty")}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+          <TableScroll>
             <table aria-labelledby="list-title" className="w-full min-w-[960px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -215,9 +216,9 @@ export default async function SendersPage({
                       {s.customerType ? <div className="text-meta text-muted">{customerTypeLabel(t, s.customerType)}</div> : null}
                       <div className="mt-0.5 text-meta">
                         {s.client ? (
-                          <Link href={`/admin/clients/${s.client.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+                          <TextLink href={`/admin/clients/${s.client.id}`}>
                             {t("senders.linkedTo", { name: s.client.name })}
-                          </Link>
+                          </TextLink>
                         ) : (
                           <span className="text-warn-700">{t("sf.unlinked")}</span>
                         )}
@@ -237,15 +238,15 @@ export default async function SendersPage({
                     <td dir="ltr" className="whitespace-nowrap px-4 py-3 font-mono text-meta">{excelDate(s.senderExpiryDate)}</td>
                     <td className="px-4 py-3"><SenderStatusChip status={senderStatus(s, today)} /></td>
                     <td className="px-4 py-3">
-                      <Link href={`/admin/senders/${s.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                      <TextLink href={`/admin/senders/${s.id}`} bold>
                         {t("common.manage")}
-                      </Link>
+                      </TextLink>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
 
         <Pager

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CARD_SHELL } from "@/components/surfaces";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n/server";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("users.edit") };
 }
 
-const card = "flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6";
+const card = `${CARD_SHELL} flex flex-col gap-5 p-6`;
 
 export default async function EditAdminPage({
   params,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CARD_SHELL } from "@/components/surfaces";
 import Link from "next/link";
 import { getT } from "@/i18n/server";
 import { db } from "@/server/db";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settings.title") };
 }
 
-const card = "rounded-2xl border border-line bg-surface p-5";
+const card = `${CARD_SHELL} p-5`;
 const th = "px-3 py-2 text-start text-meta font-semibold text-muted";
 const td = "px-3 py-2.5 text-small tabular-nums";
 

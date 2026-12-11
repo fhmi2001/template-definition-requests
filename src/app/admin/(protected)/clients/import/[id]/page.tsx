@@ -13,6 +13,7 @@ import { Alert } from "@/components/ui";
 import { ImportDecision } from "./decision";
 import { translateStored, type MessageKey, type T } from "@/i18n/translate";
 import { FilterChips } from "@/components/list-controls";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -59,9 +60,9 @@ async function ClientRow({ c, done }: { c: PlanClient; done: boolean }) {
       </td>
       <td className="px-4 py-3">
         {c.clientId && (done || c.status !== "create") ? (
-          <Link href={`/admin/clients/${c.clientId}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href={`/admin/clients/${c.clientId}`} bold>
             {c.name}
-          </Link>
+          </TextLink>
         ) : (
           <span className="font-semibold">{c.name}</span>
         )}
@@ -169,13 +170,13 @@ export default async function ClientImportPreviewPage({
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
         <div className="text-meta text-muted">
-          <Link href="/admin/clients" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/clients">
             {t("clients.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span>{" "}
-          <Link href="/admin/clients/import" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/clients/import">
             {t("clients.importBtn")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> {done ? t("ci.crumbResult") : t("ci.crumbPreview")}
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -256,11 +257,10 @@ export default async function ClientImportPreviewPage({
                 }))}
               />
             </div>
-            {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
             {clients.length === 0 ? (
               <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("ci.noneInTab")}</div>
             ) : (
-              <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <TableScroll>
                 <table aria-labelledby="clients-title" className="w-full min-w-[900px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -279,7 +279,7 @@ export default async function ClientImportPreviewPage({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
             {clients.length > SHOWN ? <p className="text-meta text-muted">{t("ci.showingClients", { shown: formatNumber(SHOWN), total: formatNumber(clients.length) })}</p> : null}
           </section>
@@ -291,7 +291,7 @@ export default async function ClientImportPreviewPage({
             {issues.length === 0 ? (
               <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("ci.noIssues")}</div>
             ) : (
-              <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <TableScroll>
                 <table aria-labelledby="issues-title" className="w-full min-w-[820px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -325,7 +325,7 @@ export default async function ClientImportPreviewPage({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
             {issues.length > SHOWN ? <p className="text-meta text-muted">{t("ci.showing", { shown: formatNumber(SHOWN), total: formatNumber(issues.length) })}</p> : null}
           </section>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll } from "@/components/surfaces";
 import { getT } from "@/i18n/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -203,7 +204,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                 </Link>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <TableScroll>
                 <table aria-labelledby="clients-title" className="w-full min-w-[1080px] border-collapse text-small">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-meta text-ink-2">
@@ -305,7 +306,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
 
             {pages > 1 ? (

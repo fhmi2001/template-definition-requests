@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CARD_SHELL } from "@/components/surfaces";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { db } from "@/server/db";
@@ -38,7 +39,7 @@ const RING_LEN = 2 * Math.PI * RING_R;
 const pctOf0 = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 /** min-w-0: عنصر الشبكة أو flex له min-width:auto افتراضياً، فلا ينضغط تحت min-content ويطفح خارج عموده على الشاشات الضيّقة. */
-const card = "dash-in min-w-0 rounded-2xl border border-line bg-surface";
+const card = `dash-in min-w-0 ${CARD_SHELL}`;
 const eyebrow = "text-meta font-semibold uppercase tracking-[0.08em] text-subtle";
 /** صف رأس البطاقة. العنوان (الابن الأول) يقبل الانضغاط حتى لا يدفع min-content عمود الشبكة خارج الشاشة على الجوال. */
 const cardHead = "flex items-baseline justify-between gap-3 [&>*:first-child]:min-w-0";

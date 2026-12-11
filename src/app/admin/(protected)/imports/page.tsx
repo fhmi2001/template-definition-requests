@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { ImportStatusChip } from "./status-chip";
 import { UploadForm } from "./upload-form";
 import type { MessageKey } from "@/i18n/translate";
+import { TableScroll, TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -98,7 +98,7 @@ export default async function ImportsPage() {
         {batches.length === 0 ? (
           <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("imports.none")}</div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+          <TableScroll>
             <table aria-labelledby="history-title" className="w-full min-w-[920px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -129,16 +129,16 @@ export default async function ImportsPage() {
                       <td dir="ltr" className="px-4 py-3 font-mono">{done ? formatNumber(b.missingCount) : "—"}</td>
                       <td className="px-4 py-3"><ImportStatusChip status={b.status} /></td>
                       <td className="px-4 py-3">
-                        <Link href={`/admin/imports/${b.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                        <TextLink href={`/admin/imports/${b.id}`} bold>
                           {t("imports.report")}
-                        </Link>
+                        </TextLink>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </section>
     </div>

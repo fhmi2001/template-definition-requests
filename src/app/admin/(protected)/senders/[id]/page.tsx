@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getT } from "@/i18n/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteSenderAction, toggleSenderAction } from "@/actions/senders";
 import { db } from "@/server/db";
@@ -12,6 +11,7 @@ import { Alert, ConfirmButton } from "@/components/ui";
 import { EditSenderForm } from "../sender-forms";
 import { SenderStatusChip } from "../sender-ui";
 import { customerTypeLabel, senderTypeLabel } from "@/lib/sender-types";
+import { TextLink } from "@/components/surfaces";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -52,9 +52,9 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
         <div className="text-meta text-muted">
-          <Link href="/admin/senders" className="text-brand-600 underline-offset-4 hover:underline">
+          <TextLink href="/admin/senders">
             {t("senders.title")}
-          </Link>{" "}
+          </TextLink>{" "}
           <span aria-hidden="true">/</span> <span dir="ltr">{s.name}</span>
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -72,9 +72,9 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
               {s.client ? (
                 <>
                   {t("senderDetail.linkedTo")}{" "}
-                  <Link href={`/admin/clients/${s.client.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">
+                  <TextLink href={`/admin/clients/${s.client.id}`} bold>
                     {s.client.name}
-                  </Link>
+                  </TextLink>
                 </>
               ) : (
                 t("senderDetail.notLinked")
@@ -107,9 +107,9 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
           {s.lastImport ? (
             <span className="text-meta text-muted">
               {t("senderDetail.lastSeen")}{" "}
-              <Link href={`/admin/imports/${s.lastImport.id}`} className="text-brand-600 underline-offset-4 hover:underline">
+              <TextLink href={`/admin/imports/${s.lastImport.id}`}>
                 {formatDateTime(s.lastImport.startedAt, locale)}
-              </Link>
+              </TextLink>
             </span>
           ) : null}
         </div>
