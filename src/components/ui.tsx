@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { cloneElement, isValidElement, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import { buttonClass, cx, type ButtonVariant } from "./button-styles";
 
@@ -16,6 +16,18 @@ export function SubmitButton({
 }: ComponentProps<"button"> & { pendingText?: string; variant?: ButtonVariant }) {
   const { pending } = useFormStatus();
   const t = useT();
+  const ref = useRef<HTMLButtonElement>(null);
+  const wasPending = useRef(false);
+
+  // الزر يُعطَّل أثناء الإرسال، وتعطيل عنصر مركَّز يُسقط التركيز إلى body.
+  // بعد إرسال فاشل يبقى المستخدم في الصفحة بلا موضع تركيز، فيبدأ Tab من أول المستند من جديد.
+  // نُعيده إلى الزر عند انتهاء الإرسال، وفقط إن كان قد سقط فعلاً إلى body: لو نقل النموذج
+  // التركيز إلى حقل أو عنصر آخر لا نسحبه منه. role="alert" يتكفّل بنطق الخطأ لقارئ الشاشة.
+  useEffect(() => {
+    if (wasPending.current && !pending && document.activeElement === document.body) ref.current?.focus();
+    wasPending.current = pending;
+  }, [pending]);
+
   return (
     <button
       type="submit"
@@ -23,6 +35,7 @@ export function SubmitButton({
       aria-disabled={pending || rest.disabled}
       className={cx(buttonClass(variant), className)}
       {...rest}
+      ref={ref}
     >
       {pending ? (pendingText ?? t("common.working")) : children}
     </button>
