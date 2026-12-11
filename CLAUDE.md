@@ -95,6 +95,8 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
 - The login choice screen (email or SMS).
 - **The 11 Dec audit fixes.** All were measured locally in Chromium against the compiled stylesheet, on a structure mirroring the real layout, and the harness matched the live page where it could be compared (1920px: 14.09px both). It is still a simulation. The three worth a real look after a deploy are the horizontal overflow, the chart text size and the chart's `sr-only` table.
 - Next.js 16.5.1 itself (the upgrade is merged and builds clean, but has not run on production).
+- **The client-pages audit fixes (phases 1-9).** Measured locally, most of them against the real built app. Worth a real look after a deploy: the nav wrapping on a phone, the submit buttons at 200% text in English, fonts now that nothing is preloaded (watch for a flash of the system face), and the account menu closing on Escape and on an outside click.
+- One open question for you, not a defect: the English page still pulls a 35 KB Arabic font file for one word — "العربية" on the language switch button. Rendering it as "AR" would save that 35 KB on every English page, but showing a language in its own script is the better convention. Left as is.
 
 ## Design audits (Impeccable)
 - The plugin lives in `.claude/skills/impeccable/` and is committed. `.claude/settings.local.json` (its hooks) is git-ignored, so hooks stay a local choice.
@@ -112,12 +114,16 @@ Two Impeccable audits of the live, signed-in client side: `/login` scored 15/20 
 | 2 | 69641fc | `h-12` clips the submit label at 200% text in English — `min-h-12` on all 5 submit buttons | P1 |
 | 3 | 08394ad | `h2` precedes `h1` on desktop — form column first in DOM, aside `lg:order-first` | P2 |
 | 4 | 62b45f6 | Focus drops to `body` after a failed submit — `SubmitButton` restores it (all 21 forms) | P2 |
-| 5 | | Account menu does not close on Escape or outside click | P2 |
-| 6 | | 222 KB of fonts in 11 files, identical on mobile | P2 |
-| 7 | | `transition-colors` animates `outline-color` on the focus ring | P3 |
-| 8 | | Email placeholder truncated at 200% | P3 |
-| 9 | | Dead `text-left` on the email input | P3 |
-| 10 | | Keep both reports in `.impeccable/audit/` | — |
+| 5 | 2e485a7 | Account menu does not close on Escape or outside click — `DetailsMenu` | P2 |
+| 6 | 0159572 | 222 KB of fonts preloaded on every page — `preload: false`, English 222→111 KB | P2 |
+| 7 | 3d98415 | Focus ring animated its colour — `outline-color` set at rest | P3 |
+| 8 | 6d631ca | Email placeholder truncated at 200% — moved to a `hint`, plus `wrap-anywhere` on field notes | P3 |
+| 9 | e0200a9 | Dead `text-left` — 23 of them, all on `dir="ltr"` elements | P3 |
+| 10 | acf4852 | Both reports kept in `.impeccable/audit/`, each with a fix-status table | — |
+
+Three findings turned out to be wider than the page they were found on: the fixed button height was on **five** buttons, the focus drop lived in the shared `SubmitButton` and so hit **21 forms**, and the dead `text-left` was in **23 places**. Two were wider than the finding itself: moving the email example to a hint exposed an unbreakable token pushing the shell to 331px in a 320px viewport, and the font preload was costing English readers 110 KB.
+
+Phases 3 onward were measured against the real built app (`next build` then `next start` with a throwaway `DATABASE_URL`, which renders /login, /verify and /admin/login without a database) rather than against a hand-built replica. Where a page needs a session, the component was bundled with esbuild and driven directly — that is how `DetailsMenu` was verified.
 
 The audits also cleared five false positives by measurement, worth remembering before trusting a scanner: four "contrast failures" (the background walker picked the wrong ancestor — pixel sampling showed 6.36 / 5.89 / 13.57 / 4.92), "1×1 touch targets" (visually-hidden inputs whose labels are the real 358×112 targets), an "h1 clipped at 200%" (`overflow: visible`, so the text paints outside the box), a "focus-ring colour inconsistency" (a 150ms transition caught mid-flight), a "broken language switcher" (the test did not await `useTransition`), and a duplicated avatar letter in the accessible name (the avatar is `aria-hidden`; the name comes from an explicit `aria-label`).
 
