@@ -38,6 +38,8 @@
 - Surfaces: use `bg-surface` (`--color-surface`), never `bg-white`. There are 0 `bg-white` left in `src`. `text-white` is different — that is white as contrast on a filled button or badge, and it stays.
   - The `night-*` tokens are a real, in-use dark surface set (~43 uses: admin sidebar, auth shell header/footer, language switcher, brand). Not dead weight.
 - Any container with `overflow-x-auto` that holds nothing focusable needs `tabIndex={0}`, or a keyboard user cannot scroll it.
+  - 24 containers carry `overflow-x-auto`; 12 hold a focusable child and need nothing. The other 12 all have `tabIndex={0}` as of aa7971a. A new scroll wrapper has to decide this again, which is why `TableScroll` is worth extracting.
+- Never re-type a type role's pixel value in an arbitrary class. `text-[13px]` is not `text-meta`: the role carries the per-locale line-height and scales with the browser's font-size setting, the arbitrary value stays 13px at 200% text zoom. Use `text-[Npx]` only where no role has that meaning.
 - `SubmitButton` disables itself while pending, which drops focus to `<body>`; it restores focus when pending ends, but only if focus actually landed on `body`. Any new control that disables itself mid-interaction needs the same guard — otherwise the next Tab restarts from the top of the document.
 - A promotional `<aside>` beside a form must come after it in the DOM (`lg:order-first` puts it back visually), or its heading precedes the page `h1`.
 - Buttons take `min-h-*`, never `h-*`. A fixed height looks right until the label wraps: at 200% text zoom "Send verification code" became three lines (135px) in a 96px box and, because `overflow` is visible, painted white-on-white outside the button instead of clipping. Arabic labels are shorter and hide the bug, so check English at 200%.
@@ -126,6 +128,24 @@ Three findings turned out to be wider than the page they were found on: the fixe
 Phases 3 onward were measured against the real built app (`next build` then `next start` with a throwaway `DATABASE_URL`, which renders /login, /verify and /admin/login without a database) rather than against a hand-built replica. Where a page needs a session, the component was bundled with esbuild and driven directly — that is how `DetailsMenu` was verified.
 
 The audits also cleared five false positives by measurement, worth remembering before trusting a scanner: four "contrast failures" (the background walker picked the wrong ancestor — pixel sampling showed 6.36 / 5.89 / 13.57 / 4.92), "1×1 touch targets" (visually-hidden inputs whose labels are the real 358×112 targets), an "h1 clipped at 200%" (`overflow: visible`, so the text paints outside the box), a "focus-ring colour inconsistency" (a 150ms transition caught mid-flight), a "broken language switcher" (the test did not await `useTransition`), and a duplicated avatar letter in the accessible name (the avatar is `aria-hidden`; the name comes from an explicit `aria-label`).
+
+### Seven-skill pass (11 Dec 2026)
+After the audit fixes, the repo was run through the Impeccable skills `distill`, `polish`, `clarify`, `extract`, `bolder`, `quieter` and `document`. Fixes apply in six phases, one commit each.
+
+| Phase | Commit | Change |
+|---|---|---|
+| أ | e8cacc0 | 124 `text-[13px]` → `text-meta` and 10 `text-[28px] font-bold` → `text-page`, 21 files |
+| ب | aa7971a | `tabIndex={0}` on the 10 scroll containers with no focusable child |
+| ج | — | Extract `TableScroll`, `Card`, `TextLink` (27 / 11 / 11 retyped recipes) |
+| د | — | `quieter` on the admin panel |
+| هـ | — | `bolder` on the client-facing login / intro surface |
+| و | — | `DESIGN.md` + `.impeccable/design.json` from the real tokens |
+
+What the skills found, and what was deliberately left:
+- **polish**: 170 arbitrary `text-[...]` sizes, all in app UI; 152 of them duplicated a role token and are now gone. `text-[15px]` stays — it is prose, and the only 15px roles are `text-control` (buttons) and `text-id` (mono), both semantically wrong for it. Hard-coded hex colours were checked and are **correct**: they live only in `src/server/email/*` and `src/app/global-error.tsx`, which render without the app stylesheet.
+- **clarify**: 1526 i18n keys, perfect ar/en parity, 0 Title Case violations. 13 strings are shared across 3+ keys — each checked, each a real per-context key.
+- **extract**: no component exists for the inline text link (27 copies), the card recipe (11), the scroll-table wrapper (11) or the toolbar row (21).
+- **Note for phase و**: `DESIGN.md` is generated from the real tokens only. The qualitative sections (creative north star, aesthetic philosophy) are **omitted, not invented** — you skipped that question, and `document`'s own rule is to ask rather than guess. Say the word and they get written.
 
 ## Open tasks
 - **TDR-000944** (TGA, government, 5 variables) is still Received.
