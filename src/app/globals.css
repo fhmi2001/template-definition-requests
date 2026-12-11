@@ -85,13 +85,26 @@ body {
   color: var(--color-ink);
 }
 
-/* إطار التركيز: أخضر داكن على الأسطح الفاتحة (4.9:1)، وفاتح على الأسطح الداكنة (7.4:1). WCAG 1.4.11 */
-:focus-visible {
-  outline: 3px solid var(--color-brand-600);
-  outline-offset: 2px;
+/* إطار التركيز: أخضر داكن على الأسطح الفاتحة (4.9:1)، وفاتح على الأسطح الداكنة (7.4:1). WCAG 1.4.11
+ *
+ * اللون مضبوط في حالة السكون لا عند :focus-visible وحده. السبب أن transition-colors في
+ * Tailwind 4 يشمل outline-color، فكان الإطار يبدأ من currentColor الموروث ويزحف إلى الأخضر
+ * خلال 150ms عند كل Tab: مقيس rgb(45,45,45) عند 0ms ← rgb(43,60,51) عند 40ms ← rgb(34,128,78) عند 120ms.
+ * بضبط اللون سلفاً تتساوى قيمة البداية والنهاية فلا يبقى ما يتحرّك، وoutline-style يبقى none
+ * حتى يظهر التركيز فلا يُرى شيء قبله.
+ *
+ * ولا تُستعمل هنا الاختصار outline: فهو يعيد outline-color إلى قيمته الأصلية currentColor
+ * ويُلغي الضبط أعلاه. الخصائص مفصولة عمداً. */
+* {
+  outline-color: var(--color-brand-600);
 }
-[data-surface="dark"] :focus-visible {
+[data-surface="dark"] * {
   outline-color: var(--color-brand-300);
+}
+:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-offset: 2px;
 }
 
 ::selection {
