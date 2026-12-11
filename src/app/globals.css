@@ -199,3 +199,48 @@ tr[data-just-changed] > td { animation: change-tint 2.6s ease-out both; }
 .admin-main :where(tbody tr):hover {
   background: var(--color-brand-25);
 }
+
+/* ── لوحة المتابعة: حركة دخول هادئة (تظهر مرة عند فتح الصفحة أو تبديل التبويب) ── */
+@keyframes dash-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dash-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes dash-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes dash-ring {
+  from { stroke-dashoffset: var(--ring-len); }
+  to { stroke-dashoffset: var(--ring-off); }
+}
+@keyframes dash-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(192 57 43 / 0.35); }
+  50% { box-shadow: 0 0 0 6px rgb(192 57 43 / 0); }
+}
+/* البطاقات: صعود خفيف مع تتابع بين المتجاورات */
+.dash-in { animation: dash-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dash-in:nth-child(2) { animation-delay: 60ms; }
+.dash-in:nth-child(3) { animation-delay: 120ms; }
+.dash-in:nth-child(4) { animation-delay: 180ms; }
+.dash-in:nth-child(5) { animation-delay: 240ms; }
+/* الأشرطة الأفقية تمتد من بداية السطر (اليمين في العربية) */
+.dash-grow-x { transform-origin: left center; animation: dash-grow-x 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; }
+[dir="rtl"] .dash-grow-x { transform-origin: right center; }
+/* الأعمدة ترتفع من القاعدة */
+.dash-grow-y { transform-origin: center bottom; animation: dash-grow-y 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dash-bar { transform-box: fill-box; transform-origin: center bottom; animation: dash-grow-y 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* الحلقة تُرسم حتى نسبتها */
+.dash-ring { stroke-dasharray: var(--ring-len); stroke-dashoffset: var(--ring-off); animation: dash-ring 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+/* شارة ما يحتاج تصرفاً: نبض خافت */
+.dash-pulse { animation: dash-pulse 2.4s ease-in-out infinite; }
+/* البطاقة القابلة للنقر ترتفع قليلاً عند المرور */
+.dash-lift { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+.dash-lift:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .dash-in, .dash-grow-x, .dash-grow-y, .dash-bar, .dash-ring, .dash-pulse { animation: none; }
+  .dash-lift, .dash-lift:hover { transition: none; transform: none; }
+}

@@ -70,6 +70,8 @@ export async function loadDashboard(range: DashboardRange, clientId: string | nu
     decided,
     idleClientCount,
     idleClients,
+    activeClientCount,
+    approvedClientCount,
     aiRows,
     aiSettings,
     aiMonthSpend,
@@ -146,6 +148,8 @@ export async function loadDashboard(range: DashboardRange, clientId: string | nu
     }),
     db.client.count({ where: { isActive: true, requests: { none: { status: "SUBMITTED" } } } }),
     db.client.findMany({ where: { isActive: true, requests: { none: { status: "SUBMITTED" } } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, createdAt: true } }),
+    db.client.count({ where: { isActive: true } }),
+    db.client.count({ where: { isActive: true, requests: { some: { status: "SUBMITTED", reviewStatus: "APPROVED" } } } }),
     db.aiCheck.findMany({
       where: { kind: "check", createdAt: { gte: rangeStart } },
       take: 20_000,
@@ -314,6 +318,8 @@ export async function loadDashboard(range: DashboardRange, clientId: string | nu
     cycle: { toSent: stage(toSent), toDecision: stage(toDecision), total: stage(total) },
     rejection: { total: rejectedRows.length, decided: decided.length, reasons, bySenderType, byCustomerType, clients: rejectingClients },
     clients: { top: topClients, activeInRange: new Set(incomingRows.map((r) => r.clientId)).size, idleCount: idleClientCount, idle: idleClients },
+    // تبنّي المنصة: من كل العملاء المفعّلين، من قدّم قالباً واحداً على الأقل، ومن له قالب مقبول (لا يتأثر بالمدة ولا بفلتر العميل)
+    adoption: { total: activeClientCount, withRequests: activeClientCount - idleClientCount, withApproved: approvedClientCount, without: idleClientCount },
     senders: topSenders,
     method,
     incomingInRange: incomingRows.length,
