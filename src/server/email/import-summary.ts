@@ -6,6 +6,7 @@ import { referenceText } from "@/server/requests";
 import { escapeHtml as e, sendEmail } from "./send";
 import { MAIL, emailLayout } from "./layout";
 
+/** templateName اختياري في القاعدة (String?)، فيُعرض خلية فارغة لا كلمة null. */
 type Created = { referenceNo: number; senderName: string; senderType: string; templateName: string | null };
 
 /** بريد واحد بملخص دفعة الإكسل (بدل بريد استلام لكل طلب). */
