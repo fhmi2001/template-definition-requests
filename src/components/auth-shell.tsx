@@ -21,7 +21,7 @@ function IntroPanel() {
   const t = useT();
   const steps = [t("auth.panel.step1"), t("auth.panel.step2"), t("auth.panel.step3")];
   return (
-    <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-brand-25 px-12 py-10 lg:flex">
+    <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-brand-25 px-12 py-10 lg:order-first lg:flex">
       <BrandLogo size="lg" product={t("app.name")} />
 
       <div className="flex max-w-[460px] flex-col gap-8">
@@ -77,9 +77,11 @@ export function AuthShell({ children, footer, dark = false }: { children: ReactN
     );
   }
 
+  // النموذج أولاً في DOM واللوحة بعده مع lg:order-first: اللوحة تبقى في العمود الأول بصرياً،
+  // لكن h1 الصفحة صار يسبق h2 اللوحة في ترتيب القراءة. قبلها كان قارئ الشاشة يمرّ على عنوان
+  // اللوحة الترويجي قبل عنوان الصفحة، وتصفّح العناوين يبدأ من h2 لا h1.
   return (
     <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <IntroPanel />
       <div className="flex min-h-screen flex-col">
         <header className="flex items-center justify-between gap-3 px-5 py-5 sm:px-8">
           <span className="lg:invisible">
@@ -94,6 +96,7 @@ export function AuthShell({ children, footer, dark = false }: { children: ReactN
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 pb-24 pt-5 text-meta text-muted sm:px-8 sm:pb-5">{footer}</footer>
         ) : null}
       </div>
+      <IntroPanel />
     </div>
   );
 }
