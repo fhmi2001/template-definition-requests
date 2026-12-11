@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "title": "Design System: Template Definition Requests",
+  "extensions": {
+    "colorMeta": {
+      "brand-400": {
+        "role": "primary",
+        "displayName": "Deewan logo green",
+        "canonical": "#35a169",
+        "tonalRamp": [
+          "#134f2f",
+          "#1a6a3f",
+          "#22804e",
+          "#35a169",
+          "#7cc79e",
+          "#b4dfc5",
+          "#d2ecdc",
+          "#f4fbf7"
+        ]
+      },
+      "brand-600": {
+        "role": "primary",
+        "displayName": "Action green",
+        "canonical": "#22804e",
+        "note": "Primary buttons and the focus ring on light surfaces. 4.92:1 on white.",
+        "tonalRamp": [
+          "#134f2f",
+          "#1a6a3f",
+          "#22804e",
+          "#35a169",
+          "#7cc79e",
+          "#b4dfc5",
+          "#d2ecdc",
+          "#f4fbf7"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Logo grey",
+        "canonical": "#2d2d2d",
+        "note": "The neutral ramp is mixed from this, the grey of the Deewan wordmark.",
+        "tonalRamp": [
+          "#2d2d2d",
+          "#3f4542",
+          "#59605c",
+          "#6b726e",
+          "#cdd3cf",
+          "#e2e6e3",
+          "#eef0ef",
+          "#f9faf9"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Page",
+        "canonical": "#f4f6f5",
+        "tonalRamp": [
+          "#2d2d2d",
+          "#3f4542",
+          "#59605c",
+          "#6b726e",
+          "#cdd3cf",
+          "#e2e6e3",
+          "#f4f6f5",
+          "#ffffff"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night surface",
+        "canonical": "#2d2d2d",
+        "note": "A real second surface (admin sidebar, admin sign-in, auth shell header and footer), not a dark-mode draft. ~43 uses.",
+        "tonalRamp": [
+          "#2d2d2d",
+          "#3a3c3b",
+          "#4a4d4b",
+          "#6b726e",
+          "#aab1ad",
+          "#cdd3cf",
+          "#e4e8e5",
+          "#f9faf9"
+        ]
+      },
+      "info-700": {
+        "role": "tertiary",
+        "displayName": "Received",
+        "canonical": "#1d4f86",
+        "tonalRamp": [
+          "#0f2a47",
+          "#163c66",
+          "#1d4f86",
+          "#3f74ab",
+          "#7ba0cb",
+          "#b9d0ea",
+          "#e3eef9",
+          "#f1f6fc"
+        ]
+      },
+      "warn-600": {
+        "role": "secondary",
+        "displayName": "Needs attention",
+        "canonical": "#a86400",
+        "tonalRamp": [
+          "#422800",
+          "#7a4700",
+          "#a86400",
+          "#c98613",
+          "#e0ab52",
+          "#eccb95",
+          "#fbf0dc",
+          "#fdf8ee"
+        ]
+      },
+      "danger-600": {
+        "role": "secondary",
+        "displayName": "Rejected",
+        "canonical": "#a8221a",
+        "tonalRamp": [
+          "#4a0f0b",
+          "#8e1c15",
+          "#a8221a",
+          "#c4493f",
+          "#d98078",
+          "#efc9c5",
+          "#fbe7e5",
+          "#fdf3f2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The sign-in panel headline, and the page title from sm up."
+      },
+      "page": {
+        "displayName": "Page",
+        "purpose": "The page h1. One per page, and the only 700 weight on the admin surface."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and section h2."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, form help and message text. Line-height drops to 1.6 under html:lang(en)."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Button labels."
+      },
+      "id": {
+        "displayName": "Identifier",
+        "purpose": "Mono. Sender names, request numbers, variable tokens — anywhere character shape has to be unambiguous."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Field labels, table cells, summary values."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Hints, dates, badges, counters."
+      }
+    },
+    "shadows": [
+      {
+        "name": "bubble",
+        "value": "0 1px 2px rgb(0 0 0 / 0.04)",
+        "purpose": "The message bubble, barely off the surface."
+      },
+      {
+        "name": "button-edge",
+        "value": "0 1px 0 rgb(0 0 0 / 0.08)",
+        "purpose": "The primary button's bottom edge."
+      },
+      {
+        "name": "sticky-bar",
+        "value": "0 16px 40px -20px rgb(0 0 0 / 0.45)",
+        "purpose": "The sticky action bar over scrolling content."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 48px -24px rgb(0 0 0 / 0.5)",
+        "purpose": "Dialogs and the admin sign-in card."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-enter",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Status changes, reveals, the client progress track."
+      },
+      {
+        "name": "ease-dashboard",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Dashboard card entrance and chart draws."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "The outgoing half of a status change."
+      },
+      {
+        "name": "duration-chart-ring",
+        "value": "0.6s + 0.1s delay",
+        "purpose": "Shortened from 1.1s + 0.2s: the admin panel is a tool, and waiting for a number to settle is friction."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce)",
+        "purpose": "Every animation has an override. Colour and text changes survive it; movement does not."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action a screen is for: send, submit, approve.",
+      "html": "<button class=\"ds-btn-primary\">Send verification code</button>",
+      "css": ".ds-btn-primary { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:12px;font-family:'IBM Plex Sans Arabic', system-ui, sans-serif;font-size:0.9375rem;line-height:1.5;font-weight:600;border:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s;background:var(--color-brand-600, #22804e);color:#fff;box-shadow:0 1px 0 rgb(0 0 0 / 0.08); } .ds-btn-primary:hover { background:var(--color-brand-700, #1a6a3f); } .ds-btn-primary:active { background:var(--color-brand-800, #134f2f); } .ds-btn-primary:focus-visible { outline: 3px solid var(--color-brand-600, #22804e); outline-offset: 2px; } .ds-btn-primary:disabled { opacity:.55; cursor:not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The alternative beside a primary action: cancel, back, a second path.",
+      "html": "<button class=\"ds-btn-secondary\">Back</button>",
+      "css": ".ds-btn-secondary { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:12px;font-family:'IBM Plex Sans Arabic', system-ui, sans-serif;font-size:0.9375rem;line-height:1.5;font-weight:600;border:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s;background:var(--color-surface, #ffffff);color:var(--color-ink, #2d2d2d);border:1px solid var(--color-field, #848d88); } .ds-btn-secondary:hover { background:var(--color-canvas-2, #f9faf9);border-color:var(--color-field-strong, #6b726e); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--color-brand-600, #22804e); outline-offset: 2px; } .ds-btn-secondary:disabled { opacity:.55; cursor:not-allowed; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "A green-edged action that is important but not the page's purpose.",
+      "html": "<button class=\"ds-btn-outline\">Add variable</button>",
+      "css": ".ds-btn-outline { display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:12px;font-family:'IBM Plex Sans Arabic', system-ui, sans-serif;font-size:0.9375rem;line-height:1.5;font-weight:600;border:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s;background:var(--color-surface, #ffffff);color:var(--color-brand-700, #1a6a3f);border:1px solid var(--color-brand-600, #22804e); } .ds-btn-outline:hover { background:var(--color-brand-50, #e8f5ed); } .ds-btn-outline:focus-visible { outline: 3px solid var(--color-brand-600, #22804e); outline-offset: 2px; } .ds-btn-outline:disabled { opacity:.55; cursor:not-allowed; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Every text field in the product: 48px tall, label above, hint or error below.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Email address</span><input class=\"ds-input\" type=\"email\" dir=\"ltr\" placeholder=\"\" /><span class=\"ds-field-hint\">For example: name@company.com</span></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:6px; font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; } .ds-field-label { font-size:0.875rem; line-height:1.7; font-weight:600; color:var(--color-ink, #2d2d2d); } .ds-input { height:48px; width:100%; box-sizing:border-box; padding:0 14px; border-radius:12px; border:1px solid var(--color-field, #848d88); background:var(--color-surface, #ffffff); color:var(--color-ink, #2d2d2d); font-family:inherit; font-size:1rem; transition:border-color .15s; } .ds-input:hover { border-color:var(--color-field-strong, #6b726e); } .ds-input:focus-visible { outline:3px solid var(--color-brand-600, #22804e); outline-offset:2px; } .ds-input[aria-invalid='true'] { border-color:var(--color-danger-600, #a8221a); } .ds-field-hint { font-size:0.8125rem; line-height:1.55; color:var(--color-muted, #59605c); overflow-wrap:anywhere; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The shell every panel shares: 16px corners, a hairline border, white on canvas.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Request details</h2><p class=\"ds-card-body\">Two variables, service classification, sender Deewan.</p></section>",
+      "css": ".ds-card { display:flex; flex-direction:column; gap:16px; padding:24px; border-radius:16px; border:1px solid var(--color-line, #e2e6e3); background:var(--color-surface, #ffffff); font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; } .ds-card-title { margin:0; font-size:1.125rem; line-height:1.5; font-weight:600; color:var(--color-ink, #2d2d2d); } .ds-card-body { margin:0; font-size:1rem; line-height:1.75; color:var(--color-muted, #59605c); }"
+    },
+    {
+      "name": "Token Chip",
+      "kind": "chip",
+      "refersTo": "token-chip",
+      "description": "A variable inside message text. Mono at 0.85em so it tracks whatever size it sits in, and LTR-isolated so it reads correctly inside Arabic.",
+      "html": "<span class=\"ds-token\" dir=\"ltr\">#Var1#</span>",
+      "css": ".ds-token { display:inline-flex; align-items:baseline; gap:4px; margin:0 2px; padding:0 6px; border-radius:6px; background:var(--color-brand-50, #e8f5ed); color:var(--color-brand-700, #1a6a3f); font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:0.85em; font-weight:500; box-shadow:inset 0 0 0 1px var(--color-brand-200, #b4dfc5); vertical-align:baseline; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "A request's state. The colour never carries the meaning alone — the word is always there.",
+      "html": "<span class=\"ds-badge ds-badge-warn\">Under review</span><span class=\"ds-badge ds-badge-danger\">Rejected</span><span class=\"ds-badge ds-badge-info\">Received</span>",
+      "css": ".ds-badge { display:inline-flex; align-items:center; margin-inline-end:8px; padding:2px 10px; border-radius:9999px; font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; font-size:0.8125rem; line-height:1.55; font-weight:600; } .ds-badge-warn { background:var(--color-warn-50, #fbf0dc); color:var(--color-warn-700, #7a4700); } .ds-badge-danger { background:var(--color-danger-50, #fbe7e5); color:var(--color-danger-700, #8e1c15); } .ds-badge-info { background:var(--color-info-50, #e3eef9); color:var(--color-info-700, #1d4f86); }"
+    },
+    {
+      "name": "Message Bubble",
+      "kind": "custom",
+      "refersTo": "message-bubble",
+      "description": "The signature component: the message as it arrives on a phone, variables highlighted. The start-side corner is cut back to 6px — the product's tail shape, and it mirrors itself in Arabic.",
+      "html": "<figure class=\"ds-bubble-wrap\"><figcaption class=\"ds-bubble-cap\"><span class=\"ds-bubble-avatar\" aria-hidden=\"true\">D</span><span class=\"ds-bubble-sender\" dir=\"ltr\">Deewan</span></figcaption><div class=\"ds-bubble\" dir=\"auto\">Dear customer, we received your order <span class=\"ds-token\" dir=\"ltr\">#Var1#</span>. It will arrive within <span class=\"ds-token\" dir=\"ltr\">#Var2#</span> working days.</div><div class=\"ds-bubble-meta\">Example template with two variables</div></figure>",
+      "css": ".ds-bubble-wrap { display:flex; flex-direction:column; gap:8px; margin:0; font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; } .ds-bubble-cap { display:flex; align-items:center; gap:8px; } .ds-bubble-avatar { display:flex; width:28px; height:28px; flex:none; align-items:center; justify-content:center; border-radius:9999px; background:var(--color-brand-600, #22804e); color:#fff; font-size:0.8125rem; font-weight:700; } .ds-bubble-sender { font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:0.8125rem; font-weight:600; color:var(--color-ink, #2d2d2d); } .ds-bubble { align-self:flex-start; max-width:100%; padding:12px 16px; border-radius:20px; border-start-start-radius:6px; border:1px solid var(--color-brand-200, #b4dfc5); background:var(--color-surface, #ffffff); color:var(--color-ink, #2d2d2d); font-size:1rem; line-height:2; box-shadow:0 1px 2px rgb(0 0 0 / 0.04); } .ds-bubble-meta { font-size:0.8125rem; color:var(--color-muted, #59605c); } .ds-token { display:inline-flex; margin:0 2px; padding:0 6px; border-radius:6px; background:var(--color-brand-50, #e8f5ed); color:var(--color-brand-700, #1a6a3f); font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:0.85em; font-weight:500; box-shadow:inset 0 0 0 1px var(--color-brand-200, #b4dfc5); }"
+    }
+  ],
+  "narrative": {
+    "northStar": null,
+    "northStarNote": "Not set. A Creative North Star cannot be extracted from code and the owner has not chosen one; inventing a metaphor here would become a constraint on later work that nobody agreed to. Answer the North Star question and re-run the document pass to fill this in, along with overview and keyCharacteristics beyond the factual ones below.",
+    "overview": "A bilingual (Arabic / English, RTL / LTR) operations product in two halves that share one token set: a client surface where a customer defines an SMS template and follows its approval, and an admin surface where the team reviews requests and uploads them to the operator's portal. The system is token-driven end to end. Type roles are named for their job, not their size (--text-page, --text-meta), and colours are named for their role (--color-ink, --color-line), so a component states intent rather than a measurement. Arabic sets the line-height floor at 1.35 for headings so vowel marks and dots are never clipped; Latin takes slightly tighter body leading through an html:lang(en) override.",
+    "keyCharacteristics": [
+      "One accent hue (green, from the Deewan logo) over a neutral set tinted with the same logo grey.",
+      "Flat by default: borders and tonal fills carry hierarchy, shadows appear only where something genuinely floats.",
+      "Every surface works at 320px and at 200% browser text zoom; both are regression-tested by measurement."
+    ],
+    "rules": [
+      {
+        "name": "The Never bg-white Rule",
+        "section": "colors",
+        "body": "Surfaces use bg-surface, never bg-white. There are 0 bg-white left in src. text-white is different and stays: that is white as contrast on a filled button or badge."
+      },
+      {
+        "name": "The Status Colour Carries Nothing Alone Rule",
+        "section": "colors",
+        "body": "No state is signalled by colour only. Every status chip carries its own word, every chart has an sr-only table of its numbers, and the attention badge shows a count."
+      },
+      {
+        "name": "The Never Gray On Colour Rule",
+        "section": "colors",
+        "body": "Text on a tinted background takes a darker step of that same family (text-warn-700 on bg-warn-50), never a neutral grey."
+      },
+      {
+        "name": "The Role Not The Pixel Rule",
+        "section": "typography",
+        "body": "A size is written as its role. text-[13px] is not text-meta: the role carries the per-locale line-height and scales with the reader's font-size setting, while the arbitrary value stays 13px at 200% zoom. Arbitrary sizes are allowed only where no role has that meaning."
+      },
+      {
+        "name": "The One Bold Per Page Rule",
+        "section": "typography",
+        "body": "On the admin surface, 700 belongs to the page h1 alone; everything below it is 600. Weight is a signal, and a signal that is always on signals nothing."
+      },
+      {
+        "name": "The Zero-Minimum Rule",
+        "section": "layout",
+        "body": "Grid wrappers declare grid-cols-[minmax(0,1fr)] and cards take min-w-0. Grid and flex items default to min-width: auto, so without it they refuse to shrink below their content and push the whole page sideways. Arabic and English break at different widths for the same reason, so both are measured."
+      },
+      {
+        "name": "The Wrap, Don't Grid Rule",
+        "section": "layout",
+        "body": "A nav or toolbar of flex-1 items takes flex-wrap, not a mobile grid. A grid fixes its row count at every width; wrapping breaks the row only when the content genuinely cannot fit, so the common phone width keeps its single row."
+      },
+      {
+        "name": "The Tail Corner Rule",
+        "section": "shapes",
+        "body": "The message bubble is rounded-[20px] with rounded-ss-md — one corner cut back to 6px on the start side. It is the product's signature shape, and it reappears on the admin sign-in card. It mirrors automatically in Arabic because it is a logical corner, not a physical one."
+      }
+    ],
+    "dos": [
+      "Do use bg-surface for a raised surface; there are 0 bg-white in src.",
+      "Do write a type role (text-meta), not its pixel value (text-[13px]).",
+      "Do give buttons min-h-*; check English at 200% text zoom, where labels are longest.",
+      "Do put tabIndex={0} on any overflow-x-auto container with nothing focusable inside — or use TableScroll, which has it built in.",
+      "Do give grid wrappers grid-cols-[minmax(0,1fr)] and cards min-w-0.",
+      "Do pair every status colour with a word, and every chart with an sr-only table of its numbers.",
+      "Do keep the promotional <aside> after the form in the DOM and use lg:order-first to place it."
+    ],
+    "donts": [
+      "Don't give a chart role=\"img\" — it names the chart and hides every number inside it.",
+      "Don't size SVG text in px: text in a viewBox scales with its container, so 11px became 3.5px on a 390px phone. Use rem and give the SVG a min-w-[Npx] floor.",
+      "Don't write animation: … infinite. Motion that starts on its own and runs past 5s needs a way to stop (WCAG 2.2.2), and prefers-reduced-motion alone is not that mechanism.",
+      "Don't use the outline shorthand: it resets outline-color to currentColor and undoes the focus-ring colour set at rest.",
+      "Don't put grey text on a coloured background; take a darker step of that same family.",
+      "Don't preload the fonts: it defeats the unicode-range on each @font-face."
+    ]
+  }
+}
