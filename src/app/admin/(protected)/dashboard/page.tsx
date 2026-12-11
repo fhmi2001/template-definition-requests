@@ -711,7 +711,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.team.title")}</h2>
       </div>
 
-      <section aria-label={t("dash.team.title")} className={`${card} overflow-x-auto`}>
+      {/* tabIndex=0: الجدول أوسع من الحاوية على الشاشات الضيّقة (640px داخل 356px على جوال)، ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح الوصول للأعمدة الأخيرة. <section> مع aria-label هو region ضمنياً. */}
+      <section aria-label={t("dash.team.title")} tabIndex={0} className={`${card} overflow-x-auto`}>
         <table className="w-full min-w-[640px] border-collapse text-small">
           <thead className="text-meta text-subtle">
             <tr>
