@@ -243,7 +243,7 @@ export default async function ClientImportPreviewPage({
 
           <section aria-labelledby="clients-title" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="clients-title" className="text-lg font-bold">
+              <h2 id="clients-title" className="text-title font-semibold">
                 {t("ci.clientsInFile")}
               </h2>
               <FilterChips
@@ -285,7 +285,7 @@ export default async function ClientImportPreviewPage({
           </section>
 
           <section aria-labelledby="issues-title" className="flex flex-col gap-4">
-            <h2 id="issues-title" className="text-lg font-bold">
+            <h2 id="issues-title" className="text-title font-semibold">
               {t("ci.issues")}
             </h2>
             {issues.length === 0 ? (

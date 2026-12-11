@@ -163,7 +163,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
 
         {admins.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
-            <h2 className="text-title font-bold">{t("users.noMatch.title")}</h2>
+            <h2 className="text-title font-semibold">{t("users.noMatch.title")}</h2>
             <p className="max-w-[460px] text-body text-muted">{t("clients.noMatch.body")}</p>
             <Link href="/admin/users" className="mt-1 inline-flex min-h-11 items-center text-small font-semibold text-brand-700 underline-offset-4 hover:underline">
               {t("clients.f.reset")}

@@ -62,7 +62,7 @@ export default async function ClientsImportPage() {
 
       <section aria-labelledby="format-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="format-title" className="text-lg font-bold">
+          <h2 id="format-title" className="text-title font-semibold">
             {t("ci.columns")}
           </h2>
           <a
@@ -111,7 +111,7 @@ export default async function ClientsImportPage() {
       </section>
 
       <section aria-labelledby="upload-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
-        <h2 id="upload-title" className="text-lg font-bold">
+        <h2 id="upload-title" className="text-title font-semibold">
           {t("ci.upload")}
         </h2>
         <ClientsUploadForm />
@@ -119,7 +119,7 @@ export default async function ClientsImportPage() {
 
       {recent.length ? (
         <section aria-labelledby="recent-title" className="flex flex-col gap-3">
-          <h2 id="recent-title" className="text-lg font-bold">
+          <h2 id="recent-title" className="text-title font-semibold">
             {t("ci.recent")}
           </h2>
           <TableScroll>

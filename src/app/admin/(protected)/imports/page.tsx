@@ -62,14 +62,14 @@ export default async function ImportsPage() {
 
       <div className="flex flex-wrap items-start gap-5">
         <section aria-labelledby="upload-title" className="flex min-w-0 flex-[2_1_440px] flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
-          <h2 id="upload-title" className="text-lg font-bold">
+          <h2 id="upload-title" className="text-title font-semibold">
             {t("imports.uploadTitle")}
           </h2>
           <UploadForm />
         </section>
 
         <aside aria-labelledby="rules-title" className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
-          <h2 id="rules-title" className="text-lg font-bold">
+          <h2 id="rules-title" className="text-title font-semibold">
             {t("imports.rulesTitle")}
           </h2>
           <ul className="flex list-disc flex-col gap-2.5 ps-5 text-sm leading-6 text-ink-2">
@@ -92,7 +92,7 @@ export default async function ImportsPage() {
       </div>
 
       <section aria-labelledby="history-title" className="flex flex-col gap-3">
-        <h2 id="history-title" className="text-lg font-bold">
+        <h2 id="history-title" className="text-title font-semibold">
           {t("imports.history")}
         </h2>
         {batches.length === 0 ? (

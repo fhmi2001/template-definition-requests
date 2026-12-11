@@ -163,7 +163,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
               <details key={String(r.id)} className="group border-b border-hair last:border-b-0">
                 <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-small hover:bg-canvas-2">
                   <span dir="ltr" className="flex-none font-mono text-meta text-subtle">{stamp.format(r.createdAt)}</span>
-                  <span className={`flex-none rounded-full px-2.5 py-0.5 text-meta font-bold ${LEVEL_STYLE[r.level] ?? LEVEL_STYLE.info}`}>{t.x(`logs.level.${r.level}`)}</span>
+                  <span className={`flex-none rounded-full px-2.5 py-0.5 text-meta font-semibold ${LEVEL_STYLE[r.level] ?? LEVEL_STYLE.info}`}>{t.x(`logs.level.${r.level}`)}</span>
                   <span dir="ltr" className="flex-none font-mono font-semibold">{r.action}</span>
                   <span className="flex-none text-meta text-muted">{t.x(`logs.outcome.${r.outcome}`)}</span>
                   <span dir="ltr" className="min-w-0 truncate text-meta text-ink-2">{r.email ?? t.x(`logs.actor.${r.actor}`)}</span>

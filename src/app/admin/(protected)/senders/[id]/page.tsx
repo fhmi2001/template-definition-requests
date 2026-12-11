@@ -101,7 +101,7 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
 
       <section aria-labelledby="excel-title" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="excel-title" className="text-lg font-bold">
+          <h2 id="excel-title" className="text-title font-semibold">
             {t("senderDetail.lastPaid")}
           </h2>
           {s.lastImport ? (
@@ -139,14 +139,14 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
       </section>
 
       <section aria-labelledby="edit-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
-        <h2 id="edit-title" className="text-lg font-bold">
+        <h2 id="edit-title" className="text-title font-semibold">
           {t("senderDetail.nameDesc")}
         </h2>
         <EditSenderForm senderId={s.id} name={s.name} description={s.description} linkedToExcel={linked} />
       </section>
 
       <section aria-labelledby="danger-title" className="flex flex-col gap-3 rounded-2xl border border-danger-200 bg-surface p-6">
-        <h2 id="danger-title" className="text-lg font-bold text-danger-700">
+        <h2 id="danger-title" className="text-title font-semibold text-danger-700">
           {t("senderDetail.delete")}
         </h2>
         {linked ? (

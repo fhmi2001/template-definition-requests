@@ -126,7 +126,7 @@ export default async function ImportReportPage({
       {done ? (
         <>
           <section aria-label={t("ir.fileSummary")} className="flex flex-col gap-3">
-            <h2 className="text-base font-bold text-ink-2">{t("ci.th.file")}</h2>
+            <h2 className="text-base font-semibold text-ink-2">{t("ci.th.file")}</h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
               <Tile label={t("ir.tile.allRows")} value={batch.totalRows} />
               <Tile label={t("imports.th.paid")} value={batch.paidRows} note={t("ir.tile.ignored", { n: formatNumber(batch.totalRows - batch.paidRows) })} />
@@ -137,7 +137,7 @@ export default async function ImportReportPage({
           </section>
 
           <section aria-label={t("ir.result")} className="flex flex-col gap-3">
-            <h2 className="text-base font-bold text-ink-2">{t("senders.title")}</h2>
+            <h2 className="text-base font-semibold text-ink-2">{t("senders.title")}</h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
               <Tile label={t("ir.tile.new")} value={batch.insertedCount} tone="brand" />
               <Tile label={t("ir.tile.updated")} value={batch.updatedCount} />
@@ -164,7 +164,7 @@ export default async function ImportReportPage({
 
           <section aria-labelledby="issues-title" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="issues-title" className="text-lg font-bold">
+              <h2 id="issues-title" className="text-title font-semibold">
                 {t("ir.rowNotes")}
               </h2>
               <FilterChips

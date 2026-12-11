@@ -121,7 +121,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
 
         <aside className="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
           <section aria-labelledby="status-title" className={card}>
-            <h2 id="status-title" className="text-lg font-bold">
+            <h2 id="status-title" className="text-title font-semibold">
               {t("rq.d.statusTitle")}
             </h2>
             <StatusForm requestId={r.id} current={r.reviewStatus} authorityRef={r.authorityRef} />
@@ -131,7 +131,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
           </section>
 
           <section aria-labelledby="delete-title" className={card}>
-            <h2 id="delete-title" className="text-lg font-bold">
+            <h2 id="delete-title" className="text-title font-semibold">
               {t("rq.del.title")}
             </h2>
             <p className="text-meta leading-5 text-muted">{t("rq.del.note")}</p>
@@ -139,7 +139,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
           </section>
 
           <section aria-labelledby="history-title" className={card}>
-            <h2 id="history-title" className="text-lg font-bold">
+            <h2 id="history-title" className="text-title font-semibold">
               {t("rq.h.title")}
             </h2>
             <ol className="flex flex-col">

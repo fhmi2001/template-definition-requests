@@ -47,7 +47,7 @@ export function QuickStatus({
         className="m-auto max-h-[90vh] w-[min(94vw,520px)] overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-title font-bold">
+          <h2 id={titleId} className="text-title font-semibold">
             {t("rq.quick.title")} <span dir="ltr" className="font-mono">{refText}</span>
           </h2>
           <button type="button" onClick={() => dialogRef.current?.close()} className={buttonClass("ghost", "sm")}>

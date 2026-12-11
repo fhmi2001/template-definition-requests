@@ -148,7 +148,7 @@ export default async function SendersPage({
       </div>
 
       <details className="group rounded-2xl border border-line bg-surface">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-6 text-lg font-bold">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-6 text-title font-semibold">
           {t("senders.addManual")}
           <span aria-hidden="true" className="text-xl text-muted transition-transform group-open:rotate-45">
             +

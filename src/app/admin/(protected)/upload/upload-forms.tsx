@@ -48,7 +48,7 @@ export function AdminUploadForms({ clients }: { clients: { id: string; name: str
       {error ? <Alert>{error}</Alert> : null}
 
       <section className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
-        <h2 className="text-lg font-bold">{t("au.headTitle")}</h2>
+        <h2 className="text-title font-semibold">{t("au.headTitle")}</h2>
         <div className="grid gap-5 md:grid-cols-2">
           <Field id="au-client" label={t("col.client")}>
             <select id="au-client" name="clientId" required value={clientId} onChange={(e) => setClientId(e.target.value)} className={inputClass(false)}>

@@ -40,7 +40,7 @@ export default async function AdminUploadPage() {
       <AdminUploadForms clients={clients} />
 
       <section aria-labelledby="au-recent" className="flex flex-col gap-3">
-        <h2 id="au-recent" className="text-lg font-bold">
+        <h2 id="au-recent" className="text-title font-semibold">
           {t("au.recent")}
         </h2>
         <TableScroll>

@@ -107,7 +107,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
       {!anyClient ? (
         <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-16 text-center">
-          <h2 className="text-title font-bold">{t("clients.empty.title")}</h2>
+          <h2 className="text-title font-semibold">{t("clients.empty.title")}</h2>
           <p className="max-w-[460px] text-body text-muted">{t("clients.empty")}</p>
           <div className="mt-2 flex flex-wrap justify-center gap-3">
             <Link href="/admin/clients/new" className={buttonClass("primary")}>
@@ -197,7 +197,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
             {clients.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
-                <h2 className="text-title font-bold">{t("clients.noMatch.title")}</h2>
+                <h2 className="text-title font-semibold">{t("clients.noMatch.title")}</h2>
                 <p className="max-w-[460px] text-body text-muted">{t("clients.noMatch.body")}</p>
                 <Link href="/admin/clients" className="mt-1 inline-flex min-h-11 items-center text-small font-semibold text-brand-700 underline-offset-4 hover:underline">
                   {t("clients.f.reset")}
