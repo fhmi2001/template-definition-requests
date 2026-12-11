@@ -229,8 +229,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           {opts.title}
           {opts.of !== undefined ? <span className="font-normal text-subtle">{t("dash.attention.of", { n: formatNumber(opts.of) })}</span> : null}
         </span>
+        {/* min-h-6 على الرابط: نصّ بلا حشو كان 20.1px، أقل من حد 24px لمساحة الهدف. */}
         {opts.count ? (
-          <Link href={opts.href} className="text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
+          <Link href={opts.href} className="inline-flex min-h-6 items-center text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
             {t("dash.viewAll")}
           </Link>
         ) : null}
@@ -404,7 +405,8 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 </dd>
                 {download && n ? (
                   <dd>
-                    <a href={download} className="text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
+                    {/* min-h-6: كان 19px، أقل من حد 24px لمساحة الهدف. */}
+                    <a href={download} className="inline-flex min-h-6 items-center text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
                       {t("dash.cl.idleExport")}
                     </a>
                   </dd>
