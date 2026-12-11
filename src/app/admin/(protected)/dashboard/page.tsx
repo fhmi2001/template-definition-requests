@@ -75,42 +75,46 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
   const short = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Riyadh" });
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${labels.incoming} / ${labels.done}`} className="h-auto w-full" style={{ direction: "ltr" }}>
-      {Array.from({ length: top / step + 1 }, (_, i) => i * step).map((v) => (
-        <g key={v}>
-          <line x1={pad.start} x2={W - pad.end} y1={y(v)} y2={y(v)} className="stroke-hair" strokeWidth="1" />
-          <text x={pad.start - 8} y={y(v) + 4} textAnchor="end" className="fill-subtle text-[11px] tabular-nums">
-            {v}
-          </text>
-        </g>
-      ))}
-      {points.map((p, i) => {
-        const cx = pad.start + slot * i + slot / 2;
-        return (
-          <g key={p.key}>
-            <title>{`${short.format(p.label)} · ${labels.incoming}: ${p.incoming} · ${labels.done}: ${p.done}`}</title>
-            <rect x={cx - slot / 2} y={pad.top} width={slot} height={innerH} fill="transparent" />
-            <rect x={cx - bar - 1} y={y(p.incoming)} width={bar} height={Math.max(0, pad.top + innerH - y(p.incoming))} rx="2" className="dash-bar fill-info-700" style={{ animationDelay: `${Math.min(i * 18, 600)}ms` }} />
-            <rect x={cx + 1} y={y(p.done)} width={bar} height={Math.max(0, pad.top + innerH - y(p.done))} rx="2" className="dash-bar fill-brand-400" style={{ animationDelay: `${Math.min(i * 18, 600) + 60}ms` }} />
-            {showValues && p.incoming ? (
-              <text x={cx - bar / 2 - 1} y={y(p.incoming) - 5} textAnchor="middle" className="fill-info-700 text-[11px] font-semibold tabular-nums">
-                {p.incoming}
-              </text>
-            ) : null}
-            {showValues && p.done ? (
-              <text x={cx + bar / 2 + 1} y={y(p.done) - 5} textAnchor="middle" className="fill-brand-700 text-[11px] font-semibold tabular-nums">
-                {p.done}
-              </text>
-            ) : null}
-            {i % labelEvery === 0 ? (
-              <text x={cx} y={H - 8} textAnchor="middle" className="fill-subtle text-[11px]">
-                {short.format(p.label)}
-              </text>
-            ) : null}
+    <div tabIndex={0} className="overflow-x-auto">
+      {/* أرضية 820px لعرض المخطط: دونها ينضغط نصّه مع العرض (11px صارت 3.5px على جوال 390px). 820 لا 960 حتى لا يظهر تمرير على لابتوب 1280، حيث الحاوية 893px. */}
+      {/* tabIndex على الحاوية: تُمرَّر أفقياً على الجوال ولا تحتوي عنصراً قابلاً للتركيز، فبدونه لا يصل مستخدم لوحة المفاتيح لبقية الأيام. والحجم بـrem لا px ليتبع إعداد حجم الخط في المتصفح. */}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${labels.incoming} / ${labels.done}`} className="h-auto w-full min-w-[820px]" style={{ direction: "ltr" }}>
+        {Array.from({ length: top / step + 1 }, (_, i) => i * step).map((v) => (
+          <g key={v}>
+            <line x1={pad.start} x2={W - pad.end} y1={y(v)} y2={y(v)} className="stroke-hair" strokeWidth="1" />
+            <text x={pad.start - 8} y={y(v) + 4} textAnchor="end" className="fill-subtle text-[0.875rem] tabular-nums">
+              {v}
+            </text>
           </g>
-        );
-      })}
-    </svg>
+        ))}
+        {points.map((p, i) => {
+          const cx = pad.start + slot * i + slot / 2;
+          return (
+            <g key={p.key}>
+              <title>{`${short.format(p.label)} · ${labels.incoming}: ${p.incoming} · ${labels.done}: ${p.done}`}</title>
+              <rect x={cx - slot / 2} y={pad.top} width={slot} height={innerH} fill="transparent" />
+              <rect x={cx - bar - 1} y={y(p.incoming)} width={bar} height={Math.max(0, pad.top + innerH - y(p.incoming))} rx="2" className="dash-bar fill-info-700" style={{ animationDelay: `${Math.min(i * 18, 600)}ms` }} />
+              <rect x={cx + 1} y={y(p.done)} width={bar} height={Math.max(0, pad.top + innerH - y(p.done))} rx="2" className="dash-bar fill-brand-400" style={{ animationDelay: `${Math.min(i * 18, 600) + 60}ms` }} />
+              {showValues && p.incoming ? (
+                <text x={cx - bar / 2 - 1} y={y(p.incoming) - 5} textAnchor="middle" className="fill-info-700 text-[0.875rem] font-semibold tabular-nums">
+                  {p.incoming}
+                </text>
+              ) : null}
+              {showValues && p.done ? (
+                <text x={cx + bar / 2 + 1} y={y(p.done) - 5} textAnchor="middle" className="fill-brand-700 text-[0.875rem] font-semibold tabular-nums">
+                  {p.done}
+                </text>
+              ) : null}
+              {i % labelEvery === 0 ? (
+                <text x={cx} y={H - 8} textAnchor="middle" className="fill-subtle text-[0.875rem]">
+                  {short.format(p.label)}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
