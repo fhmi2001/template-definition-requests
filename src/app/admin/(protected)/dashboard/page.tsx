@@ -55,8 +55,8 @@ function delta(now: number, prev: number) {
   return Math.round(((now - prev) / prev) * 100);
 }
 
-/** مخطط الأعمدة المزدوجة (الوارد مقابل المنجز): SVG من الخادم، بلا مكتبات، ويقرأه قارئ الشاشة من الجدول المرافق. */
-function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Locale; labels: { incoming: string; done: string } }) {
+/** مخطط الأعمدة المزدوجة (الوارد مقابل المنجز): SVG من الخادم بلا مكتبات، يرافقه جدول sr-only يحمل نفس الأرقام لقارئ الشاشة. */
+function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Locale; labels: { incoming: string; done: string; date: string; title: string } }) {
   const W = 960;
   const H = 240;
   const pad = { top: 20, bottom: 28, start: 36, end: 8 };
@@ -72,13 +72,16 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
   const showValues = points.length <= 10;
   const y = (v: number) => pad.top + innerH - (v / top) * innerH;
   const labelEvery = Math.ceil(points.length / 8);
+  // الجدول يحمل تاريخاً كاملاً: المحور يكتفي بـ«12 ديسمبر» لأن الرسم يعطي الترتيب، والجدول لا يعطيه.
+  const full = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" });
   const short = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Riyadh" });
 
   return (
+    <>
     <div tabIndex={0} className="overflow-x-auto">
       {/* أرضية 820px لعرض المخطط: دونها ينضغط نصّه مع العرض (11px صارت 3.5px على جوال 390px). 820 لا 960 حتى لا يظهر تمرير على لابتوب 1280، حيث الحاوية 893px. */}
       {/* tabIndex على الحاوية: تُمرَّر أفقياً على الجوال ولا تحتوي عنصراً قابلاً للتركيز، فبدونه لا يصل مستخدم لوحة المفاتيح لبقية الأيام. والحجم بـrem لا px ليتبع إعداد حجم الخط في المتصفح. */}
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${labels.incoming} / ${labels.done}`} className="h-auto w-full min-w-[820px]" style={{ direction: "ltr" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="h-auto w-full min-w-[820px]" style={{ direction: "ltr" }}>
         {Array.from({ length: top / step + 1 }, (_, i) => i * step).map((v) => (
           <g key={v}>
             <line x1={pad.start} x2={W - pad.end} y1={y(v)} y2={y(v)} className="stroke-hair" strokeWidth="1" />
@@ -115,6 +118,28 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
         })}
       </svg>
     </div>
+    {/* البديل النصي. كان role="img" على الـSVG يعلن اسم السلسلتين فقط ولا يعطي رقماً واحداً؛ الأرقام هنا بصيغة جدول. */}
+    {/* dash.x.date وdash.flow.title: نفس مفتاحَي تصدير Excel لهذا المخطط، فلا مفاتيح ترجمة جديدة. */}
+    <table className="sr-only">
+      <caption>{labels.title}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{labels.date}</th>
+          <th scope="col">{labels.incoming}</th>
+          <th scope="col">{labels.done}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {points.map((p) => (
+          <tr key={p.key}>
+            <th scope="row">{full.format(p.label)}</th>
+            <td>{p.incoming}</td>
+            <td>{p.done}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    </>
   );
 }
 
@@ -509,7 +534,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             </div>
           </dl>
         </div>
-        <FlowChart points={d.flow} locale={locale} labels={{ incoming: t("dash.flow.incoming"), done: t("dash.flow.done") }} />
+        <FlowChart points={d.flow} locale={locale} labels={{ incoming: t("dash.flow.incoming"), done: t("dash.flow.done"), date: t("dash.x.date"), title: t("dash.flow.title") }} />
         <dl className="grid gap-3 border-t border-hair pt-5 sm:grid-cols-3">
           {([
             ["dash.month.incoming", d.month.incoming, d.prevMonth.incoming, true],
