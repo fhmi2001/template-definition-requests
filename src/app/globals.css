@@ -222,12 +222,18 @@ tr[data-just-changed] > td { animation: change-tint 2.6s ease-out both; }
   0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger-600) 35%, transparent); }
   50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-danger-600) 0%, transparent); }
 }
-/* البطاقات: صعود خفيف مع تتابع بين المتجاورات */
+/*
+ * البطاقات: صعود خفيف مع تتابع بين المتجاورات.
+ * «of .dash-in» ضروري: nth-child وحده يعدّ كل الأشقّاء لا البطاقات، فعلى مستوى الصفحة
+ * يسبق البطاقاتِ header وشبكة المؤشرات وشريط التبويبات، فتبدأ أول بطاقة بتأخير 180ms
+ * وتظهر البطاقات التي بعدها (خارج 5) بلا تأخير — أي قبلها. مع «of» يُحسب الترتيب
+ * بين البطاقات نفسها. في متصفح لا يدعمه تسقط القاعدة وتظهر البطاقات معاً، وهذا مقبول.
+ */
 .dash-in { animation: dash-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.dash-in:nth-child(2) { animation-delay: 60ms; }
-.dash-in:nth-child(3) { animation-delay: 120ms; }
-.dash-in:nth-child(4) { animation-delay: 180ms; }
-.dash-in:nth-child(5) { animation-delay: 240ms; }
+.dash-in:nth-child(2 of .dash-in) { animation-delay: 60ms; }
+.dash-in:nth-child(3 of .dash-in) { animation-delay: 120ms; }
+.dash-in:nth-child(4 of .dash-in) { animation-delay: 180ms; }
+.dash-in:nth-child(5 of .dash-in) { animation-delay: 240ms; }
 /* الأشرطة الأفقية تمتد من بداية السطر (اليمين في العربية) */
 .dash-grow-x { transform-origin: left center; animation: dash-grow-x 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; }
 [dir="rtl"] .dash-grow-x { transform-origin: right center; }
@@ -236,8 +242,13 @@ tr[data-just-changed] > td { animation: change-tint 2.6s ease-out both; }
 .dash-bar { transform-box: fill-box; transform-origin: center bottom; animation: dash-grow-y 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 /* الحلقة تُرسم حتى نسبتها */
 .dash-ring { stroke-dasharray: var(--ring-len); stroke-dashoffset: var(--ring-off); animation: dash-ring 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
-/* شارة ما يحتاج تصرفاً: نبض خافت */
-.dash-pulse { animation: dash-pulse 2.4s ease-in-out infinite; }
+/*
+ * شارة ما يحتاج تصرفاً: نبض خافت ينتهي من تلقاء نفسه.
+ * دورتان (4.8s) لا infinite: معيار 2.2.2 يطالب بوسيلة إيقاف لكل حركة تلقائية تتجاوز 5 ثوان،
+ * وprefers-reduced-motion وحده لا يكفي لأنه لا يصل من لم يضبط التفضيل في نظامه.
+ * المعنى في اللون والرقم (bg-danger-50 / text-danger-700)، فلا يضيع شيء بتوقّف النبض.
+ */
+.dash-pulse { animation: dash-pulse 2.4s ease-in-out 2; }
 /* البطاقة القابلة للنقر ترتفع قليلاً عند المرور */
 .dash-lift { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
 .dash-lift:hover { transform: translateY(-2px); }
