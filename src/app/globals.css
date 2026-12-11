@@ -217,9 +217,10 @@ tr[data-just-changed] > td { animation: change-tint 2.6s ease-out both; }
   from { stroke-dashoffset: var(--ring-len); }
   to { stroke-dashoffset: var(--ring-off); }
 }
+/* الهالة من --color-danger-600 لا من لون مكتوب يدوياً: rgb(192 57 43) لم يكن لوناً من اللوحة. */
 @keyframes dash-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(192 57 43 / 0.35); }
-  50% { box-shadow: 0 0 0 6px rgb(192 57 43 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger-600) 35%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-danger-600) 0%, transparent); }
 }
 /* البطاقات: صعود خفيف مع تتابع بين المتجاورات */
 .dash-in { animation: dash-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
