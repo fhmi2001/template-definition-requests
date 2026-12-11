@@ -36,8 +36,11 @@ const RING_R = 50;
 const RING_LEN = 2 * Math.PI * RING_R;
 const pctOf0 = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
-const card = "dash-in rounded-2xl border border-line bg-white";
+/** min-w-0: عنصر الشبكة أو flex له min-width:auto افتراضياً، فلا ينضغط تحت min-content ويطفح خارج عموده على الشاشات الضيّقة. */
+const card = "dash-in min-w-0 rounded-2xl border border-line bg-white";
 const eyebrow = "text-meta font-semibold uppercase tracking-[0.08em] text-subtle";
+/** صف رأس البطاقة. العنوان (الابن الأول) يقبل الانضغاط حتى لا يدفع min-content عمود الشبكة خارج الشاشة على الجوال. */
+const cardHead = "flex items-baseline justify-between gap-3 [&>*:first-child]:min-w-0";
 
 /** مدة بالأيام بصيغة مقروءة: أقل من يوم تُعرض بالساعات. */
 function duration(days: number | null, t: (k: "dash.unit.hours" | "dash.unit.days", p: { n: string }) => string) {
@@ -223,7 +226,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const attentionBlock = (opts: { title: string; count: number; of?: number; href: string; items: { id: string; referenceNo: number | null; clientName: string; senderName: string; since: Date | null }[]; tone: string }) => (
     <li className="flex flex-col gap-2 border-t border-hair py-4 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2.5 text-small font-semibold">
+        <span className="flex min-w-0 items-center gap-2.5 text-small font-semibold">
           {/* الحالة الصفرية بـ text-ink-2 (8.42:1 على bg-chip) لا text-subtle (4.23:1، أقل من حد 4.5:1 عند 13px عريض) — نفس ما تستخدمه شارة العملاء الخاملين. */}
           <span className={`inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-meta font-bold tabular-nums ${opts.count ? opts.tone : "bg-chip text-ink-2"}`}>{formatNumber(opts.count)}</span>
           {opts.title}
@@ -417,10 +420,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* 2) ما يحتاج تصرفاً */}
         <section aria-labelledby="dash-attention" className={`${card} flex flex-col gap-5 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h2 id="dash-attention" className="text-title font-bold">{t("dash.attention.title")}</h2>
             <span className="text-meta text-muted">{attentionTotal ? t("dash.attention.total", { n: formatNumber(attentionTotal) }) : t("dash.attention.clear")}</span>
           </div>
@@ -433,7 +436,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         {/* 3-أ) توزيع الحالات */}
         <section aria-labelledby="dash-status" className={`${card} flex flex-col gap-5 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h2 id="dash-status" className="text-title font-bold">{t("dash.status.title")}</h2>
             <span className="text-meta tabular-nums text-muted">{t("dash.status.total", { n: formatNumber(totalAll) })}</span>
           </div>
@@ -563,9 +566,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       </div>
 
       {/* 5) تحليل الرفض */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <section aria-labelledby="dash-reasons" className={`${card} flex flex-col gap-4 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h3 id="dash-reasons" className="text-title font-bold">{t("dash.rej.reasons")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.rej.summary", { r: formatNumber(d.rejection.total), n: formatNumber(d.rejection.decided), p: pctOf(d.rejection.total, d.rejection.decided) })}</span>
           </div>
@@ -582,7 +585,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </section>
 
         <section aria-labelledby="dash-rej-clients" className={`${card} flex flex-col gap-4 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h3 id="dash-rej-clients" className="text-title font-bold">{t("dash.rej.clients")}</h3>
             <span className="text-meta text-muted">{t("dash.rej.clientsHint")}</span>
           </div>
@@ -610,9 +613,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <h2 className="text-[1.375rem] font-bold tracking-tight">{t("dash.cl.title")}</h2>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <section aria-labelledby="dash-top-clients" className={`${card} flex flex-col gap-4 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h3 id="dash-top-clients" className="text-title font-bold">{t("dash.cl.top")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.cl.active", { n: formatNumber(d.clients.activeInRange) })}</span>
           </div>
@@ -643,7 +646,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </section>
 
         <section aria-labelledby="dash-method" className={`${card} flex flex-col gap-5 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h3 id="dash-method" className="text-title font-bold">{t("dash.cl.method")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.status.total", { n: formatNumber(methodTotal) })}</span>
           </div>
@@ -677,10 +680,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </section>
 
         <section aria-labelledby="dash-idle" className={`${card} flex flex-col gap-4 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h3 id="dash-idle" className="flex items-center gap-2.5 text-title font-bold">
               {t("dash.cl.idle")}
-              <span className="rounded-full bg-chip px-2.5 py-0.5 text-meta font-bold tabular-nums text-ink-2">{formatNumber(d.clients.idleCount)}</span>
+              <span className="flex-none rounded-full bg-chip px-2.5 py-0.5 text-meta font-bold tabular-nums text-ink-2">{formatNumber(d.clients.idleCount)}</span>
             </h3>
             {d.clients.idleCount ? (
               <a href="/admin/clients/export.xlsx?idle=1" className={buttonClass("outline", "sm")}>
@@ -757,9 +760,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       </div>
 
       {/* 8) الاستثناءات والامتثال */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <section aria-labelledby="dash-exc" className={`${card} flex flex-col gap-4 p-6`}>
-          <div className="flex items-baseline justify-between gap-3">
+          <div className={cardHead}>
             <h3 id="dash-exc" className="text-title font-bold">{t("dash.exc.used")}</h3>
             <span className="text-meta tabular-nums text-muted">{t("dash.exc.summary", { n: formatNumber(d.exceptions.requests), p: pctOf(d.exceptions.requests, d.incomingInRange) })}</span>
           </div>
@@ -844,7 +847,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           ) : null}
           {!d.ai.enabled ? <p className="text-meta text-warn-700">{t("dash.ai.disabled")}</p> : null}
         </div>
-        <div className="grid gap-6 border-t border-hair p-6 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 border-t border-hair p-6 lg:grid-cols-2">
           <div className="flex flex-col gap-3">
             <span className={eyebrow}>{t("dash.ai.topFlags")}</span>
             {d.ai.flags.length ? <ul className="flex flex-col">{d.ai.flags.map((f) => barRow({ key: f.key, label: t.x(`ai.flag.${f.key}`), value: f.n, max: d.ai.flags[0].n, tone: "bg-info-700" }))}</ul> : empty}
