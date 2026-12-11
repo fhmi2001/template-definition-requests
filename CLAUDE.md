@@ -38,6 +38,8 @@
 - Surfaces: use `bg-surface` (`--color-surface`), never `bg-white`. There are 0 `bg-white` left in `src`. `text-white` is different — that is white as contrast on a filled button or badge, and it stays.
   - The `night-*` tokens are a real, in-use dark surface set (~43 uses: admin sidebar, auth shell header/footer, language switcher, brand). Not dead weight.
 - Any container with `overflow-x-auto` that holds nothing focusable needs `tabIndex={0}`, or a keyboard user cannot scroll it.
+- `SubmitButton` disables itself while pending, which drops focus to `<body>`; it restores focus when pending ends, but only if focus actually landed on `body`. Any new control that disables itself mid-interaction needs the same guard — otherwise the next Tab restarts from the top of the document.
+- A promotional `<aside>` beside a form must come after it in the DOM (`lg:order-first` puts it back visually), or its heading precedes the page `h1`.
 - Buttons take `min-h-*`, never `h-*`. A fixed height looks right until the label wraps: at 200% text zoom "Send verification code" became three lines (135px) in a 96px box and, because `overflow` is visible, painted white-on-white outside the button instead of clipping. Arabic labels are shorter and hide the bug, so check English at 200%.
 - Grid wrappers need an explicit zero-minimum mobile column (`grid-cols-[minmax(0,1fr)]`), and cards need `min-w-0`. Grid and flex items default to `min-width: auto`, so they refuse to shrink below `min-content` and push the page sideways. Arabic and English overflow at different points for the same reason.
   - A nav or toolbar of `flex-1` items needs `flex-wrap`. Prefer wrapping to a mobile grid: a grid forces its row count at every width, while wrapping only breaks the row when the content genuinely cannot fit, so the common phone width keeps its single row.
@@ -108,8 +110,8 @@ Two Impeccable audits of the live, signed-in client side: `/login` scored 15/20 
 |---|---|---|---|
 | 1 | ad32825 | Top nav forced horizontal page scroll on all 5 signed-in pages — `flex-wrap` | P1 |
 | 2 | 69641fc | `h-12` clips the submit label at 200% text in English — `min-h-12` on all 5 submit buttons | P1 |
-| 3 | | `h2` precedes `h1` on desktop (`IntroPanel`) | P2 |
-| 4 | | Focus drops to `body` after a failed submit | P2 |
+| 3 | 08394ad | `h2` precedes `h1` on desktop — form column first in DOM, aside `lg:order-first` | P2 |
+| 4 | 62b45f6 | Focus drops to `body` after a failed submit — `SubmitButton` restores it (all 21 forms) | P2 |
 | 5 | | Account menu does not close on Escape or outside click | P2 |
 | 6 | | 222 KB of fonts in 11 files, identical on mobile | P2 |
 | 7 | | `transition-colors` animates `outline-color` on the focus ring | P3 |
