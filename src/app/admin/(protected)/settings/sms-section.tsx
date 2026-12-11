@@ -4,7 +4,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { getSmsSettings, publicSmsSettings } from "@/server/sms/settings";
 import { SmsSettingsForm } from "./sms-form";
 
-const card = "rounded-2xl border border-line bg-white p-5";
+const card = "rounded-2xl border border-line bg-surface p-5";
 const th = "px-3 py-2 text-start text-meta font-semibold text-muted";
 const td = "px-3 py-2.5 text-small tabular-nums";
 const riyadhDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);

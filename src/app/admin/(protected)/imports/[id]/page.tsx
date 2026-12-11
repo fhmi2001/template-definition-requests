@@ -25,7 +25,7 @@ type Filter = "all" | "errors" | "warnings";
 function Tile({ label, value, note, tone }: { label: string; value: number; note?: string; tone?: "brand" | "warn" | "danger" }) {
   const color = tone === "brand" ? "text-brand-600" : tone === "warn" ? "text-warn-700" : tone === "danger" ? "text-danger-700" : "";
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-4">
+    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
       <span className="text-[13px] text-muted">{label}</span>
       <span dir="ltr" className={`font-mono text-[28px] font-medium ${color}`}>
         {formatNumber(value)}
@@ -105,7 +105,7 @@ export default async function ImportReportPage({
       </div>
 
       {running ? (
-        <div role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-white px-6 py-8 text-[15px]">
+        <div role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-6 py-8 text-[15px]">
           <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
           {t("ir.running.note")}
         </div>
@@ -179,12 +179,12 @@ export default async function ImportReportPage({
             </div>
 
             {issues.length === 0 ? (
-              <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-sm text-muted">
+              <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">
                 {filter === "errors" ? t("ir.noErrors") : t("ir.noNotes")}
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+                <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                   <table aria-labelledby="issues-title" className="w-full min-w-[900px] border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">

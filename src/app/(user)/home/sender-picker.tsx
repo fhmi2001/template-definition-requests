@@ -67,7 +67,7 @@ export function SenderPicker({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("picker.searchPlaceholder")}
-            className="h-12 w-full rounded-xl border border-field bg-white pe-3.5 ps-11 text-body hover:border-field-strong"
+            className="h-12 w-full rounded-xl border border-field bg-surface pe-3.5 ps-11 text-body hover:border-field-strong"
           />
         </div>
       ) : null}
@@ -75,7 +75,7 @@ export function SenderPicker({
       <fieldset className="min-w-0">
         <legend className="sr-only">{t("picker.legend")}</legend>
         {shown.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-line-strong bg-white px-4 py-10 text-center text-small text-muted">{t("picker.noResults")}</p>
+          <p className="rounded-2xl border border-dashed border-line-strong bg-surface px-4 py-10 text-center text-small text-muted">{t("picker.noResults")}</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((s) => {
@@ -84,7 +84,7 @@ export function SenderPicker({
                 <label
                   key={s.id}
                   htmlFor={`sender-${s.id}`}
-                  className={`relative flex min-h-[104px] cursor-pointer flex-col gap-3 rounded-2xl border bg-white p-4 transition-[border-color,box-shadow,background-color] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600 ${
+                  className={`relative flex min-h-[104px] cursor-pointer flex-col gap-3 rounded-2xl border bg-surface p-4 transition-[border-color,box-shadow,background-color] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600 ${
                     isOn ? "border-brand-600 bg-brand-25 shadow-[inset_0_0_0_1px_var(--color-brand-600)]" : "border-line hover:border-field-strong"
                   }`}
                 >
@@ -113,7 +113,7 @@ export function SenderPicker({
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`mt-1.5 flex size-5 flex-none items-center justify-center rounded-full border-2 ${isOn ? "border-brand-600 bg-brand-600 text-white" : "border-field-strong bg-white"}`}
+                      className={`mt-1.5 flex size-5 flex-none items-center justify-center rounded-full border-2 ${isOn ? "border-brand-600 bg-brand-600 text-white" : "border-field-strong bg-surface"}`}
                     >
                       {isOn ? (
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
@@ -137,7 +137,7 @@ export function SenderPicker({
       </fieldset>
 
       {/* شريط الاختيار ثابت أسفل القائمة (لا يطفو فوق البطاقات أثناء التمرير) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 sm:px-5">
         <p aria-live="polite" className="text-small text-muted">
           {chosen ? (
             <>

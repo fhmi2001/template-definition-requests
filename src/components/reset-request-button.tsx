@@ -26,7 +26,7 @@ export function ResetRequestButton({ draftId }: { draftId: string }) {
       <dialog
         ref={dialogRef}
         aria-labelledby={`reset-${draftId}`}
-        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-line bg-white p-6 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
+        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
       >
         <p id={`reset-${draftId}`} className="text-body">
           {t("reset.confirm")}

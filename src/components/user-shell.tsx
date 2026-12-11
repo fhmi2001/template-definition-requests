@@ -34,7 +34,7 @@ async function AccountMenu({ email, clientName }: { email: string; clientName: s
           <path d="M6 9l6 6 6-6" />
         </svg>
       </summary>
-      <div className="absolute end-0 top-full z-30 mt-2 flex w-72 flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.18)]">
+      <div className="absolute end-0 top-full z-30 mt-2 flex w-72 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.18)]">
         <div className="flex flex-col gap-0.5">
           <span className="text-body font-semibold">{clientName}</span>
           <span dir="ltr" className="truncate text-meta text-muted">
@@ -88,7 +88,7 @@ export async function UserShell({
           </div>
         </div>
       ) : null}
-      <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur-md">
         <div className="mx-auto flex min-h-16 w-full max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6">
           <Link href="/home" className="rounded-lg">
             <BrandLogo product={t("app.name")} />

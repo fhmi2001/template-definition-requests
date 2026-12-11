@@ -17,8 +17,8 @@ const SIZES: Record<ButtonSize, string> = {
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-brand-600 text-white shadow-[0_1px_0_rgb(0_0_0/0.08)] hover:bg-brand-700 active:bg-brand-800",
-  secondary: "border border-field bg-white text-ink hover:border-field-strong hover:bg-canvas-2",
-  outline: "border border-brand-600 bg-white text-brand-700 hover:bg-brand-50",
+  secondary: "border border-field bg-surface text-ink hover:border-field-strong hover:bg-canvas-2",
+  outline: "border border-brand-600 bg-surface text-brand-700 hover:bg-brand-50",
   danger: "bg-danger-600 text-white hover:bg-danger-700",
   ghost: "text-ink hover:bg-canvas",
 };
@@ -30,7 +30,7 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
 /** حقل إدخال نصي بنفس الارتفاع والحدود في كل الصفحات. */
 export function inputClass(hasError?: boolean) {
   return cx(
-    "h-12 w-full rounded-xl border bg-white px-3.5 text-body text-ink transition-colors hover:border-field-strong",
+    "h-12 w-full rounded-xl border bg-surface px-3.5 text-body text-ink transition-colors hover:border-field-strong",
     hasError ? "border-danger-600" : "border-field",
   );
 }

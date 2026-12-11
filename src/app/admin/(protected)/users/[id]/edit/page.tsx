@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("users.edit") };
 }
 
-const card = "flex flex-col gap-5 rounded-2xl border border-line bg-white p-6";
+const card = "flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6";
 
 export default async function EditAdminPage({
   params,

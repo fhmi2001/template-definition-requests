@@ -27,7 +27,7 @@ export default async function NewClientPage() {
           <p className="text-small text-muted">{t("clients.new.intro")}</p>
         </div>
       </div>
-      <section aria-label={t("clients.add")} className="rounded-2xl border border-line bg-white p-6">
+      <section aria-label={t("clients.add")} className="rounded-2xl border border-line bg-surface p-6">
         <CreateClientForm />
       </section>
     </div>

@@ -37,7 +37,7 @@ export function AdminUploadForms({ clients }: { clients: { id: string; name: str
       role="tab"
       aria-selected={mode === k}
       onClick={() => setMode(k)}
-      className={`rounded-xl border px-4 py-2 text-small font-semibold ${mode === k ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-white text-ink-2"}`}
+      className={`rounded-xl border px-4 py-2 text-small font-semibold ${mode === k ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line bg-surface text-ink-2"}`}
     >
       {label}
     </button>
@@ -47,7 +47,7 @@ export function AdminUploadForms({ clients }: { clients: { id: string; name: str
     <form action={mode === "excel" ? excelAction : manualAction} className="flex flex-col gap-6">
       {error ? <Alert>{error}</Alert> : null}
 
-      <section className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <h2 className="text-lg font-bold">{t("au.headTitle")}</h2>
         <div className="grid gap-5 md:grid-cols-2">
           <Field id="au-client" label={t("col.client")}>
@@ -82,7 +82,7 @@ export function AdminUploadForms({ clients }: { clients: { id: string; name: str
       </div>
 
       {mode === "excel" ? (
-        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">{t("au.excelHint")}</p>
             {clientId ? (
@@ -112,7 +112,7 @@ export function AdminUploadForms({ clients }: { clients: { id: string; name: str
           </div>
         </section>
       ) : (
-        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
           <p className="text-sm leading-6 text-muted">{t("au.manualHint")}</p>
           <div>
             <SubmitButton pendingText={t("common.working")}>{t("au.startManual")}</SubmitButton>

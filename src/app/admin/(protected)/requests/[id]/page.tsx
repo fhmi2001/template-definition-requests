@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: r ? t("rq.detailTitle", { ref: referenceText(r.referenceNo) }) : t("rq.d.title") };
 }
 
-const card = "flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6";
+const card = "flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6";
 
 export default async function RequestReviewPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();

@@ -31,7 +31,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-5 py-5 sm:px-6">
+    <section aria-labelledby={id} className="flex flex-col gap-1 rounded-2xl border border-line bg-surface px-5 py-5 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="text-title font-bold">
           {title}

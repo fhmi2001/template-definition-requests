@@ -7,7 +7,7 @@ import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
 
 const textareaClass = (err?: boolean) =>
-  `w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm leading-6 ${err ? "border-danger-600" : "border-field"}`;
+  `w-full rounded-xl border bg-surface px-3.5 py-2.5 text-sm leading-6 ${err ? "border-danger-600" : "border-field"}`;
 
 /** نموذج إضافة عميل جديد مع إيميلاته. */
 export function CreateClientForm() {

@@ -31,7 +31,7 @@ export default async function GuidePage() {
       <PageHeader title={t("guide.title")} intro={t("guide.intro")} />
       <ol className="grid gap-3 sm:grid-cols-2">
         {ITEMS.map((it, i) => (
-          <li key={it.title} className="flex gap-3 rounded-2xl border border-line bg-white p-5">
+          <li key={it.title} className="flex gap-3 rounded-2xl border border-line bg-surface p-5">
             <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-small font-bold tabular-nums text-brand-700 ring-1 ring-brand-200">
               {i + 1}
             </span>

@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("rq.title") };
 }
 
-const field = "h-11 w-full min-w-0 rounded-xl border border-field bg-white px-3 text-sm";
+const field = "h-11 w-full min-w-0 rounded-xl border border-field bg-surface px-3 text-sm";
 const label = "text-[13px] font-semibold text-ink-2";
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -90,7 +90,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
         }))}
       />
 
-      <form role="search" aria-label={t("rq.f.label")} className="grid grid-cols-1 gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <form role="search" aria-label={t("rq.f.label")} className="grid grid-cols-1 gap-4 rounded-2xl border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <label htmlFor="q" className={label}>
             {t("rq.f.q")}
@@ -183,10 +183,10 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       </form>
 
       {requests.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-white px-6 py-12 text-center text-sm text-muted">{filtered ? t("rq.noMatch") : t("rq.empty")}</div>
+        <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center text-sm text-muted">{filtered ? t("rq.noMatch") : t("rq.empty")}</div>
       ) : (
         <BulkProvider pageIds={requests.map((r) => r.id)} total={total} filters={filtersQuery(f, { page: 1 }).slice(1)}>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table aria-labelledby="rq-title" className="w-full min-w-[760px] table-auto border-collapse text-sm">
             <thead>
               <tr className="border-b border-line bg-canvas text-[13px] text-ink-2">

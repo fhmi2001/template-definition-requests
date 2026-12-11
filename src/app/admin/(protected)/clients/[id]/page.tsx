@@ -123,14 +123,14 @@ export default async function ClientDetailPage({
 
       {created ? <Alert tone="success">{t("clients.ok.added")}</Alert> : null}
 
-      <section aria-labelledby="info-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="info-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <h2 id="info-title" className="text-lg font-bold">
           {t("clientDetail.info")}
         </h2>
         <EditClientForm clientId={client.id} name={client.name} notes={client.notes} />
       </section>
 
-      <section aria-labelledby="emails-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="emails-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-col gap-1">
           <h2 id="emails-title" className="text-lg font-bold">
             {t("clients.emails")}
@@ -198,7 +198,7 @@ export default async function ClientDetailPage({
         <AddEmailsForm clientId={client.id} />
       </section>
 
-      <section aria-labelledby="senders-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="senders-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-col gap-1">
           <h2 id="senders-title" className="text-lg font-bold">
             {t("clientDetail.senders")}
@@ -265,7 +265,7 @@ export default async function ClientDetailPage({
         <LinkSendersForm clientId={client.id} />
       </section>
 
-      <section aria-labelledby="requests-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="requests-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-col gap-1">
           <h2 id="requests-title" className="text-lg font-bold">
             {t("clientDetail.requests")}
@@ -337,7 +337,7 @@ export default async function ClientDetailPage({
         )}
       </section>
 
-      <section aria-labelledby="danger-title" className="flex flex-col gap-3 rounded-2xl border border-danger-200 bg-white p-6">
+      <section aria-labelledby="danger-title" className="flex flex-col gap-3 rounded-2xl border border-danger-200 bg-surface p-6">
         <h2 id="danger-title" className="text-lg font-bold text-danger-700">
           {t("clientDetail.delete")}
         </h2>

@@ -104,7 +104,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
             {drafts.map((d) => {
               const step = draftStep(d);
               return (
-                <li key={d.id} className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-line-strong bg-white px-5 py-4">
+                <li key={d.id} className="flex items-center justify-between gap-4 rounded-2xl border border-dashed border-line-strong bg-surface px-5 py-4">
                   <div className="flex min-w-0 flex-col gap-1">
                     <span className="flex min-w-0 items-center gap-2">
                       <span dir="ltr" className="truncate font-mono text-id font-semibold">
@@ -132,7 +132,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
       ) : null}
 
       {nothingYet ? (
-        <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-white px-6 py-14 text-center">
+        <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
           <h2 className="text-title font-bold">{t("my.empty.title")}</h2>
           <p className="max-w-[460px] text-body text-muted">{t("my.empty.body")}</p>
           <LinkButton href="/home" variant="primary" className="mt-2">
@@ -164,15 +164,15 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
                 type="search"
                 defaultValue={q}
                 placeholder={t("my.search")}
-                className="h-11 w-full rounded-xl border border-field bg-white pe-3.5 ps-11 text-small hover:border-field-strong"
+                className="h-11 w-full rounded-xl border border-field bg-surface pe-3.5 ps-11 text-small hover:border-field-strong"
               />
             </form>
           </div>
 
           {rows.length === 0 ? (
-            <p className="rounded-2xl border border-line bg-white px-4 py-10 text-center text-small text-muted">{t("my.noResults")}</p>
+            <p className="rounded-2xl border border-line bg-surface px-4 py-10 text-center text-small text-muted">{t("my.noResults")}</p>
           ) : (
-            <ul className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white">
+            <ul className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
               {rows.map((r) => (
                 <li key={r.id} className="border-b border-hair last:border-0">
                   <Link

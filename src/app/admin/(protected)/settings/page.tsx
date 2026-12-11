@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settings.title") };
 }
 
-const card = "rounded-2xl border border-line bg-white p-5";
+const card = "rounded-2xl border border-line bg-surface p-5";
 const th = "px-3 py-2 text-start text-meta font-semibold text-muted";
 const td = "px-3 py-2.5 text-small tabular-nums";
 

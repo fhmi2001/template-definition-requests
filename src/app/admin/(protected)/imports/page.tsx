@@ -61,14 +61,14 @@ export default async function ImportsPage() {
       </div>
 
       <div className="flex flex-wrap items-start gap-5">
-        <section aria-labelledby="upload-title" className="flex min-w-0 flex-[2_1_440px] flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+        <section aria-labelledby="upload-title" className="flex min-w-0 flex-[2_1_440px] flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
           <h2 id="upload-title" className="text-lg font-bold">
             {t("imports.uploadTitle")}
           </h2>
           <UploadForm />
         </section>
 
-        <aside aria-labelledby="rules-title" className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+        <aside aria-labelledby="rules-title" className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
           <h2 id="rules-title" className="text-lg font-bold">
             {t("imports.rulesTitle")}
           </h2>
@@ -96,9 +96,9 @@ export default async function ImportsPage() {
           {t("imports.history")}
         </h2>
         {batches.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-sm text-muted">{t("imports.none")}</div>
+          <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("imports.none")}</div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
             <table aria-labelledby="history-title" className="w-full min-w-[920px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">

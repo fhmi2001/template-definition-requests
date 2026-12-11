@@ -31,7 +31,7 @@ export function TemplateForm({
   const t = useT();
 
   return (
-    <form action={action} className="flex flex-col gap-7 rounded-2xl border border-line bg-white p-5 sm:p-8" noValidate>
+    <form action={action} className="flex flex-col gap-7 rounded-2xl border border-line bg-surface p-5 sm:p-8" noValidate>
       {fromReview ? <input type="hidden" name="from" value="review" /> : null}
       {state.error ? <Alert>{state.error}</Alert> : null}
 
@@ -63,7 +63,7 @@ export function TemplateForm({
             onChange={(e) => setDescription(e.target.value)}
             aria-invalid={!!state.fields?.templateDescription}
             aria-describedby="template-description-count"
-            className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-body ${
+            className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-body ${
               state.fields?.templateDescription || over ? "border-danger-600" : "border-field"
             }`}
           />

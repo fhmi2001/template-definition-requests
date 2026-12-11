@@ -40,7 +40,7 @@ export default async function AdminUploadPreviewPage({ params, searchParams }: {
           <span aria-hidden="true">/</span> <span dir="auto">{imp.fileName}</span>
         </div>
         <h1 className="text-[28px] font-bold">{t(importHasOutcome(imp) ? "ri.resultTitle" : "ri.previewTitle")}</h1>
-        <dl className="flex flex-wrap gap-x-8 gap-y-2 rounded-2xl border border-line bg-white p-4 text-sm">
+        <dl className="flex flex-wrap gap-x-8 gap-y-2 rounded-2xl border border-line bg-surface p-4 text-sm">
           <div>
             <dt className="text-[13px] text-muted">{t("col.client")}</dt>
             <dd className="font-semibold">{imp.client.name}</dd>

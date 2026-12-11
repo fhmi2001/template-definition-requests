@@ -86,7 +86,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
   };
   const pages = loaded ? Math.max(1, Math.ceil(loaded.total / PAGE_SIZE)) : 1;
   const tile = (label: string, value: number, tone: string, to: string) => (
-    <Link href={to} className="flex flex-col gap-2 rounded-2xl border border-line bg-white px-5 py-4 hover:border-line-strong">
+    <Link href={to} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface px-5 py-4 hover:border-line-strong">
       <span className="text-meta font-semibold uppercase tracking-[0.08em] text-subtle">{label}</span>
       <span className={`text-[2rem] font-semibold leading-none tabular-nums ${tone}`}>{formatNumber(value)}</span>
     </Link>
@@ -115,7 +115,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
             {tile(t("logs.tile.all"), loaded.all, "text-ink", href({ level: "", source: "" }))}
           </section>
 
-          <form method="get" action="/admin/settings/logs" className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4">
+          <form method="get" action="/admin/settings/logs" className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4">
             <label className="flex min-w-56 flex-1 flex-col gap-1.5 text-meta font-semibold">
               {t("logs.search")}
               <input name="q" defaultValue={q} dir="auto" placeholder={t("logs.searchHint")} className={inputClass(false)} />
@@ -157,7 +157,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
 
           <p className="text-meta text-muted">{t("logs.count", { n: formatNumber(loaded.total) })}</p>
 
-          <section className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white">
+          <section className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
             {loaded.rows.length === 0 ? <p className="px-5 py-10 text-center text-small text-muted">{t("logs.empty")}</p> : null}
             {loaded.rows.map((r) => (
               <details key={String(r.id)} className="group border-b border-hair last:border-b-0">
@@ -198,7 +198,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
                     <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
                       <dt className="text-subtle">{t("logs.f.stack")}</dt>
                       <dd>
-                        <pre dir="ltr" className="max-h-72 overflow-auto rounded-xl border border-line bg-white p-3 text-start font-mono text-[12px] leading-5">{r.stack}</pre>
+                        <pre dir="ltr" className="max-h-72 overflow-auto rounded-xl border border-line bg-surface p-3 text-start font-mono text-[12px] leading-5">{r.stack}</pre>
                       </dd>
                     </div>
                   ) : null}

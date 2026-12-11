@@ -34,7 +34,7 @@ const STATUS_TEXT: Record<PlanStatus, { preview: MessageKey; done: MessageKey; c
 function Tile({ label, value, tone }: { label: string; value: number; tone?: "brand" | "danger" }) {
   const color = tone === "brand" ? "text-brand-600" : tone === "danger" ? "text-danger-700" : "";
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-4">
+    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
       <span className="text-[13px] leading-5 text-muted">{label}</span>
       <span dir="ltr" className={`font-mono text-[28px] font-medium ${color}`}>
         {formatNumber(value)}
@@ -216,7 +216,7 @@ export default async function ClientImportPreviewPage({
       {plan && totals ? (
         <>
           {!done ? (
-            <section aria-label={t("ci.decision")} className="flex flex-col gap-3 rounded-2xl border border-brand-200 bg-white p-5">
+            <section aria-label={t("ci.decision")} className="flex flex-col gap-3 rounded-2xl border border-brand-200 bg-surface p-5">
               <p className="text-[15px] leading-7">
                 {canApply ? (
                   <>
@@ -257,9 +257,9 @@ export default async function ClientImportPreviewPage({
               />
             </div>
             {clients.length === 0 ? (
-              <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-sm text-muted">{t("ci.noneInTab")}</div>
+              <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("ci.noneInTab")}</div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+              <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table aria-labelledby="clients-title" className="w-full min-w-[900px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
@@ -288,9 +288,9 @@ export default async function ClientImportPreviewPage({
               {t("ci.issues")}
             </h2>
             {issues.length === 0 ? (
-              <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-sm text-muted">{t("ci.noIssues")}</div>
+              <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("ci.noIssues")}</div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+              <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table aria-labelledby="issues-title" className="w-full min-w-[820px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">

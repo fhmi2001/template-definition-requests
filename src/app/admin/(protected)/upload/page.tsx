@@ -43,7 +43,7 @@ export default async function AdminUploadPage() {
         <h2 id="au-recent" className="text-lg font-bold">
           {t("au.recent")}
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead className="bg-canvas-2 text-[13px] text-muted">
               <tr>

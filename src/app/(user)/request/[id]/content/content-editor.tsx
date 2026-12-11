@@ -46,7 +46,7 @@ import { useAutosave, type AutosaveStatus } from "./use-autosave";
 
 type Pledge = { fileName: string; size: number; href: string } | null;
 
-const card = "flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6";
+const card = "flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6";
 /** مهلة التوقف عن الكتابة قبل إظهار الشروط غير المحققة */
 const SETTLE_MS = 900;
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -446,7 +446,7 @@ export function ContentEditor({
             dir="auto"
             placeholder={t("content.placeholder")}
             aria-describedby={signature ? "content-signature content-count" : "content-count"}
-            className={`w-full border bg-white px-3.5 py-3 text-body leading-8 ${signature ? "rounded-t-xl" : "rounded-xl"} ${
+            className={`w-full border bg-surface px-3.5 py-3 text-body leading-8 ${signature ? "rounded-t-xl" : "rounded-xl"} ${
               length > TEMPLATE_MAX_LENGTH ? "border-danger-600" : "border-field"
             }`}
           />
@@ -565,7 +565,7 @@ export function ContentEditor({
                         value={spec.type ?? ""}
                         onChange={(e) => setSpec(i, { type: (e.target.value || null) as VariableType | null })}
                         aria-invalid={!spec.type}
-                        className={`h-11 w-full rounded-xl border bg-white px-3 text-body ${spec.type ? "border-field" : "border-warn-600"}`}
+                        className={`h-11 w-full rounded-xl border bg-surface px-3 text-body ${spec.type ? "border-field" : "border-warn-600"}`}
                       >
                         <option value="">{t("content.chooseType")}</option>
                         {VARIABLE_TYPES.map((v) => (
@@ -590,7 +590,7 @@ export function ContentEditor({
                         value={spec.length ?? ""}
                         onChange={(e) => setSpec(i, { length: e.target.value === "" ? null : Number(e.target.value) })}
                         aria-invalid={!spec.length}
-                        className={`h-11 w-full rounded-xl border bg-white px-3 font-mono text-id ${
+                        className={`h-11 w-full rounded-xl border bg-surface px-3 font-mono text-id ${
                           spec.length && (unlocked || spec.length <= MAX_VARIABLE_LENGTH) ? "border-field" : "border-warn-600"
                         }`}
                       />
@@ -654,7 +654,7 @@ export function ContentEditor({
                     type="button"
                     onClick={() => startTransition(() => removeAction())}
                     disabled={removing}
-                    className="ms-auto inline-flex min-h-11 sm:min-h-9 items-center rounded-lg px-2.5 text-meta font-semibold text-danger-700 hover:bg-white"
+                    className="ms-auto inline-flex min-h-11 sm:min-h-9 items-center rounded-lg px-2.5 text-meta font-semibold text-danger-700 hover:bg-surface"
                   >
                     {removing ? t("common.deleting") : t("common.delete")}
                   </button>
@@ -670,7 +670,7 @@ export function ContentEditor({
                   type="file"
                   accept=".pdf,application/pdf"
                   onChange={(e) => setPledgeFile(e.target.files?.[0] ?? null)}
-                  className="max-w-full text-small file:me-3 file:min-h-10 file:rounded-xl file:border file:border-field file:bg-white file:px-3.5 file:text-small file:font-semibold"
+                  className="max-w-full text-small file:me-3 file:min-h-10 file:rounded-xl file:border file:border-field file:bg-surface file:px-3.5 file:text-small file:font-semibold"
                 />
                 <button
                   type="button"
@@ -784,7 +784,7 @@ export function ContentEditor({
         <dialog
           ref={reviewRef}
           aria-labelledby="review-title"
-          className="m-auto w-[min(92vw,480px)] rounded-2xl border border-line bg-white p-6 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
+          className="m-auto w-[min(92vw,480px)] rounded-2xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)] backdrop:bg-night/50"
         >
           <h2 id="review-title" className="text-title font-bold">
             {t("req.review.title")}

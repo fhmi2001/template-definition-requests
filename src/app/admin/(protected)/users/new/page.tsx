@@ -26,7 +26,7 @@ export default async function NewAdminPage() {
           <p className="text-small text-muted">{t("users.new.intro")}</p>
         </div>
       </div>
-      <section aria-label={t("users.add")} className="rounded-2xl border border-line bg-white p-6">
+      <section aria-label={t("users.add")} className="rounded-2xl border border-line bg-surface p-6">
         <NewAdminForm />
       </section>
     </div>

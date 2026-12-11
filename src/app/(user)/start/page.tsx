@@ -22,7 +22,7 @@ export default async function StartPage() {
       <PageHeader title={t("start.title")} intro={t("start.intro")} />
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {cards.map((c) => (
-          <div key={c.href} className="flex flex-col justify-between gap-5 rounded-2xl border border-line bg-white p-6">
+          <div key={c.href} className="flex flex-col justify-between gap-5 rounded-2xl border border-line bg-surface p-6">
             <div className="flex flex-col gap-2">
               <h2 className="text-title font-bold">{c.title}</h2>
               <p className="text-body text-muted">{c.body}</p>

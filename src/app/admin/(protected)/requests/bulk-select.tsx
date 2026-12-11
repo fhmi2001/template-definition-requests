@@ -139,7 +139,7 @@ export function BulkBar() {
   }
 
   return (
-    <div className="sticky bottom-4 z-10 flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]">
+    <div className="sticky bottom-4 z-10 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]">
     <form action={action} noValidate aria-label={t("rq.bulk.title")} className="flex flex-col gap-4">
       <input type="hidden" name="scope" value={allResults ? "all" : "ids"} />
       {allResults ? <input type="hidden" name="filters" value={filters} /> : [...selected].map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
@@ -203,7 +203,7 @@ export function BulkBar() {
               defaultValue={state.values?.reason ?? ""}
               onChange={(e) => setReasonLength(Array.from(e.target.value).length)}
               aria-invalid={!!state.fields?.reason}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-[15px] leading-7 ${state.fields?.reason ? "border-danger-600" : "border-field"}`}
+              className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] leading-7 ${state.fields?.reason ? "border-danger-600" : "border-field"}`}
             />
             {state.fields?.reason ? (
               <p role="alert" className="text-[13px] text-danger-600">

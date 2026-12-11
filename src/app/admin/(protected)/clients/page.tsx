@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("clients.title") };
 }
 
-const field = "h-11 w-full min-w-0 rounded-xl border border-field bg-white px-3 text-small hover:border-field-strong";
+const field = "h-11 w-full min-w-0 rounded-xl border border-field bg-surface px-3 text-small hover:border-field-strong";
 const label = "text-meta font-semibold text-ink-2";
 const chip = "whitespace-nowrap rounded-md bg-chip px-2 py-0.5 font-mono text-meta";
 
@@ -105,7 +105,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       </div>
 
       {!anyClient ? (
-        <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-white px-6 py-16 text-center">
+        <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-16 text-center">
           <h2 className="text-title font-bold">{t("clients.empty.title")}</h2>
           <p className="max-w-[460px] text-body text-muted">{t("clients.empty")}</p>
           <div className="mt-2 flex flex-wrap justify-center gap-3">
@@ -132,7 +132,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             }))}
           />
 
-          <form role="search" aria-label={t("clients.f.label")} className="grid grid-cols-1 gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
+          <form role="search" aria-label={t("clients.f.label")} className="grid grid-cols-1 gap-4 rounded-2xl border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
             {f.status !== "all" ? <input type="hidden" name="status" value={f.status} /> : null}
             <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
               <label htmlFor="q" className={label}>
@@ -195,7 +195,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             </div>
 
             {clients.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-6 py-14 text-center">
+              <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
                 <h2 className="text-title font-bold">{t("clients.noMatch.title")}</h2>
                 <p className="max-w-[460px] text-body text-muted">{t("clients.noMatch.body")}</p>
                 <Link href="/admin/clients" className="mt-1 inline-flex min-h-11 items-center text-small font-semibold text-brand-700 underline-offset-4 hover:underline">
@@ -203,7 +203,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                 </Link>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+              <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table aria-labelledby="clients-title" className="w-full min-w-[1080px] border-collapse text-small">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-meta text-ink-2">

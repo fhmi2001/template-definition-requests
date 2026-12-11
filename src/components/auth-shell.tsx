@@ -37,7 +37,7 @@ function IntroPanel() {
         <ol className="flex flex-col gap-3">
           {steps.map((s, i) => (
             <li key={s} className="flex items-center gap-3 text-body text-ink-2">
-              <span className="flex size-7 flex-none items-center justify-center rounded-full bg-white font-mono text-meta font-semibold text-brand-700 ring-1 ring-brand-200">
+              <span className="flex size-7 flex-none items-center justify-center rounded-full bg-surface font-mono text-meta font-semibold text-brand-700 ring-1 ring-brand-200">
                 {i + 1}
               </span>
               {s}
@@ -67,7 +67,7 @@ export function AuthShell({ children, footer, dark = false }: { children: ReactN
           <LanguageSwitcher dark />
         </header>
         <main className="flex flex-1 items-center justify-center px-4 pb-16 pt-6">
-          <div className="w-full max-w-[440px] overflow-hidden rounded-2xl rounded-ss-md bg-white shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)]">
+          <div className="w-full max-w-[440px] overflow-hidden rounded-2xl rounded-ss-md bg-surface shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)]">
             <div aria-hidden="true" className="h-1.5 bg-brand-400" />
             <div className="px-6 py-10 sm:px-8">{children}</div>
           </div>
@@ -78,7 +78,7 @@ export function AuthShell({ children, footer, dark = false }: { children: ReactN
   }
 
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <IntroPanel />
       <div className="flex min-h-screen flex-col">
         <header className="flex items-center justify-between gap-3 px-5 py-5 sm:px-8">

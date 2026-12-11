@@ -77,7 +77,7 @@ export function StatusForm({
                     ? "cursor-not-allowed border-dashed border-line bg-canvas text-muted"
                     : on
                       ? "cursor-pointer border-brand-600 bg-brand-50"
-                      : "cursor-pointer border-line bg-white hover:border-field-strong"
+                      : "cursor-pointer border-line bg-surface hover:border-field-strong"
                 }`}
               >
                 <input
@@ -157,7 +157,7 @@ export function StatusForm({
             onChange={(e) => setReasonLength(Array.from(e.target.value).length)}
             aria-invalid={!!reasonError}
             aria-describedby={reasonError ? "reason-error reason-hint" : "reason-hint"}
-            className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-[15px] leading-7 ${reasonError ? "border-danger-600" : "border-field"}`}
+            className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] leading-7 ${reasonError ? "border-danger-600" : "border-field"}`}
           />
           {reasonError ? (
             <p id="reason-error" role="alert" className="text-[13px] text-danger-600">

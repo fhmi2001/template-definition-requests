@@ -66,7 +66,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
       ) : null}
 
       {senders.length === 0 ? (
-        <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-white px-6 py-14 text-center">
+        <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
           <h2 className="text-title font-bold">{t("home.noSenders")}</h2>
           <p className="max-w-[520px] text-body text-muted">{t("home.noSendersHint")}</p>
         </section>

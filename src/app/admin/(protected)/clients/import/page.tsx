@@ -60,7 +60,7 @@ export default async function ClientsImportPage() {
         </div>
       </div>
 
-      <section aria-labelledby="format-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="format-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="format-title" className="text-lg font-bold">
             {t("ci.columns")}
@@ -110,7 +110,7 @@ export default async function ClientsImportPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="upload-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6">
+      <section aria-labelledby="upload-title" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
         <h2 id="upload-title" className="text-lg font-bold">
           {t("ci.upload")}
         </h2>
@@ -122,7 +122,7 @@ export default async function ClientsImportPage() {
           <h2 id="recent-title" className="text-lg font-bold">
             {t("ci.recent")}
           </h2>
-          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
             <table aria-labelledby="recent-title" className="w-full min-w-[720px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">

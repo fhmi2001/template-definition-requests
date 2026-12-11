@@ -146,7 +146,7 @@ export default async function SendersPage({
         </Link>
       </div>
 
-      <details className="group rounded-2xl border border-line bg-white">
+      <details className="group rounded-2xl border border-line bg-surface">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-6 text-lg font-bold">
           {t("senders.addManual")}
           <span aria-hidden="true" className="text-xl text-muted transition-transform group-open:rotate-45">
@@ -178,20 +178,20 @@ export default async function SendersPage({
               type="search"
               defaultValue={q}
               placeholder={t("senders.searchPlaceholder")}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-field bg-white px-3.5 text-sm"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-field bg-surface px-3.5 text-sm"
             />
-            <button type="submit" className="min-h-11 rounded-xl border border-field bg-white px-4 text-sm font-semibold hover:bg-canvas">
+            <button type="submit" className="min-h-11 rounded-xl border border-field bg-surface px-4 text-sm font-semibold hover:bg-canvas">
               {t("common.search")}
             </button>
           </form>
         </div>
 
         {senders.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-white px-6 py-12 text-center text-sm text-muted">
+          <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center text-sm text-muted">
             {q || status !== "all" ? t("senders.noMatch") : t("senders.empty")}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
             <table aria-labelledby="list-title" className="w-full min-w-[960px] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
