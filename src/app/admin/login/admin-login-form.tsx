@@ -56,7 +56,7 @@ export function AdminLoginForm() {
         </div>
       </Field>
 
-      <SubmitButton pendingText={t("adminLogin.checking")} className="h-12 text-base">
+      <SubmitButton pendingText={t("adminLogin.checking")} className="min-h-12 text-base">
         {t("adminLogin.submit")}
       </SubmitButton>
     </form>

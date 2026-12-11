@@ -33,7 +33,7 @@ export function LoginForm() {
       </Field>
 
       <div className="flex flex-col gap-3.5">
-        <SubmitButton pendingText={t("login.sending")} className="h-12 text-body">
+        <SubmitButton pendingText={t("login.sending")} className="min-h-12 text-body">
           {t("login.send")}
         </SubmitButton>
         <p className="text-meta text-muted">{t("login.hint")}</p>

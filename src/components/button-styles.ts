@@ -10,6 +10,10 @@ export type ButtonSize = "md" | "sm";
 const BASE =
   "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 disabled:cursor-not-allowed disabled:opacity-55";
 
+// الأحجام بـmin-h لا h: الارتفاع الثابت يقطع نص الزر حين يلتفّ على أكثر من سطر.
+// عند تكبير النص 200% بالإنجليزي صار «Send verification code» ثلاثة أسطر (135px) في صندوق 96px،
+// فخرج «Send» فوق الصندوق و«code» تحته — أبيض على خلفية بيضاء، أي غير مقروء (WCAG 1.4.4).
+// أي استدعاء يمرّر ارتفاعاً في className يجب أن يمرّره min-h-* كذلك.
 const SIZES: Record<ButtonSize, string> = {
   md: "min-h-11 px-5 text-control",
   sm: "min-h-10 px-4 text-small",
