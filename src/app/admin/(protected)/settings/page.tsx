@@ -131,7 +131,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         ) : null}
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className={`${card} overflow-x-auto p-0`}>
+          {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
+          <div tabIndex={0} className={`${card} overflow-x-auto p-0`}>
             <h3 className="px-5 pt-4 text-small font-bold">{t("ai.report.daily")}</h3>
             <table className="mt-2 w-full">
               <thead>
@@ -161,7 +162,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </table>
           </div>
 
-          <div className={`${card} overflow-x-auto p-0`}>
+          <div tabIndex={0} className={`${card} overflow-x-auto p-0`}>
             <h3 className="px-5 pt-4 text-small font-bold">{t("ai.report.recent")}</h3>
             <table className="mt-2 w-full">
               <thead>

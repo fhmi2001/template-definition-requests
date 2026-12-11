@@ -184,7 +184,8 @@ export default async function ImportReportPage({
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+                {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
+                <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
                   <table aria-labelledby="issues-title" className="w-full min-w-[900px] border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">

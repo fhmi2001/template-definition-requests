@@ -166,7 +166,8 @@ export async function ImportPreviewBody({ imp, tabParam, base, admin = false }: 
         ))}
       </nav>
 
-      <section className="overflow-x-auto rounded-2xl border border-line bg-surface">
+      {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
+      <section tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
         <table className="w-full min-w-[880px] table-fixed border-collapse text-small">
           <colgroup>
             <col className="w-[44px]" />

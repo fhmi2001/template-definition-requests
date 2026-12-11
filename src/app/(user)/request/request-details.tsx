@@ -128,8 +128,9 @@ export async function RequestDetails({
             <TemplatePreview text={(r.content ?? "").replace(/\s+$/, "")} specs={r.specs} signature={r.signature} />
           </MessageBubble>
         </div>
+        {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
         {r.specs.length ? (
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div tabIndex={0} className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full border-collapse text-small">
               <caption className="sr-only">{t("content.varsTitle")}</caption>
               <thead>

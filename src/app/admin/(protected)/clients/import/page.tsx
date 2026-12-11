@@ -77,7 +77,8 @@ export default async function ClientsImportPage() {
             {t("ci.downloadTemplate")}
           </a>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-line">
+        {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
+        <div tabIndex={0} className="overflow-x-auto rounded-xl border border-line">
           <table aria-labelledby="format-title" className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">

@@ -256,10 +256,11 @@ export default async function ClientImportPreviewPage({
                 }))}
               />
             </div>
+            {/* tabIndex=0: الجدول أوسع من حاويته على الشاشات الضيّقة ولا يحتوي عنصراً قابلاً للتركيز، فبدونه لا يستطيع مستخدم لوحة المفاتيح تمريره لرؤية الأعمدة الأخيرة. */}
             {clients.length === 0 ? (
               <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("ci.noneInTab")}</div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table aria-labelledby="clients-title" className="w-full min-w-[900px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
@@ -290,7 +291,7 @@ export default async function ClientImportPreviewPage({
             {issues.length === 0 ? (
               <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center text-sm text-muted">{t("ci.noIssues")}</div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table aria-labelledby="issues-title" className="w-full min-w-[820px] border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
