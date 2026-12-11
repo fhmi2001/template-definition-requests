@@ -128,7 +128,7 @@ export function StatusForm({
             defaultValue={state.values?.authorityRef ?? authorityRef ?? ""}
             aria-invalid={!!refError}
             aria-describedby={refError ? "authorityRef-error authorityRef-hint" : "authorityRef-hint"}
-            className={`${inputClass(!!refError)} text-left font-mono`}
+            className={`${inputClass(!!refError)} font-mono`}
           />
           {refError ? (
             <p id="authorityRef-error" role="alert" className="text-[13px] text-danger-600">

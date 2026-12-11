@@ -30,7 +30,7 @@ export function LoginForm() {
           required
           aria-invalid={state.fields?.email ? true : undefined}
           aria-describedby={state.fields?.email ? "email-error" : undefined}
-          className={`${inputClass(!!state.fields?.email)} text-left`}
+          className={inputClass(!!state.fields?.email)}
         />
       </Field>
 

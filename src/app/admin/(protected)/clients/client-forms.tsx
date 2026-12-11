@@ -58,7 +58,7 @@ export function CreateClientForm() {
           rows={3}
           placeholder={"user1@company.com\nuser2@company.com"}
           defaultValue={state.ok ? "" : (state.values?.emails ?? "")}
-          className={`${textareaClass(!!state.fields?.emails)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.emails)} font-mono`}
         />
       </Field>
 
@@ -75,7 +75,7 @@ export function CreateClientForm() {
           rows={3}
           placeholder={"SenderName\nOtherSender"}
           defaultValue={state.ok ? "" : (state.values?.senderNames ?? "")}
-          className={`${textareaClass(!!state.fields?.senderNames)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.senderNames)} font-mono`}
         />
       </Field>
 
@@ -143,7 +143,7 @@ export function AddEmailsForm({ clientId }: { clientId: string }) {
           rows={2}
           placeholder="name@company.com"
           defaultValue={state.ok ? "" : (state.values?.emails ?? "")}
-          className={`${textareaClass(!!state.fields?.emails)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.emails)} font-mono`}
         />
       </Field>
       <div>
@@ -179,7 +179,7 @@ export function LinkSendersForm({ clientId }: { clientId: string }) {
           rows={2}
           placeholder="SenderName"
           defaultValue={state.ok ? "" : (state.values?.names ?? "")}
-          className={`${textareaClass(!!state.fields?.names)} text-left font-mono`}
+          className={`${textareaClass(!!state.fields?.names)} font-mono`}
         />
       </Field>
       <div>

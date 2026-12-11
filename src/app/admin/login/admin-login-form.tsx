@@ -26,7 +26,7 @@ export function AdminLoginForm() {
           spellCheck={false}
           defaultValue={state.values?.username ?? ""}
           required
-          className={`${inputClass(!!state.fields?.username)} text-left font-mono`}
+          className={`${inputClass(!!state.fields?.username)} font-mono`}
         />
       </Field>
 
@@ -39,7 +39,7 @@ export function AdminLoginForm() {
             dir="ltr"
             autoComplete="current-password"
             required
-            className="h-[46px] min-w-0 flex-1 px-3.5 text-left font-mono text-base outline-none"
+            className="h-[46px] min-w-0 flex-1 px-3.5 font-mono text-base outline-none"
           />
           <button
             type="button"
