@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
 import { uuidSchema } from "@/lib/validation";
@@ -31,7 +31,12 @@ type StatusKey = keyof typeof STATUS;
 const DASH_TABS = ["today", "performance", "rejection", "clients", "team", "compliance", "ai"] as const;
 type DashTab = (typeof DASH_TABS)[number];
 
-const card = "rounded-2xl border border-line bg-white";
+/** حلقة نسبة التبنّي: نصف القطر ومحيط الدائرة (لرسم القوس بالحركة). */
+const RING_R = 50;
+const RING_LEN = 2 * Math.PI * RING_R;
+const pctOf0 = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
+
+const card = "dash-in rounded-2xl border border-line bg-white";
 const eyebrow = "text-meta font-semibold uppercase tracking-[0.08em] text-subtle";
 
 /** مدة بالأيام بصيغة مقروءة: أقل من يوم تُعرض بالساعات. */
@@ -82,8 +87,8 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
           <g key={p.key}>
             <title>{`${short.format(p.label)} · ${labels.incoming}: ${p.incoming} · ${labels.done}: ${p.done}`}</title>
             <rect x={cx - slot / 2} y={pad.top} width={slot} height={innerH} fill="transparent" />
-            <rect x={cx - bar - 1} y={y(p.incoming)} width={bar} height={Math.max(0, pad.top + innerH - y(p.incoming))} rx="2" className="fill-info-700" />
-            <rect x={cx + 1} y={y(p.done)} width={bar} height={Math.max(0, pad.top + innerH - y(p.done))} rx="2" className="fill-brand-400" />
+            <rect x={cx - bar - 1} y={y(p.incoming)} width={bar} height={Math.max(0, pad.top + innerH - y(p.incoming))} rx="2" className="dash-bar fill-info-700" style={{ animationDelay: `${Math.min(i * 18, 600)}ms` }} />
+            <rect x={cx + 1} y={y(p.done)} width={bar} height={Math.max(0, pad.top + innerH - y(p.done))} rx="2" className="dash-bar fill-brand-400" style={{ animationDelay: `${Math.min(i * 18, 600) + 60}ms` }} />
             {showValues && p.incoming ? (
               <text x={cx - bar / 2 - 1} y={y(p.incoming) - 5} textAnchor="middle" className="fill-info-700 text-[11px] font-semibold tabular-nums">
                 {p.incoming}
@@ -130,6 +135,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const varMax = Math.max(1, ...d.exceptions.varBuckets);
   const flowIncoming = d.flow.reduce((s, p) => s + p.incoming, 0);
   const flowDone = d.flow.reduce((s, p) => s + p.done, 0);
+  const adoptionPct = pctOf0(d.adoption.withRequests, d.adoption.total);
   const overallRate = d.counts.APPROVED + d.counts.REJECTED ? Math.round((d.counts.APPROVED / (d.counts.APPROVED + d.counts.REJECTED)) * 100) : null;
   const pctOf = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
@@ -144,7 +150,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <span className="min-w-8 text-end font-semibold">{formatNumber(opts.value)}</span>
           </span>
         </span>
-        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-hair" aria-hidden="true">
+        <span className="block h-1.5 w-full overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
           <span className={`block h-full rounded-full ${opts.tone ?? "bg-night"}`} style={{ width: `${Math.max(2, (opts.value / Math.max(1, opts.max)) * 100)}%` }} />
         </span>
       </>
@@ -171,7 +177,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <span className={`min-w-10 text-end font-semibold ${s.rejected ? "text-danger-700" : "text-brand-700"}`}>{pctOf(s.rejected, n)}%</span>
           </span>
         </span>
-        <span className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-hair" aria-hidden="true">
+        <span className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
           {s.approved ? <span className="bg-brand-400" style={{ width: `${(s.approved / n) * 100}%` }} /> : null}
           {s.rejected ? <span className="bg-danger-600" style={{ width: `${(s.rejected / n) * 100}%` }} /> : null}
         </span>
@@ -194,7 +200,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     );
     const cls = `relative flex flex-col gap-3 ${card} px-5 py-4 ps-6`;
     return opts.href ? (
-      <Link href={opts.href} className={`${cls} transition-shadow hover:border-line-strong hover:shadow-[0_6px_20px_-12px_rgba(45,45,45,0.35)]`}>
+      <Link href={opts.href} className={`${cls} dash-lift hover:border-line-strong hover:shadow-[0_6px_20px_-12px_rgba(45,45,45,0.35)]`}>
         {body}
       </Link>
     ) : (
@@ -342,7 +348,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               }`}
             >
               {t(`dash.tab.${k}`)}
-              {badge ? <span className="rounded-full bg-danger-50 px-2 py-0.5 text-meta font-bold tabular-nums text-danger-700">{formatNumber(badge)}</span> : null}
+              {badge ? <span className="dash-pulse rounded-full bg-danger-50 px-2 py-0.5 text-meta font-bold tabular-nums text-danger-700">{formatNumber(badge)}</span> : null}
             </Link>
           );
         })}
@@ -350,6 +356,64 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
       {tab === "today" ? (
       <>
+      {/* تبنّي المنصة: نسبة العملاء الذين سجّلوا قوالب من إجمالي العملاء المفعّلين */}
+      <section aria-labelledby="dash-adoption" className={`${card} grid items-center gap-8 p-6 md:grid-cols-[auto_minmax(0,1fr)]`}>
+        <div className="relative mx-auto size-44 flex-none">
+          <svg viewBox="0 0 120 120" className="size-full -rotate-90" role="img" aria-label={`${adoptionPct}%`}>
+            <circle cx="60" cy="60" r={RING_R} fill="none" strokeWidth="11" className="stroke-hair" />
+            <circle
+              cx="60"
+              cy="60"
+              r={RING_R}
+              fill="none"
+              strokeWidth="11"
+              strokeLinecap="round"
+              className="dash-ring stroke-brand-600"
+              style={{ "--ring-len": RING_LEN, "--ring-off": RING_LEN * (1 - adoptionPct / 100) } as CSSProperties}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
+            <span className="text-[2.5rem] font-semibold leading-none tabular-nums tracking-tight text-brand-700" dir="ltr">{adoptionPct}%</span>
+            <span className="text-meta text-muted">{t("dash.adopt.ringLabel")}</span>
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            <h2 id="dash-adoption" className="text-title font-bold">{t("dash.adopt.title")}</h2>
+            <p className="text-meta text-muted">{t("dash.adopt.intro", { n: formatNumber(d.adoption.total) })}</p>
+          </div>
+          <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
+            {d.adoption.withRequests ? <span className="bg-brand-600" style={{ width: `${pctOf(d.adoption.withRequests, d.adoption.total)}%` }} /> : null}
+            {d.adoption.without ? <span className="bg-warn-600" style={{ width: `${pctOf(d.adoption.without, d.adoption.total)}%` }} /> : null}
+          </div>
+          <dl className="grid gap-4 sm:grid-cols-3">
+            {([
+              ["dash.adopt.with", d.adoption.withRequests, "bg-brand-600", "text-brand-700", null],
+              ["dash.adopt.without", d.adoption.without, "bg-warn-600", "text-warn-700", "/admin/clients/export.xlsx?idle=1"],
+              ["dash.adopt.approved", d.adoption.withApproved, "bg-brand-300", "text-ink", null],
+            ] as const).map(([k, n, dot, tone, download]) => (
+              <div key={k} className="flex flex-col gap-1.5">
+                <dt className="flex items-center gap-2 text-meta text-muted">
+                  <span className={`size-2.5 rounded-full ${dot}`} aria-hidden="true" />
+                  {t(k)}
+                </dt>
+                <dd className="flex items-baseline gap-2.5">
+                  <span className={`text-[1.75rem] font-semibold leading-none tabular-nums ${tone}`}>{formatNumber(n)}</span>
+                  <span className="text-meta tabular-nums text-subtle">{pctOf(n, d.adoption.total)}%</span>
+                </dd>
+                {download && n ? (
+                  <dd>
+                    <a href={download} className="text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
+                      {t("dash.cl.idleExport")}
+                    </a>
+                  </dd>
+                ) : null}
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* 2) ما يحتاج تصرفاً */}
         <section aria-labelledby="dash-attention" className={`${card} flex flex-col gap-5 p-6`}>
@@ -370,7 +434,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             <h2 id="dash-status" className="text-title font-bold">{t("dash.status.title")}</h2>
             <span className="text-meta tabular-nums text-muted">{t("dash.status.total", { n: formatNumber(totalAll) })}</span>
           </div>
-          <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair" aria-hidden="true">
+          <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
             {(Object.keys(STATUS) as StatusKey[]).map((s) => (d.counts[s] ? <span key={s} className={STATUS[s].dot} style={{ width: `${(d.counts[s] / Math.max(1, totalAll)) * 100}%` }} /> : null))}
           </div>
           <ul className="flex flex-col">
@@ -474,7 +538,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             </div>
             {sentShare !== null ? (
               <div className="flex flex-col gap-2 border-t border-hair px-6 py-5">
-                <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-hair" aria-hidden="true">
+                <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
                   <span className="bg-info-700" style={{ width: `${sentShare}%` }} />
                   <span className="bg-warn-600" style={{ width: `${100 - sentShare}%` }} />
                 </div>
@@ -582,7 +646,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </div>
           {methodTotal ? (
             <>
-              <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair" aria-hidden="true">
+              <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
                 {d.method.manual ? <span className="bg-info-700" style={{ width: `${(d.method.manual / methodTotal) * 100}%` }} /> : null}
                 {d.method.excel ? <span className="bg-brand-400" style={{ width: `${(d.method.excel / methodTotal) * 100}%` }} /> : null}
                 {d.method.admin ? <span className="bg-warn-600" style={{ width: `${(d.method.admin / methodTotal) * 100}%` }} /> : null}
@@ -727,7 +791,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               {d.exceptions.varBuckets.map((n, i) => (
                 <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                   <span className="text-meta font-semibold tabular-nums text-ink-2">{formatNumber(n)}</span>
-                  <span className={`w-full rounded-t-md ${i > 2 ? "bg-warn-600" : "bg-night"}`} style={{ height: `${Math.max(n ? 3 : 0, (n / varMax) * 100)}%` }} />
+                  <span className={`dash-grow-y w-full rounded-t-md ${i > 2 ? "bg-warn-600" : "bg-night"}`} style={{ animationDelay: `${i * 60}ms`, height: `${Math.max(n ? 3 : 0, (n / varMax) * 100)}%` }} />
                   <span className="text-meta tabular-nums text-subtle" dir="ltr">{i === 6 ? "6+" : i}</span>
                 </div>
               ))}
@@ -769,7 +833,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             </span>
           </div>
           {budgetPct !== null ? (
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-hair" aria-hidden="true">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
               <span className={`block h-full rounded-full ${budgetPct >= 90 ? "bg-danger-600" : budgetPct >= 70 ? "bg-warn-600" : "bg-brand-400"}`} style={{ width: `${Math.max(1, budgetPct)}%` }} />
             </div>
           ) : null}
