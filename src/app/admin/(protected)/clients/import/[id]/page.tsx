@@ -35,7 +35,7 @@ function Tile({ label, value, tone }: { label: string; value: number; tone?: "br
   const color = tone === "brand" ? "text-brand-600" : tone === "danger" ? "text-danger-700" : "";
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
-      <span className="text-[13px] leading-5 text-muted">{label}</span>
+      <span className="text-meta leading-5 text-muted">{label}</span>
       <span dir="ltr" className={`font-mono text-[28px] font-medium ${color}`}>
         {formatNumber(value)}
       </span>
@@ -55,7 +55,7 @@ async function ClientRow({ c, done }: { c: PlanClient; done: boolean }) {
   return (
     <tr className="border-b border-hair align-top last:border-0">
       <td className="px-4 py-3">
-        <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${st.cls}`}>{t(done ? st.done : st.preview)}</span>
+        <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-meta font-semibold ${st.cls}`}>{t(done ? st.done : st.preview)}</span>
       </td>
       <td className="px-4 py-3">
         {c.clientId && (done || c.status !== "create") ? (
@@ -65,7 +65,7 @@ async function ClientRow({ c, done }: { c: PlanClient; done: boolean }) {
         ) : (
           <span className="font-semibold">{c.name}</span>
         )}
-        <div className="mt-0.5 text-[13px] text-muted">
+        <div className="mt-0.5 text-meta text-muted">
           {rowsText(t, c.rows)}
           {c.clientId && c.status !== "create" ? t("ci.existingClient") : ""}
           {c.clientActive === false ? t("ci.disabledSuffix") : ""}
@@ -81,7 +81,7 @@ async function ClientRow({ c, done }: { c: PlanClient; done: boolean }) {
             ))}
           </ul>
         ) : null}
-        {c.keptEmails.length ? <div className="mt-0.5 text-[13px] text-muted">{t("ci.keptEmails", { n: formatNumber(c.keptEmails.length) })}</div> : null}
+        {c.keptEmails.length ? <div className="mt-0.5 text-meta text-muted">{t("ci.keptEmails", { n: formatNumber(c.keptEmails.length) })}</div> : null}
         {!(showAdds && c.addEmails.length) && !c.keptEmails.length ? <span className="text-muted">—</span> : null}
       </td>
       <td className="px-4 py-3">
@@ -94,7 +94,7 @@ async function ClientRow({ c, done }: { c: PlanClient; done: boolean }) {
             ))}
           </ul>
         ) : null}
-        {c.keptSenders.length ? <div className="mt-0.5 text-[13px] text-muted">{t("ci.keptSenders", { n: formatNumber(c.keptSenders.length) })}</div> : null}
+        {c.keptSenders.length ? <div className="mt-0.5 text-meta text-muted">{t("ci.keptSenders", { n: formatNumber(c.keptSenders.length) })}</div> : null}
         {!(showAdds && c.addSenders.length) && !c.keptSenders.length ? <span className="text-muted">—</span> : null}
       </td>
       <td dir="ltr" className="px-4 py-3 font-mono">
@@ -168,7 +168,7 @@ export default async function ClientImportPreviewPage({
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
+        <div className="text-meta text-muted">
           <Link href="/admin/clients" className="text-brand-600 underline-offset-4 hover:underline">
             {t("clients.title")}
           </Link>{" "}
@@ -262,7 +262,7 @@ export default async function ClientImportPreviewPage({
               <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table aria-labelledby="clients-title" className="w-full min-w-[900px] border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                    <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                       <th scope="col" className="px-4 py-3 font-semibold">{t("col.status")}</th>
                       <th scope="col" className="px-4 py-3 font-semibold">{t("col.client")}</th>
                       <th scope="col" className="px-4 py-3 font-semibold">{t(done ? "ci.th.addedEmails" : "ci.th.newEmails")}</th>
@@ -280,7 +280,7 @@ export default async function ClientImportPreviewPage({
                 </table>
               </div>
             )}
-            {clients.length > SHOWN ? <p className="text-[13px] text-muted">{t("ci.showingClients", { shown: formatNumber(SHOWN), total: formatNumber(clients.length) })}</p> : null}
+            {clients.length > SHOWN ? <p className="text-meta text-muted">{t("ci.showingClients", { shown: formatNumber(SHOWN), total: formatNumber(clients.length) })}</p> : null}
           </section>
 
           <section aria-labelledby="issues-title" className="flex flex-col gap-4">
@@ -293,7 +293,7 @@ export default async function ClientImportPreviewPage({
               <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <table aria-labelledby="issues-title" className="w-full min-w-[820px] border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                    <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                       <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.row")}</th>
                       <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.column")}</th>
                       <th scope="col" className="px-4 py-3 font-semibold">{t("details.type")}</th>
@@ -305,18 +305,18 @@ export default async function ClientImportPreviewPage({
                     {issues.slice(0, SHOWN).map((i, n) => (
                       <tr key={n} className="border-b border-hair last:border-0">
                         <td dir="ltr" className="px-4 py-2.5 font-mono">{i.row || "—"}</td>
-                        <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-[13px]">{i.column ?? "—"}</td>
+                        <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-meta">{i.column ?? "—"}</td>
                         <td className="px-4 py-2.5">
                           {i.severity === "ERROR" ? (
-                            <span className="whitespace-nowrap rounded-full bg-danger-50 px-2.5 py-0.5 text-[13px] font-semibold text-danger-700">{t("ci.notImported")}</span>
+                            <span className="whitespace-nowrap rounded-full bg-danger-50 px-2.5 py-0.5 text-meta font-semibold text-danger-700">{t("ci.notImported")}</span>
                           ) : (
-                            <span className="whitespace-nowrap rounded-full bg-warn-50 px-2.5 py-0.5 text-[13px] font-semibold text-warn-700">{t("ci.warning")}</span>
+                            <span className="whitespace-nowrap rounded-full bg-warn-50 px-2.5 py-0.5 text-meta font-semibold text-warn-700">{t("ci.warning")}</span>
                           )}
                         </td>
                         <td className="px-4 py-2.5 leading-6 text-ink-2">{translateStored(locale, i.message)}</td>
                         <td
                           dir={i.value && !ARABIC.test(i.value) ? "ltr" : undefined}
-                          className={`px-4 py-2.5 text-[13px] [overflow-wrap:anywhere] ${i.value && !ARABIC.test(i.value) ? "font-mono" : ""}`}
+                          className={`px-4 py-2.5 text-meta [overflow-wrap:anywhere] ${i.value && !ARABIC.test(i.value) ? "font-mono" : ""}`}
                         >
                           {i.value ?? "—"}
                         </td>
@@ -326,7 +326,7 @@ export default async function ClientImportPreviewPage({
                 </table>
               </div>
             )}
-            {issues.length > SHOWN ? <p className="text-[13px] text-muted">{t("ci.showing", { shown: formatNumber(SHOWN), total: formatNumber(issues.length) })}</p> : null}
+            {issues.length > SHOWN ? <p className="text-meta text-muted">{t("ci.showing", { shown: formatNumber(SHOWN), total: formatNumber(issues.length) })}</p> : null}
           </section>
         </>
       ) : null}

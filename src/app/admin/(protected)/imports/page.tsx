@@ -56,7 +56,7 @@ export default async function ImportsPage() {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] font-bold">{t("imports.title")}</h1>
+        <h1 className="text-page font-bold">{t("imports.title")}</h1>
         <p className="text-sm leading-6 text-muted">{t("imports.intro")}</p>
       </div>
 
@@ -81,12 +81,12 @@ export default async function ImportsPage() {
             <summary className="cursor-pointer font-semibold text-brand-600">{t("imports.readColumns", { n: READ_COLUMNS.length })}</summary>
             <div dir="ltr" className={`mt-3 flex flex-wrap gap-1.5 ${locale === "ar" ? "justify-end" : ""}`}>
               {READ_COLUMNS.map((c) => (
-                <span key={c} className="rounded-md bg-chip px-2 py-0.5 font-mono text-[13px]">
+                <span key={c} className="rounded-md bg-chip px-2 py-0.5 font-mono text-meta">
                   {c}
                 </span>
               ))}
             </div>
-            <p className="mt-2 text-[13px] text-muted">{t("imports.otherIgnored")}</p>
+            <p className="mt-2 text-meta text-muted">{t("imports.otherIgnored")}</p>
           </details>
         </aside>
       </div>
@@ -101,7 +101,7 @@ export default async function ImportsPage() {
           <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
             <table aria-labelledby="history-title" className="w-full min-w-[920px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                   <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.file")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.date")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("imports.th.by")}</th>
@@ -118,11 +118,11 @@ export default async function ImportsPage() {
                   const done = b.status === "COMPLETED" || b.status === "COMPLETED_WITH_ERRORS";
                   return (
                     <tr key={b.id} className="border-b border-hair last:border-0">
-                      <td dir="ltr" className="max-w-[260px] truncate px-4 py-3 font-mono text-[13px]" title={b.fileName}>
+                      <td dir="ltr" className="max-w-[260px] truncate px-4 py-3 font-mono text-meta" title={b.fileName}>
                         {b.fileName}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-[13px] text-muted">{formatDateTime(b.startedAt, locale)}</td>
-                      <td dir="ltr" className="px-4 py-3 font-mono text-[13px]">{b.uploadedBy.username}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-meta text-muted">{formatDateTime(b.startedAt, locale)}</td>
+                      <td dir="ltr" className="px-4 py-3 font-mono text-meta">{b.uploadedBy.username}</td>
                       <td dir="ltr" className="px-4 py-3 font-mono">{done ? formatNumber(b.paidRows) : "—"}</td>
                       <td dir="ltr" className="px-4 py-3 font-mono">{done ? formatNumber(b.insertedCount) : "—"}</td>
                       <td dir="ltr" className="px-4 py-3 font-mono">{done ? formatNumber(b.updatedCount) : "—"}</td>

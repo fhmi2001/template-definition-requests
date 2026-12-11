@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 function Row({ label, children, ltr }: { label: string; children: React.ReactNode; ltr?: boolean }) {
   return (
     <div className="flex flex-col gap-1 border-b border-hair py-3 sm:flex-row sm:gap-4">
-      <dt className="text-[13px] text-muted sm:w-48 sm:flex-none">{label}</dt>
+      <dt className="text-meta text-muted sm:w-48 sm:flex-none">{label}</dt>
       <dd dir={ltr ? "ltr" : undefined} className={`min-w-0 break-words text-sm ${ltr ? "font-mono" : ""}`}>
         {children ?? <span className="text-muted">—</span>}
       </dd>
@@ -51,7 +51,7 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
+        <div className="text-meta text-muted">
           <Link href="/admin/senders" className="text-brand-600 underline-offset-4 hover:underline">
             {t("senders.title")}
           </Link>{" "}
@@ -64,7 +64,7 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
             </h1>
             <div className="flex flex-wrap items-center gap-2">
               <SenderStatusChip status={status} />
-              <span className="rounded-md bg-chip px-2 py-0.5 text-[13px] font-semibold text-ink-2">
+              <span className="rounded-md bg-chip px-2 py-0.5 text-meta font-semibold text-ink-2">
                 {linked ? t("senderDetail.fromExcel") : t("senderDetail.manual")}
               </span>
             </div>
@@ -105,7 +105,7 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
             {t("senderDetail.lastPaid")}
           </h2>
           {s.lastImport ? (
-            <span className="text-[13px] text-muted">
+            <span className="text-meta text-muted">
               {t("senderDetail.lastSeen")}{" "}
               <Link href={`/admin/imports/${s.lastImport.id}`} className="text-brand-600 underline-offset-4 hover:underline">
                 {formatDateTime(s.lastImport.startedAt, locale)}

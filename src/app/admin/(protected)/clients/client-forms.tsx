@@ -203,9 +203,9 @@ export function MobileForm({ userId, mobile }: { userId: string; mobile: string 
           aria-label={t("col.mobile")}
           placeholder="9665XXXXXXXX"
           defaultValue={state.values?.mobile ?? mobile ?? ""}
-          className={`${inputClass(!!state.fields?.mobile)} min-h-10 w-40 font-mono text-[13px]`}
+          className={`${inputClass(!!state.fields?.mobile)} min-h-10 w-40 font-mono text-meta`}
         />
-        <SubmitButton className="min-h-10 px-3 text-[13px]">{t("common.save")}</SubmitButton>
+        <SubmitButton className="min-h-10 px-3 text-meta">{t("common.save")}</SubmitButton>
       </div>
       {state.fields?.mobile ? <p className="text-[12px] text-danger-600">{state.fields.mobile}</p> : null}
       {state.ok && state.message ? <p className="text-[12px] text-brand-700">{state.message}</p> : null}

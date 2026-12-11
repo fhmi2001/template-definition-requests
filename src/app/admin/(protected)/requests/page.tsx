@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const field = "h-11 w-full min-w-0 rounded-xl border border-field bg-surface px-3 text-sm";
-const label = "text-[13px] font-semibold text-ink-2";
+const label = "text-meta font-semibold text-ink-2";
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireAdmin();
@@ -65,7 +65,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
     <div className="flex flex-col gap-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-[680px] flex-col gap-1.5">
-          <h1 id="rq-title" className="text-[28px] font-bold">{t("rq.title")}</h1>
+          <h1 id="rq-title" className="text-page font-bold">{t("rq.title")}</h1>
           <p className="text-sm leading-6 text-muted">{t("rq.intro")}</p>
         </div>
         <a
@@ -189,7 +189,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
         <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table aria-labelledby="rq-title" className="w-full min-w-[760px] table-auto border-collapse text-sm">
             <thead>
-              <tr className="border-b border-line bg-canvas text-[13px] text-ink-2">
+              <tr className="border-b border-line bg-canvas text-meta text-ink-2">
                 <th scope="col" className="w-10 px-3 py-3">
                   <HeadCheck />
                 </th>
@@ -215,24 +215,24 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                       {referenceText(r.referenceNo)}
                     </Link>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-[13px] text-muted">{formatDateTime(r.submittedAt, locale)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-meta text-muted">{formatDateTime(r.submittedAt, locale)}</td>
                   <td className="px-3 py-3 font-semibold leading-6">{r.client.name}</td>
                   <td className="px-3 py-3 leading-6">
                     <div dir="ltr" className="font-mono font-medium">
                       {r.senderName}
                     </div>
-                    {r.senderType ? <div className="text-[13px] text-muted">{senderTypeDisplay(t, r.senderType)}</div> : null}
+                    {r.senderType ? <div className="text-meta text-muted">{senderTypeDisplay(t, r.senderType)}</div> : null}
                   </td>
                   <td className="px-3 py-3">{r.customerType ? customerTypeLabel(t, r.customerType) : "—"}</td>
                   <td className="px-3 py-3">
                     {r.reviewStatus ? (
-                      <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>
+                      <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-meta font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>
                         {t(`rv.${r.reviewStatus}`)}
                       </span>
                     ) : (
                       "—"
                     )}
-                    {r.reviewedAt ? <div className="mt-1 whitespace-nowrap text-[13px] text-muted">{formatDateTime(r.reviewedAt, locale)}</div> : null}
+                    {r.reviewedAt ? <div className="mt-1 whitespace-nowrap text-meta text-muted">{formatDateTime(r.reviewedAt, locale)}</div> : null}
                     {/* آخر طلب غيّر المشرف حالته: يُظلَّل الصف ويظهر «كانت: …» لثوانٍ */}
                     <RecentChangeNote id={r.id} status={r.reviewStatus} labels={statusLabels} wasLabel={t("rq.was")} />
                   </td>

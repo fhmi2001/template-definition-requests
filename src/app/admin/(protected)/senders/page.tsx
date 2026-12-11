@@ -126,7 +126,7 @@ export default async function SendersPage({
     <div className="flex flex-col gap-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] font-bold">{t("senders.title")}</h1>
+          <h1 className="text-page font-bold">{t("senders.title")}</h1>
           <p className="text-sm leading-6 text-muted">
             {lastImport ? (
               <>
@@ -194,7 +194,7 @@ export default async function SendersPage({
           <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
             <table aria-labelledby="list-title" className="w-full min-w-[960px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.sender")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.client")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.senderType")}</th>
@@ -208,12 +208,12 @@ export default async function SendersPage({
                   <tr key={s.id} className="border-b border-hair align-top last:border-0">
                     <td className="px-4 py-3">
                       <div dir="ltr" className="font-mono font-medium">{s.name}</div>
-                      {s.description ? <div className="mt-1 text-[13px] text-muted">{s.description}</div> : null}
+                      {s.description ? <div className="mt-1 text-meta text-muted">{s.description}</div> : null}
                     </td>
                     <td className="px-4 py-3 leading-6">
                       {s.clientName ?? <span className="text-muted">—</span>}
-                      {s.customerType ? <div className="text-[13px] text-muted">{customerTypeLabel(t, s.customerType)}</div> : null}
-                      <div className="mt-0.5 text-[13px]">
+                      {s.customerType ? <div className="text-meta text-muted">{customerTypeLabel(t, s.customerType)}</div> : null}
+                      <div className="mt-0.5 text-meta">
                         {s.client ? (
                           <Link href={`/admin/clients/${s.client.id}`} className="text-brand-600 underline-offset-4 hover:underline">
                             {t("senders.linkedTo", { name: s.client.name })}
@@ -227,14 +227,14 @@ export default async function SendersPage({
                       <div className="flex flex-wrap gap-1">
                         {s.senderTypes.length
                           ? s.senderTypes.map((x) => (
-                              <span key={x} className="rounded-md bg-chip px-1.5 py-0.5 text-[13px]">
+                              <span key={x} className="rounded-md bg-chip px-1.5 py-0.5 text-meta">
                                 {senderTypeLabel(t, x)}
                               </span>
                             ))
                           : <span className="text-muted">—</span>}
                       </div>
                     </td>
-                    <td dir="ltr" className="whitespace-nowrap px-4 py-3 font-mono text-[13px]">{excelDate(s.senderExpiryDate)}</td>
+                    <td dir="ltr" className="whitespace-nowrap px-4 py-3 font-mono text-meta">{excelDate(s.senderExpiryDate)}</td>
                     <td className="px-4 py-3"><SenderStatusChip status={senderStatus(s, today)} /></td>
                     <td className="px-4 py-3">
                       <Link href={`/admin/senders/${s.id}`} className="font-semibold text-brand-600 underline-offset-4 hover:underline">

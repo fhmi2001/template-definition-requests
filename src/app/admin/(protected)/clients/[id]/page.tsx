@@ -81,7 +81,7 @@ export default async function ClientDetailPage({
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
+        <div className="text-meta text-muted">
           <Link href="/admin/clients" className="text-brand-600 underline-offset-4 hover:underline">
             {t("clients.title")}
           </Link>{" "}
@@ -89,7 +89,7 @@ export default async function ClientDetailPage({
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-[28px] font-bold">{client.name}</h1>
+            <h1 className="text-page font-bold">{client.name}</h1>
             <p className="text-sm text-muted">
               {t("clientDetail.added", { date: formatDateTime(client.createdAt, locale) })}
               {client.createdBy ? (
@@ -135,7 +135,7 @@ export default async function ClientDetailPage({
           <h2 id="emails-title" className="text-lg font-bold">
             {t("clients.emails")}
           </h2>
-          <p className="text-[13px] text-muted">{t("clientDetail.emailsIntro")}</p>
+          <p className="text-meta text-muted">{t("clientDetail.emailsIntro")}</p>
         </div>
 
         {client.users.length === 0 ? (
@@ -144,7 +144,7 @@ export default async function ClientDetailPage({
           <div className="overflow-x-auto rounded-xl border border-line">
             <table aria-labelledby="emails-title" className="w-full min-w-[820px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.email")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.mobile")}</th>
                   <th scope="col" className="px-4 py-3 font-semibold">{t("col.status")}</th>
@@ -157,7 +157,7 @@ export default async function ClientDetailPage({
               <tbody>
                 {client.users.map((u) => (
                   <tr key={u.id} className="border-b border-hair last:border-0">
-                    <td dir="ltr" className="px-4 py-3 font-mono text-[13px]">
+                    <td dir="ltr" className="px-4 py-3 font-mono text-meta">
                       {u.email}
                     </td>
                     <td className="px-4 py-3">
@@ -165,24 +165,24 @@ export default async function ClientDetailPage({
                     </td>
                     <td className="px-4 py-3">
                       {u.isActive ? (
-                        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[13px] font-semibold text-brand-700">{t("state.activeM")}</span>
+                        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-meta font-semibold text-brand-700">{t("state.activeM")}</span>
                       ) : (
-                        <span className="rounded-full bg-chip px-2.5 py-1 text-[13px] font-semibold text-ink-2">{t("state.disabledM")}</span>
+                        <span className="rounded-full bg-chip px-2.5 py-1 text-meta font-semibold text-ink-2">{t("state.disabledM")}</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-[13px] text-muted">{formatDateTime(u.lastLoginAt, locale)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-meta text-muted">{formatDateTime(u.lastLoginAt, locale)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-2">
                         <form action={toggleEmailAction.bind(null, u.id)}>
                           <ConfirmButton
-                            className="min-h-10 px-3 text-[13px]"
+                            className="min-h-10 px-3 text-meta"
                             message={u.isActive ? t("clientDetail.disableEmailConfirm", { email: u.email }) : t("clientDetail.enableEmailConfirm", { email: u.email })}
                           >
                             {u.isActive ? t("common.disableVerb") : t("common.enableVerb")}
                           </ConfirmButton>
                         </form>
                         <form action={removeEmailAction.bind(null, u.id)}>
-                          <ConfirmButton variant="danger" className="min-h-10 px-3 text-[13px]" message={t("clientDetail.deleteEmailConfirm", { email: u.email })}>
+                          <ConfirmButton variant="danger" className="min-h-10 px-3 text-meta" message={t("clientDetail.deleteEmailConfirm", { email: u.email })}>
                             {t("common.delete")}
                           </ConfirmButton>
                         </form>
@@ -203,7 +203,7 @@ export default async function ClientDetailPage({
           <h2 id="senders-title" className="text-lg font-bold">
             {t("clientDetail.senders")}
           </h2>
-          <p className="text-[13px] leading-6 text-muted">
+          <p className="text-meta leading-6 text-muted">
             {t("clientDetail.sendersIntro")}
           </p>
         </div>
@@ -220,7 +220,7 @@ export default async function ClientDetailPage({
             <div className="overflow-x-auto rounded-xl border border-line">
               <table aria-labelledby="senders-title" className="w-full min-w-[820px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                  <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                     <th scope="col" className="px-4 py-3 font-semibold">Sender Name</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Client Name</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Sender Type</th>
@@ -241,13 +241,13 @@ export default async function ClientDetailPage({
                       </td>
                       <td className="px-4 py-2.5">{m.clientName ?? <span className="text-muted">—</span>}</td>
                       <td className="px-4 py-2.5">{m.senderTypes.length ? m.senderTypes.map((x) => senderTypeLabel(t, x)).join(t("common.listSep")) : "—"}</td>
-                      <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-[13px]">{excelDate(m.senderExpiryDate)}</td>
+                      <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-meta">{excelDate(m.senderExpiryDate)}</td>
                       <td className="px-4 py-2.5"><SenderStatusChip status={senderStatus(m, today)} /></td>
                       <td className="px-4 py-2.5">
                         <form action={unlinkSenderAction.bind(null, m.id)} className="flex justify-end">
                           <ConfirmButton
                             variant="ghost"
-                            className="min-h-11 sm:min-h-9 whitespace-nowrap px-2.5 text-[13px] text-danger-700! hover:bg-danger-50"
+                            className="min-h-11 sm:min-h-9 whitespace-nowrap px-2.5 text-meta text-danger-700! hover:bg-danger-50"
                             message={t("clientDetail.unlinkConfirm", { sender: m.name, name: client.name })}
                           >
                             {t("clientDetail.unlink")}
@@ -270,7 +270,7 @@ export default async function ClientDetailPage({
           <h2 id="requests-title" className="text-lg font-bold">
             {t("clientDetail.requests")}
           </h2>
-          <p className="text-[13px] text-muted">{t("clientDetail.requestsIntro")}</p>
+          <p className="text-meta text-muted">{t("clientDetail.requestsIntro")}</p>
         </div>
 
         {requestsTotal === 0 ? (
@@ -279,7 +279,7 @@ export default async function ClientDetailPage({
           <>
             <ul className="flex flex-wrap gap-2">
               {REVIEW_STATUSES.map((st) => (
-                <li key={st} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${REVIEW_STYLE[st]}`}>
+                <li key={st} className={`rounded-full px-3 py-1 text-meta font-semibold ${REVIEW_STYLE[st]}`}>
                   {t(`rv.${st}`)} · {formatNumber(statusCount.get(st) ?? 0)}
                 </li>
               ))}
@@ -287,7 +287,7 @@ export default async function ClientDetailPage({
             <div className="overflow-x-auto rounded-xl border border-line">
               <table aria-labelledby="requests-title" className="w-full min-w-[820px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                  <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                     <th scope="col" className="px-4 py-3 font-semibold">{t("col.refNo")}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{t("col.templateName")}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">Sender Name</th>
@@ -307,14 +307,14 @@ export default async function ClientDetailPage({
                           </Link>
                         </td>
                         <td className="px-4 py-2.5">{r.templateName ?? "—"}</td>
-                        <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">{r.senderName}</td>
-                        <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">
+                        <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">{r.senderName}</td>
+                        <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">
                           {by ?? <span dir="auto" className="font-sans text-muted">{t("clientDetail.removedEmail")}</span>}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-muted">{formatDateTime(r.submittedAt, locale)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-meta text-muted">{formatDateTime(r.submittedAt, locale)}</td>
                         <td className="px-4 py-2.5">
                           {r.reviewStatus ? (
-                            <span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>{t(`rv.${r.reviewStatus}`)}</span>
+                            <span className={`rounded-full px-2.5 py-1 text-meta font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>{t(`rv.${r.reviewStatus}`)}</span>
                           ) : (
                             "—"
                           )}

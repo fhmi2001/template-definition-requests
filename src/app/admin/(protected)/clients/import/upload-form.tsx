@@ -46,12 +46,12 @@ export function ClientsUploadForm() {
             <span dir="ltr" className="break-all font-mono text-sm">
               {file.name}
             </span>
-            <span className="text-[13px] text-muted">{formatSize(file.size)} · {t("ci.pickAnother")}</span>
+            <span className="text-meta text-muted">{formatSize(file.size)} · {t("ci.pickAnother")}</span>
           </span>
         ) : (
           <span className="flex flex-col gap-1">
             <span className="text-base font-semibold">{t("ci.chooseFile")}</span>
-            <span className="text-[13px] text-muted">{t("ci.fileLimits", { mb: 5 })}</span>
+            <span className="text-meta text-muted">{t("ci.fileLimits", { mb: 5 })}</span>
           </span>
         )}
         <input

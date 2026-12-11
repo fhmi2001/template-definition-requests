@@ -36,7 +36,7 @@ export function RequestsUploadForm() {
         ) : (
           <span className="text-base font-semibold">{t("ri.chooseFile")}</span>
         )}
-        <span className="text-[13px] text-muted">{t("ri.fileLimits")}</span>
+        <span className="text-meta text-muted">{t("ri.fileLimits")}</span>
         <input id="requests-file" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={onChange} className="sr-only" />
       </label>
       <div>

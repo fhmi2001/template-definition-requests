@@ -45,7 +45,7 @@ export async function SenderStatusChip({ status }: { status: SenderStatus }) {
   const { t } = await getT();
   const icon = STATUS_ICON[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${STATUS_STYLE[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-meta font-semibold ${STATUS_STYLE[status]}`}>
       {icon ? (
         <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
           {icon}

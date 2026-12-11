@@ -33,7 +33,7 @@ export default async function AdminUploadPage() {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] font-bold">{t("au.title")}</h1>
+        <h1 className="text-page font-bold">{t("au.title")}</h1>
         <p className="text-sm leading-6 text-muted">{t("au.intro")}</p>
       </div>
 
@@ -45,7 +45,7 @@ export default async function AdminUploadPage() {
         </h2>
         <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
           <table className="w-full min-w-[760px] border-collapse text-sm">
-            <thead className="bg-canvas-2 text-[13px] text-muted">
+            <thead className="bg-canvas-2 text-meta text-muted">
               <tr>
                 {(["au.col.when", "col.client", "au.col.source", "au.col.email", "au.col.count", "au.col.by", "au.col.status"] as const).map((k) => (
                   <th key={k} className="border-b border-line px-3 py-3 text-start font-semibold">
@@ -76,7 +76,7 @@ export default async function AdminUploadPage() {
                     </td>
                     <td className="px-3 py-3">{r.client.name}</td>
                     <td dir="auto" className="px-3 py-3">{r.fileName}</td>
-                    <td dir="ltr" className="px-3 py-3 text-start font-mono text-[13px]">
+                    <td dir="ltr" className="px-3 py-3 text-start font-mono text-meta">
                       {r.notifyEmail ?? "—"}
                       {r.sendEmail ? "" : ` (${t("au.noEmail")})`}
                     </td>

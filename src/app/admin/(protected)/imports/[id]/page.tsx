@@ -26,11 +26,11 @@ function Tile({ label, value, note, tone }: { label: string; value: number; note
   const color = tone === "brand" ? "text-brand-600" : tone === "warn" ? "text-warn-700" : tone === "danger" ? "text-danger-700" : "";
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
-      <span className="text-[13px] text-muted">{label}</span>
+      <span className="text-meta text-muted">{label}</span>
       <span dir="ltr" className={`font-mono text-[28px] font-medium ${color}`}>
         {formatNumber(value)}
       </span>
-      {note ? <span className="text-[13px] leading-5 text-muted">{note}</span> : null}
+      {note ? <span className="text-meta leading-5 text-muted">{note}</span> : null}
     </div>
   );
 }
@@ -83,7 +83,7 @@ export default async function ImportReportPage({
       {running ? <AutoRefresh /> : null}
 
       <div className="flex flex-col gap-3">
-        <div className="text-[13px] text-muted">
+        <div className="text-meta text-muted">
           <Link href="/admin/imports" className="text-brand-600 underline-offset-4 hover:underline">
             {t("imports.title")}
           </Link>{" "}
@@ -187,7 +187,7 @@ export default async function ImportReportPage({
                 <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                   <table aria-labelledby="issues-title" className="w-full min-w-[900px] border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-line bg-canvas text-start text-[13px] text-ink-2">
+                      <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
                         <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.row")}</th>
                         <th scope="col" className="px-4 py-3 font-semibold">Request Id</th>
                         <th scope="col" className="px-4 py-3 font-semibold">{t("ci.th.column")}</th>
@@ -200,23 +200,23 @@ export default async function ImportReportPage({
                       {issues.map((i) => (
                         <tr key={String(i.id)} className="border-b border-hair last:border-0">
                           <td dir="ltr" className="px-4 py-2.5 font-mono">{i.rowNumber || "—"}</td>
-                          <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">{i.requestId ?? "—"}</td>
-                          <td dir="ltr" className="px-4 py-2.5 font-mono text-[13px]">{i.column ?? "—"}</td>
+                          <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">{i.requestId ?? "—"}</td>
+                          <td dir="ltr" className="px-4 py-2.5 font-mono text-meta">{i.column ?? "—"}</td>
                           <td className="px-4 py-2.5">
                             {i.severity === "ERROR" ? (
-                              <span className="rounded-full bg-danger-50 px-2.5 py-0.5 text-[13px] font-semibold text-danger-700">{t("ir.sev.error")}</span>
+                              <span className="rounded-full bg-danger-50 px-2.5 py-0.5 text-meta font-semibold text-danger-700">{t("ir.sev.error")}</span>
                             ) : (
-                              <span className="rounded-full bg-warn-50 px-2.5 py-0.5 text-[13px] font-semibold text-warn-700">{t("ir.sev.warning")}</span>
+                              <span className="rounded-full bg-warn-50 px-2.5 py-0.5 text-meta font-semibold text-warn-700">{t("ir.sev.warning")}</span>
                             )}
                           </td>
                           <td className="px-4 py-2.5 leading-6 text-ink-2">{translateStored(locale, i.message)}</td>
-                          <td className="break-all px-4 py-2.5 font-mono text-[13px]">{i.rawValue ?? "—"}</td>
+                          <td className="break-all px-4 py-2.5 font-mono text-meta">{i.rawValue ?? "—"}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
+                <div className="flex flex-wrap items-center justify-between gap-3 text-meta text-muted">
                   <span>
                     {t("ir.showing", { shown: formatNumber(issues.length), total: formatNumber(shownTotal) })}
                   </span>

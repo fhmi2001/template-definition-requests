@@ -64,7 +64,7 @@ export function StatusForm({
       {state.ok && state.message ? <Alert tone="success">{state.message}</Alert> : null}
 
       <fieldset className="flex flex-col gap-2" aria-describedby={state.fields?.status ? "status-error" : undefined}>
-        <legend className="mb-1 text-[13px] font-semibold text-ink-2">{t("rq.d.newStatus")}</legend>
+        <legend className="mb-1 text-meta font-semibold text-ink-2">{t("rq.d.newStatus")}</legend>
         <div className="grid grid-cols-2 gap-2">
           {REVIEW_STATUSES.map((s) => {
             const isCurrent = s === current;
@@ -96,15 +96,15 @@ export function StatusForm({
                   {on ? <span className="size-2 rounded-full bg-brand-600" /> : null}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className={`self-start rounded-full px-2 py-0.5 text-[13px] font-semibold ${REVIEW_STYLE[s]}`}>{t(`rv.${s}`)}</span>
-                  {isCurrent ? <span className="mt-0.5 text-[13px]">{t("rq.d.current")}</span> : null}
+                  <span className={`self-start rounded-full px-2 py-0.5 text-meta font-semibold ${REVIEW_STYLE[s]}`}>{t(`rv.${s}`)}</span>
+                  {isCurrent ? <span className="mt-0.5 text-meta">{t("rq.d.current")}</span> : null}
                 </span>
               </label>
             );
           })}
         </div>
         {state.fields?.status ? (
-          <p id="status-error" role="alert" className="text-[13px] text-danger-600">
+          <p id="status-error" role="alert" className="text-meta text-danger-600">
             {state.fields.status}
           </p>
         ) : null}
@@ -112,7 +112,7 @@ export function StatusForm({
 
       {askAuthorityRef ? (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="authorityRef" className="text-[13px] font-semibold text-ink-2">
+          <label htmlFor="authorityRef" className="text-meta font-semibold text-ink-2">
             {t("authorityRef.label")} {rejecting ? null : <span className="text-danger-600">*</span>}
           </label>
           <input
@@ -131,11 +131,11 @@ export function StatusForm({
             className={`${inputClass(!!refError)} font-mono`}
           />
           {refError ? (
-            <p id="authorityRef-error" role="alert" className="text-[13px] text-danger-600">
+            <p id="authorityRef-error" role="alert" className="text-meta text-danger-600">
               {refError}
             </p>
           ) : null}
-          <p id="authorityRef-hint" className="text-[13px] leading-6 text-muted">
+          <p id="authorityRef-hint" className="text-meta leading-6 text-muted">
             {t("authorityRef.hint")}
           </p>
         </div>
@@ -143,7 +143,7 @@ export function StatusForm({
 
       {rejecting ? (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="reason" className="text-[13px] font-semibold text-ink-2">
+          <label htmlFor="reason" className="text-meta font-semibold text-ink-2">
             {t("rq.d.reason")} <span className="text-danger-600">*</span>
           </label>
           <textarea
@@ -160,11 +160,11 @@ export function StatusForm({
             className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] leading-7 ${reasonError ? "border-danger-600" : "border-field"}`}
           />
           {reasonError ? (
-            <p id="reason-error" role="alert" className="text-[13px] text-danger-600">
+            <p id="reason-error" role="alert" className="text-meta text-danger-600">
               {reasonError}
             </p>
           ) : null}
-          <div className="flex items-start justify-between gap-3 text-[13px] text-muted">
+          <div className="flex items-start justify-between gap-3 text-meta text-muted">
             <span id="reason-hint">{t("rq.d.reasonHint")}</span>
             <span dir="ltr" className="flex-none font-mono">
               {reasonLength} / {REJECTION_REASON_MAX}
@@ -198,11 +198,11 @@ export function ResendEmailButton({ changeId }: { changeId: string }) {
   const t = useT();
   return (
     <form action={action} className="flex flex-col gap-1">
-      <SubmitButton variant="ghost" pendingText={t("rq.resending")} className="min-h-8 self-start px-2 text-[13px]">
+      <SubmitButton variant="ghost" pendingText={t("rq.resending")} className="min-h-8 self-start px-2 text-meta">
         {t("rq.resend")}
       </SubmitButton>
-      {state.error ? <span className="text-[13px] text-danger-600">{state.error}</span> : null}
-      {state.ok && state.message ? <span className="text-[13px] text-brand-700">{state.message}</span> : null}
+      {state.error ? <span className="text-meta text-danger-600">{state.error}</span> : null}
+      {state.ok && state.message ? <span className="text-meta text-brand-700">{state.message}</span> : null}
     </form>
   );
 }

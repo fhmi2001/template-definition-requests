@@ -12,6 +12,6 @@ const STYLES: Record<ImportStatus, string> = {
 export async function ImportStatusChip({ status }: { status: ImportStatus }) {
   const { t } = await getT();
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${STYLES[status]}`}>{t(`imports.st.${status}`)}</span>
+    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-meta font-semibold ${STYLES[status]}`}>{t(`imports.st.${status}`)}</span>
   );
 }

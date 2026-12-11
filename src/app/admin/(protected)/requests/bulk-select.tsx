@@ -164,7 +164,7 @@ export function BulkBar() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,260px)_1fr]">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="bulk-status" className="text-[13px] font-semibold text-ink-2">
+          <label htmlFor="bulk-status" className="text-meta font-semibold text-ink-2">
             {t("rq.d.newStatus")}
           </label>
           <select
@@ -183,7 +183,7 @@ export function BulkBar() {
             ))}
           </select>
           {state.fields?.status ? (
-            <p role="alert" className="text-[13px] text-danger-600">
+            <p role="alert" className="text-meta text-danger-600">
               {state.fields.status}
             </p>
           ) : null}
@@ -191,7 +191,7 @@ export function BulkBar() {
 
         {rejecting ? (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="bulk-reason" className="text-[13px] font-semibold text-ink-2">
+            <label htmlFor="bulk-reason" className="text-meta font-semibold text-ink-2">
               {t("rq.d.reason")} <span className="text-danger-600">*</span>
             </label>
             <textarea
@@ -206,11 +206,11 @@ export function BulkBar() {
               className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] leading-7 ${state.fields?.reason ? "border-danger-600" : "border-field"}`}
             />
             {state.fields?.reason ? (
-              <p role="alert" className="text-[13px] text-danger-600">
+              <p role="alert" className="text-meta text-danger-600">
                 {state.fields.reason}
               </p>
             ) : null}
-            <div className="flex items-start justify-between gap-3 text-[13px] text-muted">
+            <div className="flex items-start justify-between gap-3 text-meta text-muted">
               <span>{t("rq.bulk.reasonHint")}</span>
               <span dir="ltr" className="flex-none font-mono">
                 {reasonLength} / {REJECTION_REASON_MAX}
@@ -220,7 +220,7 @@ export function BulkBar() {
         ) : null}
       </div>
 
-      {needsAuthorityRef(status) ? <p className="text-[13px] leading-6 text-muted">{t("rq.bulk.refNote")}</p> : null}
+      {needsAuthorityRef(status) ? <p className="text-meta leading-6 text-muted">{t("rq.bulk.refNote")}</p> : null}
 
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink-2">
         <input type="checkbox" name="silent" checked={silent} onChange={(e) => setSilent(e.target.checked)} className="size-4 accent-brand-600" />

@@ -102,7 +102,7 @@ export function AdminUploadForms({ clients }: { clients: { id: string; name: str
             ) : (
               <span className="text-base font-semibold">{t("ri.chooseFile")}</span>
             )}
-            <span className="text-[13px] text-muted">{t("ri.fileLimits")}</span>
+            <span className="text-meta text-muted">{t("ri.fileLimits")}</span>
             <input id="au-file" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={onFile} className="sr-only" />
           </label>
           <div>
