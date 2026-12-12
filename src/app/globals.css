@@ -1,4 +1,11 @@
-@import "tailwindcss";
+/*
+ * source("../") يحصر مسح Tailwind في src/ بدل جذر المشروع.
+ * بدونه يمسح الملفات النصّية كلها، فكل اسم صنف يُذكر في نثر — CLAUDE.md وDESIGN.md
+ * وتقارير التدقيق في .impeccable — يُولَّد في ورقة الأنماط المنشورة ولو لم يستعمله أي مكوّن.
+ * المقيس على الإنتاج: bg-white وtext-lg وtext-[11px] وtext-[13px] أربعتها في CSS المنشور
+ * بينما عددها في src صفر، لأن النصّ وحده ذكرها.
+ */
+@import "tailwindcss" source("../");
 
 @theme {
   --font-sans: var(--font-plex-sans), "IBM Plex Sans Arabic", system-ui, sans-serif;
