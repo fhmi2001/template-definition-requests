@@ -18,6 +18,9 @@
 6. Never work around a permission denial.
 7. Do not download or upload a file without the user's explicit permission for that file.
 
+- **Tailwind only scans `src/`.** `globals.css` opens with `@import "tailwindcss" source("../")`. Without it Tailwind scans the whole repo, so every class name written in prose — `CLAUDE.md`, `DESIGN.md`, the audit reports in `.impeccable/` — is generated into the published stylesheet. Measured on the live site: `bg-white`, `text-lg`, `text-[11px]` and `text-[13px]` were all in the production CSS while `src` contains 0 of each. Scoping dropped 32 such utilities and 4,524 bytes, and `/login` rendered pixel-identical (0 differing pixels at 1440×900 @2x).
+  - Correction to 62c4d0e's message: `.text-lg` did **not** fall out of the stylesheet when the last use left `src`. It stayed, generated from the sentence in CLAUDE.md that names it. That is what this `source()` fixes.
+
 ## Build checks
 - `npx tsc --noEmit` — the Prisma client may not be generated in some environments, so filter the output:
   `npx tsc --noEmit 2>&1 | grep -v "TS7006\|generated/prisma"`
