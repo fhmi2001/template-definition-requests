@@ -14,6 +14,8 @@ import {
   comparableMessage,
   composeMessage,
   evaluateTemplate,
+  parseVariableType,
+  VARIABLE_TYPES,
   findTokens,
   messageSignature,
   tokenText,
@@ -153,12 +155,11 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
       const n = i + 1;
       if (!v.name && !v.type && !v.length) return;
       // «TEXT & NUMBER» (وكل صيغه: Text and Number، Text&Numbers) هو ALPHANUMERIC، والاسم القديم يبقى مقبولاً
-      const typed = v.type.toUpperCase().replace(/[\s_&-]+/g, "");
-      const type = /^TEXT(?:AND)?NUMBERS?$/.test(typed) ? "ALPHANUMERIC" : typed;
+      const type = parseVariableType(v.type);
       const length = v.length.trim() === "" ? null : Number(v.length.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
       if (!v.name) (notes.push(err("ri.err.varNameMissing", { n })), (varsOk = false));
       if (!v.type) (notes.push(err("ri.err.varTypeMissing", { n })), (varsOk = false));
-      else if (!["NUMBER", "TEXT", "ALPHANUMERIC", "URL"].includes(type)) (notes.push(err("ri.err.varType", { n, value: v.type })), (varsOk = false));
+      else if (!VARIABLE_TYPES.some((t) => t.value === type)) (notes.push(err("ri.err.varType", { n, value: v.type })), (varsOk = false));
       if (!v.length) (notes.push(err("ri.err.varLengthMissing", { n })), (varsOk = false));
       else if (length === null || !Number.isInteger(length) || length < 1) (notes.push(err("ri.err.varLength", { n, value: v.length })), (varsOk = false));
       declared.push({ n, name: v.name, type, length });

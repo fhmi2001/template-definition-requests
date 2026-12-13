@@ -52,7 +52,7 @@ export async function buildRequestsTemplate(t: T, locale: string, senderNames: s
     }
     sheet.getCell(r, 2).dataValidation = { type: "list", allowBlank: true, formulae: [`"${SENDER_TYPES.join(",")}"`] };
     for (let n = 1; n <= IMPORT_MAX_VARIABLES; n++) {
-      sheet.getCell(r, col(n, "Type")).dataValidation = { type: "list", allowBlank: true, formulae: ['"NUMBER,TEXT,TEXT & NUMBER,URL"'] };
+      sheet.getCell(r, col(n, "Type")).dataValidation = { type: "list", allowBlank: true, formulae: ['"NUMBER,TEXT,TEXT & NUMBER,URL,FORMATTED VALUE,EMOJI"'] };
     }
     sheet.getCell(r, 5).alignment = { wrapText: true, vertical: "top" };
   }

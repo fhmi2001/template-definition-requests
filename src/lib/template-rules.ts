@@ -34,6 +34,10 @@ export const VARIABLE_TYPES = [
   { value: "TEXT", key: "varType.TEXT" },
   { value: "ALPHANUMERIC", key: "varType.ALPHANUMERIC" },
   { value: "URL", key: "varType.URL" },
+  /** قيمة منسّقة: حروف عربية وإنجليزية، أرقام غربية وشرقية، مسافات ورموز (منها رموز العملات)، مثل «1,250.50 رس» أو «13/12 - 9:40م». */
+  { value: "FORMATTED", key: "varType.FORMATTED" },
+  /** إيموجي. */
+  { value: "EMOJI", key: "varType.EMOJI" },
 ] as const;
 export type VariableType = (typeof VARIABLE_TYPES)[number]["value"];
 /**
@@ -41,7 +45,20 @@ export type VariableType = (typeof VARIABLE_TYPES)[number]["value"];
  * القيمة المخزّنة تبقى ALPHANUMERIC (قاعدة البيانات والربط مع المزوّد لا يتغيران).
  */
 export const TEXT_AND_NUMBER = "TEXT & NUMBER";
-export const variableTypeCode = (type: string | null | undefined) => (type?.toUpperCase() === "ALPHANUMERIC" ? TEXT_AND_NUMBER : (type ?? ""));
+/** الاسم الظاهر لـ FORMATTED في الإكسل. */
+export const FORMATTED_VALUE = "FORMATTED VALUE";
+export const variableTypeCode = (type: string | null | undefined) => {
+  const up = type?.toUpperCase();
+  return up === "ALPHANUMERIC" ? TEXT_AND_NUMBER : up === "FORMATTED" ? FORMATTED_VALUE : (type ?? "");
+};
+/** يقرأ نوع المتغير كما كُتب في الإكسل (بأي صيغة)، ويعيد القيمة المخزّنة أو النص كما هو إن لم يُعرف. */
+export const parseVariableType = (raw: string): string => {
+  const typed = raw.toUpperCase().replace(/[\s_&-]+/g, "");
+  if (/^TEXT(?:AND)?NUMBERS?$/.test(typed)) return "ALPHANUMERIC";
+  if (/^FORMATTED(?:VALUES?)?$/.test(typed)) return "FORMATTED";
+  if (/^EMOJIS?$/.test(typed)) return "EMOJI";
+  return typed;
+};
 export type VariableSpec = { type: VariableType | null; length: number | null };
 
 export const variableTypeLabel = (t: T, type: string | null) => {
@@ -565,7 +582,8 @@ export function estimateSms(message: string, specs: VariableSpec[]): SmsEstimate
   let i = 0;
   const filled = message.replace(TOKEN_RE, (token) => {
     const spec = specs[i++];
-    if (spec?.type === "TEXT") mayBeUnicode = true;
+    // النص والقيمة المنسّقة قد تحمل حروفاً عربية، والإيموجي خارج GSM-7 دائماً
+    if (spec?.type === "TEXT" || spec?.type === "FORMATTED" || spec?.type === "EMOJI") mayBeUnicode = true;
     if (!spec?.length) {
       complete = false;
       return token;
