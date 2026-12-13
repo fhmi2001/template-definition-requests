@@ -5,7 +5,7 @@ import { LinkButton } from "@/components/link-button";
 import { PageHeader, RequestSteps } from "@/components/user-shell";
 import { getT } from "@/i18n/server";
 import { customerTypeDisplay } from "@/lib/sender-types";
-import { allowsExceptions } from "@/lib/template-rules";
+import { pledgeApplies } from "@/lib/template-rules";
 import { requestPath } from "@/server/requests";
 
 /** رأس كل مرحلة: شريط المراحل ثم العنوان والوصف. */
@@ -102,14 +102,16 @@ export async function SenderGone({ changeHref }: { changeHref: string }) {
  */
 export async function ExceptionNotice({
   customerType,
+  senderType,
   hasPledge,
   draftId,
 }: {
   customerType: string | null | undefined;
+  senderType: string | null | undefined;
   hasPledge: boolean;
   draftId: string;
 }) {
-  if (!allowsExceptions(customerType) || !customerType) return null;
+  if (!pledgeApplies(senderType, customerType) || !customerType) return null;
   const { t } = await getT();
   return (
     <section

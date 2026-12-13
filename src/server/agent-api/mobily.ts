@@ -14,6 +14,8 @@ export const MOBILY_VARIABLE_TYPE: Record<VariableType, string> = {
   TEXT: "Letters",
   ALPHANUMERIC: "Letters & Numbers",
   URL: "Link",
+  FORMATTED: "Formatted Value",
+  EMOJI: "Emoji",
 };
 
 /** عينة احتياطية إن تعذر استخراج الرابط الأساسي. */
