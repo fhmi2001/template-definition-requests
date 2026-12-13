@@ -8,16 +8,34 @@ import { useEffect } from "react";
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
+    // فشل تحميل ملف: إعادة تحميل الصفحة مرة واحدة خلال دقيقتين (المنطق نفسه في client-error-reporter، مكرر هنا عمداً
+    // لأن هذه الصفحة تعمل حين يفشل الإطار العام نفسه).
+    let reloading = false;
+    try {
+      const chunk = error?.name === "ChunkLoadError" || /Failed to load chunk|Loading chunk [\w-]+ failed/i.test(String(error?.message));
+      if (chunk) {
+        const key = "tdr:chunk-reload";
+        const last = JSON.parse(window.sessionStorage.getItem(key) ?? "null") as { path?: string; at?: number } | null;
+        const path = window.location.pathname;
+        if (!(last?.path === path && typeof last.at === "number" && Date.now() - last.at < 120_000)) {
+          window.sessionStorage.setItem(key, JSON.stringify({ path, at: Date.now() }));
+          reloading = true;
+        }
+      }
+    } catch {
+      // لا شيء
+    }
     try {
       void fetch("/api/client-log", {
         method: "POST",
         headers: { "content-type": "application/json" },
         keepalive: true,
-        body: JSON.stringify({ kind: "global-error", message: String(error.message).slice(0, 1000), stack: String(error.stack ?? "").slice(0, 4000), digest: error.digest ?? null, path: window.location.pathname }),
+        body: JSON.stringify({ kind: "global-error", message: `${String(error.message).slice(0, 960)}${reloading ? " · auto-reload" : ""}`, stack: String(error.stack ?? "").slice(0, 4000), digest: error.digest ?? null, path: window.location.pathname }),
       }).catch(() => {});
     } catch {
       // لا شيء
     }
+    if (reloading) window.location.reload();
   }, [error]);
   return (
     <html lang="ar" dir="rtl">

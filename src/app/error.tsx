@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useT } from "@/i18n/client";
-import { reportClientError } from "@/components/client-error-reporter";
+import { isChunkLoadError, reloadOnceForChunkError, reportClientError } from "@/components/client-error-reporter";
 
 /**
  * صفحة الخطأ للعميل والمشرف: بدل صفحة المتصفح المبهمة، رسالة واضحة ورقم خطأ يرسله العميل للدعم،
@@ -11,7 +11,10 @@ import { reportClientError } from "@/components/client-error-reporter";
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const t = useT();
   useEffect(() => {
-    reportClientError("error-page", { message: error.message, stack: error.stack, digest: error.digest });
+    const chunk = isChunkLoadError(error);
+    // فشل تحميل ملف: نعيد تحميل الصفحة مرة واحدة تلقائياً، ونسجّل ذلك في الرسالة.
+    const reloading = chunk && reloadOnceForChunkError();
+    reportClientError("error-page", { message: `${error.message}${reloading ? " · auto-reload" : chunk ? " · auto-reload skipped (already tried)" : ""}`, stack: error.stack, digest: error.digest });
   }, [error]);
   const now = new Date().toISOString().replace("T", " ").slice(0, 19);
   return (
