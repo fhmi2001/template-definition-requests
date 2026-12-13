@@ -14,16 +14,19 @@ import type { Msg, T } from "@/i18n/translate";
 export const TEMPLATE_MAX_LENGTH = 1000;
 /** الحد الأساسي لعدد المتغيرات (غير الخدمي). */
 export const MAX_VARIABLES = 2;
-/** الحد للمرسل الخدمي (التجاري والخيري والبنوك). الجهة الحكومية تتجاوزه بخطاب تعهد. */
+/** الحد للرسالة الخدمية لكل الجهات (تحديث 13 ديسمبر 2026). */
 export const MAX_VARIABLES_SERVICE = 5;
-/** الحد الأقصى لعدد المتغيرات حسب نوع المرسل (Service | Awareness | Warning | Advertisement). */
-export const maxVariablesFor = (senderType: string | null | undefined, customerType?: string | null) =>
-  // حد الخدمي (5) للتجاري والخيري فقط. الحكومي والبنك حدهما متغيران، وما فوقهما استثناء بخطاب تعهد.
-  senderType === "Service" && !allowsExceptions(customerType) ? MAX_VARIABLES_SERVICE : MAX_VARIABLES;
-/** المزود يحسب: مجموع أطوال المتغيرات ÷ طول النص الثابت (بمسافاته)، ولا يقبل أكثر من 40%. */
+/**
+ * الحد الأقصى لعدد المتغيرات حسب نوع المرسل (Service | Awareness | Warning | Advertisement):
+ * الخدمي 5 لكل الجهات، وغيره 2 لكل الجهات. ما فوق الخمسة في الخدمي للحكومي والبنك فقط، بخطاب تعهد (pledgeApplies).
+ */
+export const maxVariablesFor = (senderType: string | null | undefined, _customerType?: string | null) =>
+  senderType === "Service" ? MAX_VARIABLES_SERVICE : MAX_VARIABLES;
+/** المزود يحسب: مجموع أطوال المتغيرات ÷ طول النص الثابت (بمسافاته)، ولا يقبل أكثر من 40%. لا يُطبَّق على الخدمي. */
 const MAX_VARIABLE_RATIO = 0.4;
+/** حد طول المتغير الواحد لكل الجهات وكل الأنواع، بلا استثناء. */
 export const MAX_VARIABLE_LENGTH = 30;
-/** حد منطقي لطول المتغير حتى في استثناء الجهات الحكومية. */
+/** أكبر رقم يُقبل في حقل الطول؛ ما فوق 30 يُرفض في القاعدة 5. */
 export const VARIABLE_LENGTH_CEILING = 500;
 
 export const VARIABLE_TYPES = [
@@ -61,6 +64,12 @@ export const isGovernment = (customerType: string | null | undefined) => custome
 export const isBank = (customerType: string | null | undefined) => customerType?.trim().toLowerCase() === "bank";
 /** الجهة الحكومية والبنك لهما الحكم نفسه: يُسمح لهما باستثناءات (عدد المتغيرات وطول المتغير)، ويلزم لتقديم الطلب خطاب تعهد PDF مرفوع عند استخدام أي منها. */
 export const allowsExceptions = (customerType: string | null | undefined) => isGovernment(customerType) || isBank(customerType);
+/**
+ * خطاب التعهد له حالة واحدة فقط (تحديث 13 ديسمبر 2026): رسالة خدمية لجهة حكومية أو بنك،
+ * يرفع حد المتغيرات فوق الخمسة بلا حد أقصى. لا استثناء للنسبة ولا لطول المتغير.
+ */
+export const pledgeApplies = (senderType: string | null | undefined, customerType: string | null | undefined) =>
+  senderType === "Service" && allowsExceptions(customerType);
 
 // -----------------------------------------------------------------------------
 // المتغيرات في النص
@@ -291,8 +300,9 @@ export function evaluateTemplate(input: {
   const text = composeMessage(input.text, input.signature);
   const trimmed = text.trim();
   const bodyEmpty = !input.text.trim();
-  const exempt = allowsExceptions(input.customerType);
-  // الجهة الحكومية والبنك يُسمح لهما بالاستثناءات، وكل استثناء مستخدم يُضيف شرط رفع خطاب التعهد (الشرط 11)
+  const exempt = pledgeApplies(input.senderType, input.customerType);
+  const isService = input.senderType === "Service";
+  // الاستثناء الوحيد: عدد متغيرات فوق الخمسة في رسالة خدمية لجهة حكومية أو بنك، ويُضيف شرط رفع خطاب التعهد (الشرط 11)
   const maxVars = maxVariablesFor(input.senderType, input.customerType);
   const tokens = findTokens(text);
   const specs = tokens.map((_, i) => input.variables[i] ?? { type: null, length: null });
@@ -378,7 +388,10 @@ export function evaluateTemplate(input: {
   {
     let status: RuleStatus = "pass";
     const details: Msg[] = [];
-    if (bodyEmpty) {
+    if (isService) {
+      // الرسالة الخدمية معفاة من حد النسبة لكل الجهات
+      details.push(m("rules.ratio.serviceExempt"));
+    } else if (bodyEmpty) {
       status = "pending";
     } else if (tokens.length === 0) {
       details.push(m("rules.ratio.allStatic"));
@@ -390,15 +403,8 @@ export function evaluateTemplate(input: {
         m("rules.ratio.stats", { varPct: pct(variableRatio), staticLength, varLength: variablesLength ?? 0 }),
       );
       if (variableRatio > MAX_VARIABLE_RATIO + 1e-9) {
-        if (exempt) {
-          // الحكومي والبنك: تجاوز النسبة استثناء بخطاب تعهد
-          status = "exception";
-          exceptions.push("STATIC_RATIO");
-          details.push(m("rules.govAllowed"));
-        } else {
-          status = "fail";
-          details.push(m("rules.ratio.fix"));
-        }
+        status = "fail";
+        details.push(m("rules.ratio.fix"));
       }
     }
     rules.push({ id: "ratio", number: 4, title: m("rules.ratio.title"), status, details });
@@ -411,13 +417,7 @@ export function evaluateTemplate(input: {
     const details: Msg[] = tokens.length === 0 ? [m("rules.noVars")] : [];
     if (tooLong.length) {
       details.push(m("rules.maxLength.tooLong", { max: MAX_VARIABLE_LENGTH, names: tooLong }));
-      if (exempt) {
-        status = "exception";
-        exceptions.push("VARIABLE_LENGTH");
-        details.push(m("rules.govAllowed"));
-      } else {
-        status = "fail";
-      }
+      status = "fail";
     } else if (status === "pending") {
       details.push(m("rules.maxLength.needLengths"));
     }
@@ -430,7 +430,6 @@ export function evaluateTemplate(input: {
     let status: RuleStatus = bodyEmpty ? "pending" : "pass";
     if (!bodyEmpty && tokens.length) {
       const lead = text.length - text.trimStart().length;
-      const tail = text.trimEnd().length;
       if (tokens[0].start === lead) {
         status = "fail";
         details.push(m("rules.edges.start", { name: names[0] }));
@@ -439,15 +438,7 @@ export function evaluateTemplate(input: {
         status = "fail";
         details.push(m("rules.edges.startWord", { name: names[0] }));
       }
-      const lastToken = tokens[tokens.length - 1];
-      if (lastToken.end === tail) {
-        status = "fail";
-        details.push(m("rules.edges.end", { name: names[names.length - 1] }));
-      } else if (!hasWord(text.slice(lastToken.end))) {
-        // بعد المتغير نقطة أو علامة أو رقم فقط: التفاف على الشرط
-        status = "fail";
-        details.push(m("rules.edges.endWord", { name: names[names.length - 1] }));
-      }
+      // نهاية النص بمتغير مسموحة (تحديث 13 ديسمبر 2026)
     }
     rules.push({ id: "edges", number: 6, title: m("rules.edges.title"), status, details });
   }

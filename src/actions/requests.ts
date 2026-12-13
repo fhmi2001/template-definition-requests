@@ -31,7 +31,7 @@ import {
 import { reviewContent } from "@/lib/content-review";
 import {
   TEMPLATE_MAX_LENGTH,
-  allowsExceptions,
+  pledgeApplies,
   charCount,
   cleanTemplateText,
   composeMessage,
@@ -296,7 +296,7 @@ async function uploadPledgeActionImpl(draftId: string, _prev: ActionState, formD
   const { userId, found } = await loadContentDraft(draftId);
   const { t } = await getT();
   if (!found) return { error: t("req.err.notFoundOrSubmitted") };
-  if (!allowsExceptions(found.sender?.customerType)) return { error: t("req.err.pledgeNotAllowed") };
+  if (!pledgeApplies(found.draft.senderType, found.sender?.customerType)) return { error: t("req.err.pledgeNotAllowed") };
 
   const file = formData.get("pledge");
   if (!(file instanceof File) || file.size === 0) return { error: t("req.err.pledgeChoose") };

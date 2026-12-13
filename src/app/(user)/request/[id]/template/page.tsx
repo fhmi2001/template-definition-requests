@@ -32,7 +32,7 @@ export default async function RequestTemplatePage({
 
   return (
     <UserShell email={user.email} clientName={client.name}>
-      <ExceptionNotice customerType={sender?.customerType} hasPledge={!!pledge} draftId={draft.id} />
+      <ExceptionNotice customerType={sender?.customerType} senderType={draft.senderType} hasPledge={!!pledge} draftId={draft.id} />
       <StepHeader current={3} draftId={draft.id} done={stepsDone(draft)} title={t("home.title")} intro={t("template.intro")} />
 
       {!sender ? (

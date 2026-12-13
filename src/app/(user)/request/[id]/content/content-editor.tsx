@@ -13,7 +13,6 @@ import {
   maxVariablesFor,
   MAX_VARIABLE_LENGTH,
   TEMPLATE_MAX_LENGTH,
-  VARIABLE_LENGTH_CEILING,
   VARIABLE_TYPES,
   charCount,
   exceptionLabel,
@@ -521,7 +520,7 @@ export function ContentEditor({
             {t("content.varsTitle")}
           </h2>
           <p className="text-meta text-muted">
-            {unlocked ? t("content.varsIntro") : t("content.varsIntroMax", { max: MAX_VARIABLE_LENGTH })}
+            {t("content.varsIntroMax", { max: MAX_VARIABLE_LENGTH })}
           </p>
         </div>
         {tokens.length === 0 ? (
@@ -584,14 +583,14 @@ export function ContentEditor({
                         type="number"
                         inputMode="numeric"
                         min={1}
-                        max={unlocked ? VARIABLE_LENGTH_CEILING : MAX_VARIABLE_LENGTH}
+                        max={MAX_VARIABLE_LENGTH}
                         step={1}
                         dir="ltr"
                         value={spec.length ?? ""}
                         onChange={(e) => setSpec(i, { length: e.target.value === "" ? null : Number(e.target.value) })}
                         aria-invalid={!spec.length}
                         className={`h-11 w-full rounded-xl border bg-surface px-3 font-mono text-id ${
-                          spec.length && (unlocked || spec.length <= MAX_VARIABLE_LENGTH) ? "border-field" : "border-warn-600"
+                          spec.length && spec.length <= MAX_VARIABLE_LENGTH ? "border-field" : "border-warn-600"
                         }`}
                       />
                     </div>

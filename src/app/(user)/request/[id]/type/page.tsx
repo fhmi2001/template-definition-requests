@@ -50,7 +50,7 @@ export default async function RequestTypePage({
 
   return (
     <UserShell email={user.email} clientName={client.name}>
-      <ExceptionNotice customerType={sender?.customerType} hasPledge={!!pledge} draftId={draft.id} />
+      <ExceptionNotice customerType={sender?.customerType} senderType={draft.senderType} hasPledge={!!pledge} draftId={draft.id} />
       <StepHeader current={2} draftId={draft.id} done={stepsDone(draft)} title={t("type.heading")} intro={t("type.intro")} />
 
       {!sender ? (

@@ -30,7 +30,7 @@ export default async function RequestSummaryPage({ params }: { params: Promise<{
 
   return (
     <UserShell email={user.email} clientName={client.name}>
-      <ExceptionNotice customerType={sender?.customerType} hasPledge={!!pledge} draftId={draft.id} />
+      <ExceptionNotice customerType={sender?.customerType} senderType={draft.senderType} hasPledge={!!pledge} draftId={draft.id} />
       <StepHeader current={5} draftId={draft.id} done={done} title={t("summary.title")} intro={t("summary.intro")} />
 
       {!sender ? (

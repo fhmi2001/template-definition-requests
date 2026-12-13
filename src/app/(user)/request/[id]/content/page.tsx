@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/dal";
 import { draftSpecs, isFromReview, loadDraftForPage, requestPath, stepsDone } from "@/server/requests";
 import { AWARENESS, senderTypeDisplay, customerTypeDisplay } from "@/lib/sender-types";
-import { allowsExceptions, messageSignature } from "@/lib/template-rules";
+import { messageSignature, pledgeApplies } from "@/lib/template-rules";
 import { UserShell } from "@/components/user-shell";
 import { ChosenSender, ExceptionNotice, SenderGone, StepHeader } from "../../request-ui";
 import { ContentEditor } from "./content-editor";
@@ -39,7 +39,7 @@ export default async function RequestContentPage({
 
   return (
     <UserShell email={user.email} clientName={client.name}>
-      <ExceptionNotice customerType={sender?.customerType} hasPledge={!!pledge} draftId={draft.id} />
+      <ExceptionNotice customerType={sender?.customerType} senderType={draft.senderType} hasPledge={!!pledge} draftId={draft.id} />
       <StepHeader current={4} draftId={draft.id} done={stepsDone(draft)} title={t("content.title")} intro={t("content.intro")} />
 
       {!sender ? (
@@ -53,7 +53,7 @@ export default async function RequestContentPage({
             initialSpecs={draftSpecs(draft.variables)}
             customerType={ct}
             customerTypeText={customerTypeText}
-            exempt={allowsExceptions(ct)}
+            exempt={pledgeApplies(draft.senderType, ct)}
             pledge={pledge ? { fileName: pledge.fileName, size: pledge.size, href: requestPath.attachment(draft.id, pledge.id) } : null}
             pledgeTemplateHref={requestPath.pledgeTemplate(draft.id)}
             backHref={review ? requestPath.summary(draft.id) : requestPath.template(draft.id)}
