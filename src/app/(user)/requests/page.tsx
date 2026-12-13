@@ -11,6 +11,7 @@ import { REVIEW_STATUSES, REVIEW_STYLE, isReviewStatus } from "@/lib/review-stat
 import { PageHeader, UserShell } from "@/components/user-shell";
 import { LinkButton } from "@/components/link-button";
 import { FilterChips, Pager } from "@/components/list-controls";
+import { DeleteRequestButton } from "./delete-request";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -174,10 +175,10 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
           ) : (
             <ul className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
               {rows.map((r) => (
-                <li key={r.id} className="border-b border-hair last:border-0">
+                <li key={r.id} className="flex flex-wrap items-center border-b border-hair last:border-0 md:flex-nowrap">
                   <Link
                     href={requestPath.submitted(r.id)}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-canvas-2 md:grid-cols-[150px_minmax(0,1fr)_200px_auto]"
+                    className="grid min-w-0 flex-1 basis-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-canvas-2 md:basis-auto md:grid-cols-[150px_minmax(0,1fr)_200px_auto]"
                   >
                     <span dir="ltr" className="font-mono text-id font-semibold text-ink md:order-none">
                       {referenceText(r.referenceNo)}
@@ -197,6 +198,12 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
                     </span>
                     <span className="col-span-2 text-meta tabular-nums text-muted md:col-span-1">{formatDateTime(r.submittedAt, locale)}</span>
                   </Link>
+                  {/* الحذف للطلب المستلم فقط، خارج الرابط (لا زر داخل رابط) */}
+                  {r.reviewStatus === "RECEIVED" ? (
+                    <div className="flex w-full justify-end px-5 pb-4 md:w-auto md:flex-none md:py-4 md:ps-0">
+                      <DeleteRequestButton requestId={r.id} refText={referenceText(r.referenceNo)} />
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
