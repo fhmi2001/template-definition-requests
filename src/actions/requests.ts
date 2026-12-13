@@ -13,6 +13,7 @@ import { AD_SENDER_NAME_MAX, AWARENESS, allowedSenderTypes, isTypeBlocked } from
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
 import { requireUser } from "@/server/auth/dal";
+import { requestMeta } from "@/server/http-meta";
 import { findClientSender } from "@/server/client-senders";
 import {
   checkDraftComplete,
@@ -400,6 +401,52 @@ async function submitRequestActionImpl(draftId: string, _prev: ActionState): Pro
 }
 
 // ── سجل التشغيل: كل إجراء يُنفَّذ عبر runLogged فيُسجَّل ما حدث (نجاح، رفض، تحويل، خطأ) دون تغيير سلوكه ──
+// -----------------------------------------------------------------------------
+// حذف طلب مقدَّم (من «طلباتي»)
+// -----------------------------------------------------------------------------
+
+/**
+ * يحذف العميل طلباً مقدَّماً ما دام في حالة «مستلم» فقط. الشرط يُفحص داخل الحذف نفسه
+ * (لا قراءة ثم حذف)، فإن غيّر الفريق الحالة في اللحظة نفسها لا يُحذف شيء.
+ * يُحذف معه سجل الحالات والمرفقات (cascade)، وتبقى لقطة منه في audit_logs للتتبّع.
+ */
+async function deleteSubmittedRequestActionImpl(requestId: string, _prev: ActionState): Promise<ActionState> {
+  const { userId, client, behalf } = await requireUser();
+  const { t } = await getT();
+  const id = uuidSchema.safeParse(requestId);
+  if (!id.success) return { error: t("my.del.err.notFound") };
+
+  const where = { id: id.data, clientId: client.id, status: "SUBMITTED" as const, reviewStatus: "RECEIVED" as const };
+  const target = await db.templateRequest.findFirst({
+    where,
+    select: { id: true, referenceNo: true, senderName: true, senderType: true, templateName: true, submittedAt: true },
+  });
+  if (!target) return { error: t("my.del.err.notAllowed"), tone: "warning" };
+
+  const res = await db.templateRequest.deleteMany({ where });
+  if (res.count !== 1) return { error: t("my.del.err.notAllowed"), tone: "warning" };
+
+  await audit({
+    adminId: behalf?.adminId ?? null,
+    action: "request.client_delete",
+    entityType: "template_request",
+    entityId: target.id,
+    metadata: {
+      referenceNo: target.referenceNo,
+      senderName: target.senderName,
+      senderType: target.senderType,
+      templateName: target.templateName,
+      submittedAt: target.submittedAt?.toISOString() ?? null,
+      clientId: client.id,
+      userId: userId || null,
+      ...(behalf ? { behalf: true } : {}),
+    },
+    ip: (await requestMeta()).ip ?? undefined,
+  });
+  revalidatePath("/requests");
+  return { ok: true, message: t("my.del.ok", { ref: referenceText(target.referenceNo) }) };
+}
+
 export async function chooseSenderAction(...args: Parameters<typeof chooseSenderActionImpl>): Promise<Awaited<ReturnType<typeof chooseSenderActionImpl>>> {
   return runLogged("request.chooseSender", args, () => chooseSenderActionImpl(...args));
 }
@@ -429,4 +476,7 @@ export async function removePledgeAction(...args: Parameters<typeof removePledge
 }
 export async function submitRequestAction(...args: Parameters<typeof submitRequestActionImpl>): Promise<Awaited<ReturnType<typeof submitRequestActionImpl>>> {
   return runLogged("request.submitRequest", args, () => submitRequestActionImpl(...args));
+}
+export async function deleteSubmittedRequestAction(...args: Parameters<typeof deleteSubmittedRequestActionImpl>): Promise<Awaited<ReturnType<typeof deleteSubmittedRequestActionImpl>>> {
+  return runLogged("request.deleteSubmitted", args, () => deleteSubmittedRequestActionImpl(...args));
 }
