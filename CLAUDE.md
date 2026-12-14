@@ -168,5 +168,5 @@ What the skills found, and what was deliberately left:
 - If STC's Submit is rejected, stop that request and tell the user.
 - Text / Text & Number → Letters & Numbers. Number → Numbers. Link → Link, and the sample must start with the link base.
 - Sender type Warning → Service classification.
-- More than 2 variables → upload the pledge letter as the first step.
+- Pledge letter: only for a Service message of a government entity or bank with more than 5 variables (the old "more than 2 variables" rule is cancelled).
 - At the end of the work: a formatted table of each request's status plus an Excel copy.
