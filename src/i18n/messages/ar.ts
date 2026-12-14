@@ -1700,6 +1700,19 @@ export const ar = {
   "dash.traffic.compare": "{pct}% من الترافيك يأتي من {clients}% من عملاء التقرير.",
   "dash.traffic.topTitle": "أكبر العملاء بلا طلبات",
   "dash.traffic.notOnPlatform": "خارج المنصة",
+  "dash.tab.traffic": "الترافيك",
+  "dash.traffic.topCovered": "أكبر العملاء الذين سجّلوا قوالبهم",
+  "dash.tr.title": "العملاء حسب الترافيك",
+  "dash.tr.intro": "عملاء {month} مرتبون من الأعلى نسبة ترافيك إلى الأقل، مع طلبات قوالبهم.",
+  "dash.tr.allStatuses": "كل الحالات",
+  "dash.tr.st.registered": "سجّل قوالبه",
+  "dash.tr.st.idle": "لم يسجّل",
+  "dash.tr.st.outside": "خارج المنصة",
+  "dash.tr.clientsN": "{n} عميل",
+  "dash.tr.col.share": "نسبة الترافيك",
+  "dash.tr.col.status": "حالة التسجيل",
+  "dash.tr.col.total": "القوالب",
+  "dash.tr.noRows": "لا يوجد عملاء بهذا الفلتر.",
 } satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof ar;

@@ -13,6 +13,8 @@ export type TrafficCoverage = {
   clients: { total: number; covered: number; idle: number; unmatched: number };
   /** أكبر العملاء حجماً بلا طلبات (مربوطون وغير مربوطين) */
   topIdle: { name: string; clientId: string | null; sms: number }[];
+  /** أكبر العملاء حجماً ممن قدّموا طلبات */
+  topCovered: { name: string; clientId: string | null; sms: number }[];
 };
 
 /**
@@ -45,12 +47,14 @@ export async function loadTrafficCoverage(): Promise<TrafficCoverage | null> {
   let idleSms = 0;
   let covered = 0;
   const idle: TrafficCoverage["topIdle"] = [];
+  const coveredList: TrafficCoverage["topCovered"] = [];
   for (const r of rowsByClient) {
     const sms = Number(r._sum.smsCount ?? 0);
     const c = info.get(r.clientId as string);
     if (c && c._count.requests > 0) {
       coveredSms += sms;
       covered++;
+      coveredList.push({ name: c.name, clientId: r.clientId, sms });
     } else {
       idleSms += sms;
       idle.push({ name: c?.name ?? "—", clientId: r.clientId, sms });
@@ -63,6 +67,7 @@ export async function loadTrafficCoverage(): Promise<TrafficCoverage | null> {
     idle.push({ name: r.clientName, clientId: null, sms });
   }
   idle.sort((a, b) => b.sms - a.sms);
+  coveredList.sort((a, b) => b.sms - a.sms);
 
   return {
     month,
@@ -72,5 +77,6 @@ export async function loadTrafficCoverage(): Promise<TrafficCoverage | null> {
     unmatchedSms,
     clients: { total: rowsByClient.length + rowsByName.length, covered, idle: rowsByClient.length - covered, unmatched: rowsByName.length },
     topIdle: idle.slice(0, 10),
+    topCovered: coveredList.slice(0, 10),
   };
 }
