@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CARD_SHELL } from "@/components/surfaces";
+import { CARD_SHELL, TableScroll } from "@/components/surfaces";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { db } from "@/server/db";
@@ -10,6 +10,7 @@ import { getT } from "@/i18n/server";
 import { DASHBOARD_RANGES, DASHBOARD_TABS, LATE_RECEIVED_DAYS, LATE_SENT_DAYS, loadDashboard, type DashboardRange, type DashboardTab, type FlowPoint, type StageTime } from "@/server/admin-dashboard";
 import { referenceText } from "@/server/requests";
 import { loadTrafficCoverage } from "@/server/traffic/coverage";
+import { TRAFFIC_STATUSES, formatShare, loadTrafficReport, type TrafficStatus } from "@/server/traffic/report";
 import { formatDate, formatMonth, formatNumber } from "@/lib/format";
 import type { Locale } from "@/i18n/config";
 
@@ -32,6 +33,12 @@ type StatusKey = keyof typeof STATUS;
 /** تبويبات التقارير بترتيب الأهمية. المؤشرات تبقى ظاهرة فوقها في كل تبويب. */
 /* أسماء التبويبات تأتي من admin-dashboard: نفس القائمة تحكم ما يُعرض وما يُستعلم. */
 const DASH_TABS = DASHBOARD_TABS;
+/** ألوان حالة التسجيل في تقرير الترافيك (نفس ألوان قسم التغطية في «اليوم») */
+const TR_STATUS = {
+  registered: { dot: "bg-brand-600", tone: "text-brand-700", chip: "bg-brand-50 text-brand-700" },
+  idle: { dot: "bg-warn-600", tone: "text-warn-700", chip: "bg-warn-50 text-warn-700" },
+  outside: { dot: "bg-subtle", tone: "text-ink", chip: "bg-chip text-ink-2" },
+} as const;
 type DashTab = DashboardTab;
 
 /** حلقة نسبة التبنّي: نصف القطر ومحيط الدائرة (لرسم القوس بالحركة). */
@@ -146,7 +153,7 @@ function FlowChart({ points, locale, labels }: { points: FlowPoint[]; locale: Lo
   );
 }
 
-export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ range?: string; client?: string; tab?: string }> }) {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ range?: string; client?: string; tab?: string; month?: string; status?: string }> }) {
   await requireAdmin();
   const { t, locale } = await getT();
   const sp = await searchParams;
@@ -157,7 +164,13 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const clientId = picked.success && clients.some((c) => c.id === picked.data) ? picked.data : null;
   const tab: DashTab = (DASH_TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as DashTab) : "today";
   // التبويب يُحسب قبل التحميل ليقصر الاستعلامات التي لا يقرأها غيره
-  const [d, traffic] = await Promise.all([loadDashboard(range, clientId, tab), tab === "today" ? loadTrafficCoverage() : null]);
+  const trafficMonth = /^\d{4}-\d{2}$/.test(sp.month ?? "") ? (sp.month as string) : null;
+  const trafficStatus = (TRAFFIC_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as TrafficStatus) : null;
+  const [d, traffic, report] = await Promise.all([
+    loadDashboard(range, clientId, tab),
+    tab === "today" ? loadTrafficCoverage() : null,
+    tab === "traffic" ? loadTrafficReport(trafficMonth) : null,
+  ]);
   /** رابط اللوحة مع الحفاظ على المدة والعميل والتبويب */
   const self = (r: number, tb: DashTab = tab) => `/admin/dashboard?range=${r}${clientId ? `&client=${clientId}` : ""}${tb === "today" ? "" : `&tab=${tb}`}`;
 
@@ -461,7 +474,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           <div className="flex flex-col gap-1">
             <h2 id="dash-traffic" className="text-title font-semibold">{t("dash.traffic.title")}</h2>
             <p className="text-meta text-muted">
-              {traffic ? t("dash.traffic.intro", { month: formatMonth(traffic.month, locale), n: formatNumber(traffic.totalSms) }) : t("dash.traffic.empty")}
+              {traffic ? t("dash.traffic.intro", { month: formatMonth(traffic.month, locale) }) : t("dash.traffic.empty")}
             </p>
           </div>
           <Link href="/admin/clients/traffic" className="inline-flex min-h-6 flex-none items-center text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
@@ -512,7 +525,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                         <span className={`text-[1.75rem] font-semibold leading-none tabular-nums ${tone}`}>{pct1(sms, traffic.totalSms)}%</span>
                       </dd>
                       <dd className="text-meta tabular-nums text-subtle">
-                        {t("dash.traffic.detail", { sms: formatNumber(sms), n: formatNumber(n) })}
+                        {t("dash.traffic.detail", { n: formatNumber(n) })}
                       </dd>
                     </div>
                   ))}
@@ -522,31 +535,37 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 </p>
               </div>
             </div>
-            {traffic.topIdle.length ? (
-              <div className="flex flex-col gap-2 border-t border-hair pt-5">
-                <h3 id="dash-traffic-top" className="font-semibold">{t("dash.traffic.topTitle")}</h3>
-                <ol aria-labelledby="dash-traffic-top" className="flex flex-col">
-                  {traffic.topIdle.map((c, i) => (
-                    <li key={`${c.clientId ?? ""}${c.name}`} className="flex items-center justify-between gap-3 border-t border-hair px-2 py-2.5 text-small first:border-t-0">
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <span className="w-5 flex-none text-meta tabular-nums text-subtle">{i + 1}</span>
-                        {c.clientId ? (
-                          <Link href={`/admin/clients/${c.clientId}`} className="truncate font-medium hover:underline" dir="auto">{c.name}</Link>
-                        ) : (
-                          <span className="truncate" dir="auto">
-                            {c.name} <span className="text-meta text-subtle">({t("dash.traffic.notOnPlatform")})</span>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 border-t border-hair pt-5 lg:grid-cols-2">
+              {([
+                ["dash-traffic-top-covered", "dash.traffic.topCovered", traffic.topCovered],
+                ["dash-traffic-top", "dash.traffic.topTitle", traffic.topIdle],
+              ] as const).map(([id, title, list]) => (
+                <div key={id} className="flex min-w-0 flex-col gap-2">
+                  <h3 id={id} className="font-semibold">{t(title)}</h3>
+                  {list.length ? (
+                    <ol aria-labelledby={id} className="flex flex-col">
+                      {list.map((c, i) => (
+                        <li key={`${c.clientId ?? ""}${c.name}`} className="flex items-center justify-between gap-3 border-t border-hair px-2 py-2.5 text-small first:border-t-0">
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <span className="w-5 flex-none text-meta tabular-nums text-subtle">{i + 1}</span>
+                            {c.clientId ? (
+                              <Link href={`/admin/clients/${c.clientId}`} className="truncate font-medium hover:underline" dir="auto">{c.name}</Link>
+                            ) : (
+                              <span className="truncate" dir="auto">
+                                {c.name} <span className="text-meta text-subtle">({t("dash.traffic.notOnPlatform")})</span>
+                              </span>
+                            )}
                           </span>
-                        )}
-                      </span>
-                      <span className="flex flex-none items-baseline gap-3 tabular-nums">
-                        <span className="text-meta text-subtle">{pct1(c.sms, traffic.totalSms)}%</span>
-                        <span className="min-w-24 text-end font-semibold">{formatNumber(c.sms)}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ) : null}
+                          <span className="flex-none text-meta tabular-nums text-ink-2">{formatShare(Math.round((c.sms / traffic.totalSms) * 10000) / 100)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-meta text-muted">—</p>
+                  )}
+                </div>
+              ))}
+            </div>
           </>
         ) : null}
       </section>
@@ -605,6 +624,117 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         </section>
       </div>
       </>
+      ) : null}
+
+      {tab === "traffic" ? (
+        <section aria-labelledby="dash-tr-title" className="flex flex-col gap-6">
+          {report ? (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <h2 id="dash-tr-title" className="text-title font-semibold">{t("dash.tr.title")}</h2>
+                  <p className="text-meta text-muted">{t("dash.tr.intro", { month: formatMonth(report.month, locale) })}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form method="get" action="/admin/dashboard" className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="tab" value="traffic" />
+                    <input type="hidden" name="range" value={range} />
+                    <label htmlFor="dash-tr-month" className="sr-only">{t("tr.th.month")}</label>
+                    <select id="dash-tr-month" name="month" defaultValue={report.month.toISOString().slice(0, 7)} className={`${inputClass(false)} !min-h-10 !w-44 !py-1.5 text-meta`}>
+                      {report.months.map((m) => (
+                        <option key={m.toISOString()} value={m.toISOString().slice(0, 7)}>{formatMonth(m, locale)}</option>
+                      ))}
+                    </select>
+                    <label htmlFor="dash-tr-status" className="sr-only">{t("dash.tr.col.status")}</label>
+                    <select id="dash-tr-status" name="status" defaultValue={trafficStatus ?? ""} className={`${inputClass(false)} !min-h-10 !w-44 !py-1.5 text-meta`}>
+                      <option value="">{t("dash.tr.allStatuses")}</option>
+                      {TRAFFIC_STATUSES.map((k) => (
+                        <option key={k} value={k}>{t(`dash.tr.st.${k}`)}</option>
+                      ))}
+                    </select>
+                    <button type="submit" className={buttonClass("secondary", "sm")}>{t("dash.filter.apply")}</button>
+                  </form>
+                  <a
+                    href={`/admin/dashboard/traffic.xlsx?month=${report.month.toISOString().slice(0, 7)}${trafficStatus ? `&status=${trafficStatus}` : ""}`}
+                    className={buttonClass("outline", "sm")}
+                  >
+                    {t("dash.export")}
+                  </a>
+                </div>
+              </div>
+
+              <dl className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
+                {TRAFFIC_STATUSES.map((k) => (
+                  <div key={k} className={`${card} flex flex-col gap-1.5 p-5`}>
+                    <dt className="flex items-center gap-2 text-meta text-muted">
+                      <span className={`size-2.5 flex-none rounded-full ${TR_STATUS[k].dot}`} aria-hidden="true" />
+                      {t(`dash.tr.st.${k}`)}
+                    </dt>
+                    <dd className={`text-[1.75rem] font-semibold leading-none tabular-nums ${TR_STATUS[k].tone}`}>{report.shares[k]}%</dd>
+                    <dd className="text-meta text-subtle">{t("dash.tr.clientsN", { n: formatNumber(report.counts[k]) })}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {(() => {
+                const rows = trafficStatus ? report.rows.filter((r) => r.status === trafficStatus) : report.rows;
+                const num = (n: number) => (n ? formatNumber(n) : <span className="text-subtle">—</span>);
+                const th = "px-4 py-3 font-semibold";
+                const td = "px-4 py-3";
+                return rows.length ? (
+                  <TableScroll>
+                    <table aria-labelledby="dash-tr-title" className="w-full min-w-[860px] border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-line bg-canvas text-start text-meta text-ink-2">
+                          <th scope="col" className={`${th} w-12`}>#</th>
+                          <th scope="col" className={th}>{t("tr.th.client")}</th>
+                          <th scope="col" className={`${th} text-end`}>{t("dash.tr.col.share")}</th>
+                          <th scope="col" className={th}>{t("dash.tr.col.status")}</th>
+                          <th scope="col" className={`${th} text-end`}>{t("dash.tr.col.total")}</th>
+                          <th scope="col" className={`${th} text-end`}>{t("rv.RECEIVED")}</th>
+                          <th scope="col" className={`${th} text-end`}>{t("rv.UNDER_REVIEW")}</th>
+                          <th scope="col" className={`${th} text-end`}>{t("rv.APPROVED")}</th>
+                          <th scope="col" className={`${th} text-end`}>{t("rv.REJECTED")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.key} className="border-b border-hair last:border-0">
+                            <td className={`${td} tabular-nums text-subtle`}>{report.rows.indexOf(r) + 1}</td>
+                            <th scope="row" className={`${td} text-start font-medium`}>
+                              {r.clientId ? (
+                                <Link href={`/admin/clients/${r.clientId}`} className="hover:underline" dir="auto">{r.name}</Link>
+                              ) : (
+                                <span dir="auto">{r.name}</span>
+                              )}
+                            </th>
+                            <td className={`${td} text-end tabular-nums`} dir="ltr">{formatShare(r.share)}</td>
+                            <td className={td}>
+                              <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-meta font-semibold ${TR_STATUS[r.status].chip}`}>{t(`dash.tr.st.${r.status}`)}</span>
+                            </td>
+                            <td className={`${td} text-end font-semibold tabular-nums`}>{num(r.total)}</td>
+                            <td className={`${td} text-end tabular-nums`}>{num(r.received)}</td>
+                            <td className={`${td} text-end tabular-nums`}>{num(r.sent)}</td>
+                            <td className={`${td} text-end tabular-nums`}>{num(r.approved)}</td>
+                            <td className={`${td} text-end tabular-nums`}>{num(r.rejected)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </TableScroll>
+                ) : (
+                  <p className="text-sm text-muted">{t("dash.tr.noRows")}</p>
+                );
+              })()}
+            </>
+          ) : (
+            <div className={`${card} flex flex-col items-start gap-3 p-6`}>
+              <h2 id="dash-tr-title" className="text-title font-semibold">{t("dash.tr.title")}</h2>
+              <p className="text-small text-muted">{t("dash.traffic.empty")}</p>
+              <Link href="/admin/clients/traffic" className={buttonClass("secondary", "sm")}>{t("dash.traffic.upload")}</Link>
+            </div>
+          )}
+        </section>
       ) : null}
 
       {tab === "performance" ? (

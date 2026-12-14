@@ -13,7 +13,7 @@ const RIYADH_OFFSET = 3 * 3_600_000;
 
 export const DASHBOARD_RANGES = [7, 30, 90] as const;
 export type DashboardRange = (typeof DASHBOARD_RANGES)[number];
-export const DASHBOARD_TABS = ["today", "performance", "rejection", "clients", "team", "compliance", "ai"] as const;
+export const DASHBOARD_TABS = ["today", "traffic", "performance", "rejection", "clients", "team", "compliance", "ai"] as const;
 export type DashboardTab = (typeof DASHBOARD_TABS)[number];
 /** بعد كم يوماً يُعدّ الطلب متأخراً: «مستلم» لم يُرفع للمزوّد، و«مُرسل» بلا رد من المزوّد. */
 export const LATE_RECEIVED_DAYS = 1;
