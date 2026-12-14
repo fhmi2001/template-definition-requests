@@ -19,3 +19,9 @@ export const formatDate = (d: Date | null | undefined, locale: Locale) => (d ? d
 export const formatNumber = (n: number) => n.toLocaleString("en-US");
 /** تاريخ من الإكسل كما في الملف: 2027-10-13 */
 export const excelDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "—");
+
+const monthOnly = Object.fromEntries(
+  (Object.keys(TAGS) as Locale[]).map((l) => [l, new Intl.DateTimeFormat(TAGS[l], { month: "long", year: "numeric", timeZone: "UTC" })]),
+) as Record<Locale, Intl.DateTimeFormat>;
+/** الشهر والسنة (التاريخ مخزّن كأول يوم من الشهر بتوقيت UTC). */
+export const formatMonth = (d: Date, locale: Locale) => monthOnly[locale].format(d);

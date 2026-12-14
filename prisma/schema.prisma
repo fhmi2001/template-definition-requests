@@ -127,6 +127,8 @@ model Client {
   senders   Sender[]
   requests  TemplateRequest[]
   requestImports RequestImport[]
+  /// ترافيك الرسائل الشهري المربوط بهذا العميل (من ملف Traffic)
+  traffic   TrafficRecord[]
 
   @@index([isActive, name])
   @@map("clients")
@@ -214,6 +216,7 @@ model Admin {
   statusChanges  RequestStatusChange[]
   requestsCreated TemplateRequest[] @relation("RequestCreatedByAdmin")
   requestImports  RequestImport[]
+  trafficImports  TrafficImport[] @relation("TrafficImportUploadedBy")
 
   @@map("admins")
 }
@@ -658,4 +661,56 @@ model AppLog {
   @@index([email, createdAt(sort: Desc)])
   @@index([digest])
   @@map("app_logs")
+}
+
+// =============================================================================
+// ترافيك الرسائل الشهري (ملف Traffic من قسم العملاء)
+// =============================================================================
+
+/// سطر ترافيك: شهر × اسم مرسل × اسم عميل كما في الملف. رفع شهر من جديد يستبدل أسطره كلها.
+model TrafficRecord {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// أول يوم في الشهر
+  month      DateTime @db.Date
+  senderName String   @map("sender_name") @db.VarChar(100)
+  /// اسم المرسل بأحرف صغيرة، للربط بجدول المرسلين
+  senderKey  String   @map("sender_key") @db.VarChar(100)
+  /// اسم العميل كما في الملف
+  clientName String   @map("client_name") @db.VarChar(255)
+  /// العميل المسجّل في المنصة الذي رُبط به السطر (باسم العميل أولاً ثم باسم المرسل)، أو فارغ إن لم يُعرف
+  clientId   String?  @map("client_id") @db.Uuid
+  smsCount   BigInt   @map("sms_count")
+  revenue    Decimal  @db.Decimal(18, 4)
+  importId   String   @map("import_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  client Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  upload TrafficImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@unique([month, senderKey, clientName])
+  @@index([month, clientId])
+  @@map("traffic_records")
+}
+
+/// رفع ملف Traffic: ملخّص ما قُرئ وما رُبط.
+model TrafficImport {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  fileName     String   @map("file_name") @db.VarChar(255)
+  fileSha256   String   @map("file_sha256") @db.Char(64)
+  uploadedById String?  @map("uploaded_by_id") @db.Uuid
+  /// الأشهر التي استُبدلت أسطرها بهذا الملف
+  months       DateTime[] @db.Date
+  rows         Int
+  matchedRows  Int      @map("matched_rows")
+  /// الأسطر التي لم تُربط بعميل في المنصة، مجمّعة: [{clientName, senderName, sms}] مرتبة بالرسائل
+  unmatched    Json
+  /// أسطر الملف التي لم تُقرأ: [{row, reason}]
+  issues       Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  uploadedBy Admin?          @relation("TrafficImportUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  records    TrafficRecord[]
+
+  @@index([createdAt])
+  @@map("traffic_imports")
 }

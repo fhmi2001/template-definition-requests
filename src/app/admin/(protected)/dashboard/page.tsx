@@ -9,7 +9,8 @@ import { buttonClass, inputClass } from "@/components/button-styles";
 import { getT } from "@/i18n/server";
 import { DASHBOARD_RANGES, DASHBOARD_TABS, LATE_RECEIVED_DAYS, LATE_SENT_DAYS, loadDashboard, type DashboardRange, type DashboardTab, type FlowPoint, type StageTime } from "@/server/admin-dashboard";
 import { referenceText } from "@/server/requests";
-import { formatDate, formatNumber } from "@/lib/format";
+import { loadTrafficCoverage } from "@/server/traffic/coverage";
+import { formatDate, formatMonth, formatNumber } from "@/lib/format";
 import type { Locale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
@@ -156,7 +157,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const clientId = picked.success && clients.some((c) => c.id === picked.data) ? picked.data : null;
   const tab: DashTab = (DASH_TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as DashTab) : "today";
   // التبويب يُحسب قبل التحميل ليقصر الاستعلامات التي لا يقرأها غيره
-  const d = await loadDashboard(range, clientId, tab);
+  const [d, traffic] = await Promise.all([loadDashboard(range, clientId, tab), tab === "today" ? loadTrafficCoverage() : null]);
   /** رابط اللوحة مع الحفاظ على المدة والعميل والتبويب */
   const self = (r: number, tb: DashTab = tab) => `/admin/dashboard?range=${r}${clientId ? `&client=${clientId}` : ""}${tb === "today" ? "" : `&tab=${tb}`}`;
 
@@ -172,6 +173,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const adoptionPct = pctOf0(d.adoption.withRequests, d.adoption.total);
   const overallRate = d.counts.APPROVED + d.counts.REJECTED ? Math.round((d.counts.APPROVED / (d.counts.APPROVED + d.counts.REJECTED)) * 100) : null;
   const pctOf = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
+  /** نسبة بمنزلة عشرية: نسب الترافيك صغيرة غالباً، و0% تخفي عميلاً حجمه ملايين الرسائل */
+  const pct1 = (n: number, total: number) => (total ? Math.round((n / total) * 1000) / 10 : 0);
+  const trafficPct = traffic ? pct1(traffic.coveredSms, traffic.totalSms) : 0;
 
   /** صف بشريط أفقي: التسمية، الشريط بنسبة القيمة إلى الأعلى، ثم الرقم. */
   const barRow = (opts: { key: string; label: ReactNode; value: number; max: number; meta?: ReactNode; tone?: string; href?: string }) => {
@@ -449,6 +453,102 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             ))}
           </dl>
         </div>
+      </section>
+
+      {/* تغطية الترافيك: نسبة رسائل آخر شهر مرفوع التي تعود لعملاء قدّموا طلب قالب */}
+      <section aria-labelledby="dash-traffic" className={`${card} flex flex-col gap-6 p-6`}>
+        <div className={cardHead}>
+          <div className="flex flex-col gap-1">
+            <h2 id="dash-traffic" className="text-title font-semibold">{t("dash.traffic.title")}</h2>
+            <p className="text-meta text-muted">
+              {traffic ? t("dash.traffic.intro", { month: formatMonth(traffic.month, locale), n: formatNumber(traffic.totalSms) }) : t("dash.traffic.empty")}
+            </p>
+          </div>
+          <Link href="/admin/clients/traffic" className="inline-flex min-h-6 flex-none items-center text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
+            {traffic ? t("dash.traffic.manage") : t("dash.traffic.upload")}
+          </Link>
+        </div>
+        {traffic ? (
+          <>
+            <div className="grid items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)]">
+              <div className="relative mx-auto size-44 flex-none">
+                {/* الرقم مكتوب نصاً في الوسط وفي القائمة، فالحلقة زخرفة لا تُقرأ */}
+                <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
+                  <circle cx="60" cy="60" r={RING_R} fill="none" strokeWidth="11" className="stroke-hair" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r={RING_R}
+                    fill="none"
+                    strokeWidth="11"
+                    strokeLinecap="round"
+                    className="dash-ring stroke-brand-600"
+                    style={{ "--ring-len": RING_LEN, "--ring-off": RING_LEN * (1 - trafficPct / 100) } as CSSProperties}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
+                  <span className="text-[2.5rem] font-semibold leading-none tabular-nums tracking-tight text-brand-700" dir="ltr">{trafficPct}%</span>
+                  <span className="text-meta text-muted">{t("dash.traffic.ringLabel")}</span>
+                </div>
+              </div>
+              <div className="flex min-w-0 flex-col gap-5">
+                <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-hair dash-grow-x" aria-hidden="true">
+                  {traffic.coveredSms ? <span className="bg-brand-600" style={{ width: `${pct1(traffic.coveredSms, traffic.totalSms)}%` }} /> : null}
+                  {traffic.idleSms ? <span className="bg-warn-600" style={{ width: `${pct1(traffic.idleSms, traffic.totalSms)}%` }} /> : null}
+                  {traffic.unmatchedSms ? <span className="bg-subtle" style={{ width: `${pct1(traffic.unmatchedSms, traffic.totalSms)}%` }} /> : null}
+                </div>
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  {([
+                    ["dash.traffic.covered", traffic.coveredSms, traffic.clients.covered, "bg-brand-600", "text-brand-700"],
+                    ["dash.traffic.idle", traffic.idleSms, traffic.clients.idle, "bg-warn-600", "text-warn-700"],
+                    ["dash.traffic.unmatched", traffic.unmatchedSms, traffic.clients.unmatched, "bg-subtle", "text-ink"],
+                  ] as const).map(([k, sms, n, dot, tone]) => (
+                    <div key={k} className="flex min-w-0 flex-col gap-1.5">
+                      <dt className="flex items-center gap-2 text-meta text-muted">
+                        <span className={`size-2.5 flex-none rounded-full ${dot}`} aria-hidden="true" />
+                        {t(k)}
+                      </dt>
+                      <dd className="flex items-baseline gap-2.5">
+                        <span className={`text-[1.75rem] font-semibold leading-none tabular-nums ${tone}`}>{pct1(sms, traffic.totalSms)}%</span>
+                      </dd>
+                      <dd className="text-meta tabular-nums text-subtle">
+                        {t("dash.traffic.detail", { sms: formatNumber(sms), n: formatNumber(n) })}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="text-meta leading-6 text-muted">
+                  {t("dash.traffic.compare", { pct: trafficPct, clients: pct1(traffic.clients.covered, traffic.clients.total) })}
+                </p>
+              </div>
+            </div>
+            {traffic.topIdle.length ? (
+              <div className="flex flex-col gap-2 border-t border-hair pt-5">
+                <h3 id="dash-traffic-top" className="font-semibold">{t("dash.traffic.topTitle")}</h3>
+                <ol aria-labelledby="dash-traffic-top" className="flex flex-col">
+                  {traffic.topIdle.map((c, i) => (
+                    <li key={`${c.clientId ?? ""}${c.name}`} className="flex items-center justify-between gap-3 border-t border-hair px-2 py-2.5 text-small first:border-t-0">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="w-5 flex-none text-meta tabular-nums text-subtle">{i + 1}</span>
+                        {c.clientId ? (
+                          <Link href={`/admin/clients/${c.clientId}`} className="truncate font-medium hover:underline" dir="auto">{c.name}</Link>
+                        ) : (
+                          <span className="truncate" dir="auto">
+                            {c.name} <span className="text-meta text-subtle">({t("dash.traffic.notOnPlatform")})</span>
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex flex-none items-baseline gap-3 tabular-nums">
+                        <span className="text-meta text-subtle">{pct1(c.sms, traffic.totalSms)}%</span>
+                        <span className="min-w-24 text-end font-semibold">{formatNumber(c.sms)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+          </>
+        ) : null}
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
