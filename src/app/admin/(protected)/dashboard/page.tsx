@@ -474,7 +474,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           <div className="flex flex-col gap-1">
             <h2 id="dash-traffic" className="text-title font-semibold">{t("dash.traffic.title")}</h2>
             <p className="text-meta text-muted">
-              {traffic ? t("dash.traffic.intro", { month: formatMonth(traffic.month, locale), n: formatNumber(traffic.totalSms) }) : t("dash.traffic.empty")}
+              {traffic ? t("dash.traffic.intro", { month: formatMonth(traffic.month, locale) }) : t("dash.traffic.empty")}
             </p>
           </div>
           <Link href="/admin/clients/traffic" className="inline-flex min-h-6 flex-none items-center text-meta font-semibold text-brand-700 underline-offset-4 hover:underline">
@@ -525,7 +525,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                         <span className={`text-[1.75rem] font-semibold leading-none tabular-nums ${tone}`}>{pct1(sms, traffic.totalSms)}%</span>
                       </dd>
                       <dd className="text-meta tabular-nums text-subtle">
-                        {t("dash.traffic.detail", { sms: formatNumber(sms), n: formatNumber(n) })}
+                        {t("dash.traffic.detail", { n: formatNumber(n) })}
                       </dd>
                     </div>
                   ))}
