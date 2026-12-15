@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const STATUSES = ["RECEIVED", "UNDER_REVIEW"] as const;
 
 /**
- * GET /api/agent/requests?status=RECEIVED&limit=25&excludeSender=Janalkhair,Other
+ * GET /api/agent/requests?status=RECEIVED&limit=25&offset=0&excludeSender=Janalkhair,Other
  * قراءة فقط: الطلبات المقدَّمة بحالة «مستلم» (أو «لدى الهيئة» لمعرفة ما ينتظر نتيجة)، من الأقدم، مع كل ما يلزم لتقديمها في Mobily.
  */
 export async function GET(request: Request) {
@@ -24,6 +24,9 @@ export async function GET(request: Request) {
   if (!(STATUSES as readonly string[]).includes(status)) return json({ error: "invalid_status", allowed: STATUSES }, 400);
   const limitRaw = Number(q.get("limit") ?? 25);
   const limit = Number.isInteger(limitRaw) && limitRaw >= 1 ? Math.min(limitRaw, 50) : 25;
+  // offset: للتنقل بعد طلبات تُتخطى وتبقى «مستلم»، فلا تحجب ما بعدها
+  const offsetRaw = Number(q.get("offset") ?? 0);
+  const offset = Number.isInteger(offsetRaw) && offsetRaw >= 0 ? Math.min(offsetRaw, 100_000) : 0;
   const exclude = (q.get("excludeSender") ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -37,6 +40,7 @@ export async function GET(request: Request) {
       ...(exclude.length ? { NOT: exclude.map((name) => ({ senderName: { equals: name, mode: "insensitive" as const } })) } : {}),
     },
     orderBy: [{ submittedAt: "asc" }, { referenceNo: "asc" }],
+    skip: offset,
     take: limit,
     include: {
       client: { select: { name: true } },
@@ -69,6 +73,8 @@ export async function GET(request: Request) {
         enterpriseUnifiedNumber: r.sender?.enterpriseUnifiedNumber ?? null,
         crNumber: r.sender?.crNumber ?? null,
       },
+      /** استثناءات طلبها العميل بخطاب تعهد (مثل تجاوز عدد المتغيرات). غير فارغة = الطلب يحتاج خطاب التعهد. */
+      exceptions: r.exceptions,
       /** خطاب التعهد (PDF) إن وُجد: url رابط مؤقت (10 دقائق) يُقرأ بـ fetch من صفحة STC ثم يُرفع في Supporting Document. */
       pledge: r.attachments[0]
         ? { fileName: r.attachments[0].fileName, size: r.attachments[0].size, url: `${origin}/api/agent/pledge?t=${signPledgeLink(r.attachments[0].id)}` }
