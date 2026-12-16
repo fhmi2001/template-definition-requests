@@ -535,6 +535,81 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                 </p>
               </div>
             </div>
+            {traffic.sectors.length ? (
+              <div className="flex flex-col gap-4 border-t border-hair pt-5">
+                <div className="flex flex-col gap-1">
+                  <h3 id="dash-traffic-sectors" className="font-semibold">{t("dash.sector.title")}</h3>
+                  <p className="text-meta text-muted">{t("dash.sector.intro")}</p>
+                </div>
+                <ul aria-labelledby="dash-traffic-sectors" className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {traffic.sectors.map((sec) => {
+                    // ثلاثة أجزاء متتالية على الحلقة: سجّل ثم لم يسجّل ثم خارج المنصة
+                    const parts = [
+                      { v: sec.registered, cls: "stroke-brand-600" },
+                      { v: sec.idle, cls: "stroke-warn-600" },
+                      { v: sec.outside, cls: "stroke-subtle" },
+                    ];
+                    let at = 0;
+                    return (
+                      <li key={sec.sector} className="flex min-w-0 flex-col items-center gap-3 rounded-2xl border border-hair bg-canvas p-5">
+                        <span className="font-semibold">{t(`dash.sector.${sec.sector}`)}</span>
+                        <div className="relative size-32 flex-none">
+                          {/* الحلقة زخرفة: الأرقام مكتوبة نصاً في الوسط وتحتها */}
+                          <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
+                            <circle cx="60" cy="60" r={RING_R} fill="none" strokeWidth="12" className="stroke-hair" />
+                            {parts.map((part, i) => {
+                              const len = (RING_LEN * part.v) / 100;
+                              const off = at;
+                              at += len;
+                              return part.v > 0 ? (
+                                <circle
+                                  key={i}
+                                  cx="60"
+                                  cy="60"
+                                  r={RING_R}
+                                  fill="none"
+                                  strokeWidth="12"
+                                  className={part.cls}
+                                  strokeDasharray={`${Math.max(len - 1.5, 0.5)} ${RING_LEN}`}
+                                  strokeDashoffset={-off}
+                                />
+                              ) : null;
+                            })}
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+                            <span className="text-[1.75rem] font-semibold leading-none tabular-nums text-brand-700" dir="ltr">{sec.registered}%</span>
+                            <span className="text-meta text-muted">{t("dash.sector.registered")}</span>
+                          </div>
+                        </div>
+                        <dl className="flex w-full flex-col gap-1 text-meta">
+                          {([
+                            ["dash.traffic.covered", sec.registered, "bg-brand-600"],
+                            ["dash.traffic.idle", sec.idle, "bg-warn-600"],
+                            ["dash.traffic.unmatched", sec.outside, "bg-subtle"],
+                          ] as const).map(([k, v, dot]) => (
+                            <div key={k} className="flex items-center justify-between gap-2">
+                              <dt className="flex min-w-0 items-center gap-2 text-muted">
+                                <span className={`size-2 flex-none rounded-full ${dot}`} aria-hidden="true" />
+                                {t(k)}
+                              </dt>
+                              <dd className="tabular-nums text-ink-2">{v}%</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <p className="text-center text-meta leading-6 text-subtle">
+                          {t("dash.sector.clients", { n: formatNumber(sec.registeredClients), total: formatNumber(sec.clients) })}
+                          <br />
+                          {t("dash.sector.share", { pct: sec.shareOfTotal })}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {traffic.unknownSectorShare > 0 ? (
+                  <p className="text-meta text-subtle">{t("dash.sector.unknown", { pct: traffic.unknownSectorShare })}</p>
+                ) : null}
+              </div>
+            ) : null}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 border-t border-hair pt-5 lg:grid-cols-2">
               {([
                 ["dash-traffic-top-covered", "dash.traffic.topCovered", traffic.topCovered],

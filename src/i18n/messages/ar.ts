@@ -1728,6 +1728,16 @@ export const ar = {
   "dash.tr.col.status": "حالة التسجيل",
   "dash.tr.col.total": "القوالب",
   "dash.tr.noRows": "لا يوجد عملاء بهذا الفلتر.",
+  "dash.sector.title": "التغطية حسب القطاع",
+  "dash.sector.intro": "كل حلقة = 100% من ترافيك القطاع. الرقم في وسطها نسبة ما يعود لعملاء قدّموا طلب قالب واحداً على الأقل.",
+  "dash.sector.Bank": "البنوك",
+  "dash.sector.Government": "حكومي",
+  "dash.sector.Private": "تجاري",
+  "dash.sector.Charity": "خيري",
+  "dash.sector.registered": "مسجّل",
+  "dash.sector.clients": "{n} من {total} عميل سجّلوا قوالبهم",
+  "dash.sector.share": "{pct}% من كل الترافيك",
+  "dash.sector.unknown": "{pct}% من الترافيك قطاعه غير معروف (مرسله غير موجود في المنصة)، فلا يدخل في الحلقات.",
 } satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof ar;
