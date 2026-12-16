@@ -18,11 +18,18 @@ export function reportClientError(kind: string, info: { message?: string; stack?
   }
 }
 
-/** فشل تحميل ملف JavaScript من ملفات الموقع (شبكة متقطعة، أو بوابة حماية في شبكة العميل تحجبه). */
+/**
+ * خطأ يُصلحه تحميل الصفحة من جديد:
+ * - فشل تحميل ملف JavaScript من ملفات الموقع (شبكة متقطعة، أو بوابة حماية في شبكة العميل تحجبه).
+ * - صفحة فُتحت قبل تحديث السيرفر ثم أرسلت إجراءً لم يعد موجوداً ("Server Action … was not found").
+ */
 export function isChunkLoadError(err: unknown): boolean {
   const name = err instanceof Error ? err.name : "";
   const msg = err instanceof Error ? err.message : String(err ?? "");
-  return name === "ChunkLoadError" || /Failed to load chunk|Loading chunk [\w-]+ failed|Importing a module script failed|error loading dynamically imported module/i.test(msg);
+  return (
+    name === "ChunkLoadError" ||
+    /Failed to load chunk|Loading chunk [\w-]+ failed|Importing a module script failed|error loading dynamically imported module|Server Action "?[\w-]*"? was not found on the server|Failed to find Server Action/i.test(msg)
+  );
 }
 
 const RELOAD_KEY = "tdr:chunk-reload";

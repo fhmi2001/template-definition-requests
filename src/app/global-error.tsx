@@ -12,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     // لأن هذه الصفحة تعمل حين يفشل الإطار العام نفسه).
     let reloading = false;
     try {
-      const chunk = error?.name === "ChunkLoadError" || /Failed to load chunk|Loading chunk [\w-]+ failed/i.test(String(error?.message));
+      const chunk = error?.name === "ChunkLoadError" || /Failed to load chunk|Loading chunk [\w-]+ failed|Server Action "?[\w-]*"? was not found on the server|Failed to find Server Action/i.test(String(error?.message));
       if (chunk) {
         const key = "tdr:chunk-reload";
         const last = JSON.parse(window.sessionStorage.getItem(key) ?? "null") as { path?: string; at?: number } | null;
