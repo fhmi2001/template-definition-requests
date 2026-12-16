@@ -12,13 +12,100 @@ export function reportClientError(kind: string, info: { message?: string; stack?
       digest: info.digest ?? null,
       path: window.location.pathname,
     });
-    void fetch("/api/client-log", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+    void origFetch()("/api/client-log", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
   } catch {
     // لا شيء
   }
 }
 
-/** يلتقط أخطاء JavaScript غير المعالَجة في متصفح العميل (حتى 5 في الصفحة الواحدة). */
+/** فشل تحميل ملف JavaScript من ملفات الموقع (شبكة متقطعة، أو بوابة حماية في شبكة العميل تحجبه). */
+export function isChunkLoadError(err: unknown): boolean {
+  const name = err instanceof Error ? err.name : "";
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return name === "ChunkLoadError" || /Failed to load chunk|Loading chunk [\w-]+ failed|Importing a module script failed|error loading dynamically imported module/i.test(msg);
+}
+
+const RELOAD_KEY = "tdr:chunk-reload";
+
+/**
+ * يعيد تحميل الصفحة مرة واحدة عند فشل تحميل ملف، فيجلب المتصفح الملفات من جديد.
+ * مرة واحدة لكل صفحة خلال دقيقتين، حتى لا تدخل الصفحة في حلقة إعادة تحميل إن كان الحجب دائماً.
+ * يرجع true إن أعاد التحميل.
+ */
+export function reloadOnceForChunkError(): boolean {
+  try {
+    const path = window.location.pathname;
+    const raw = window.sessionStorage.getItem(RELOAD_KEY);
+    const last = raw ? (JSON.parse(raw) as { path?: string; at?: number }) : null;
+    if (last?.path === path && typeof last.at === "number" && Date.now() - last.at < 120_000) return false;
+    window.sessionStorage.setItem(RELOAD_KEY, JSON.stringify({ path, at: Date.now() }));
+    window.location.reload();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ── مراقبة ردود الـ server actions ──────────────────────────────────────────
+// رسالة Next "An unexpected response was received from the server" لا تقول ما الذي وصل.
+// نراقب طلبات الـ actions، فإن جاء الرد بغير نوع RSC (صفحة HTML من Cloudflare أو proxy، أو 4xx/5xx)
+// نسجّل رقم الحالة ونوع المحتوى وعنوان الصفحة التي وصلت، فنعرف مصدره.
+
+type FetchFn = typeof window.fetch;
+let original: FetchFn | null = null;
+const origFetch = (): FetchFn => original ?? window.fetch.bind(window);
+
+function actionIdOf(init?: RequestInit): string | null {
+  const h = init?.headers;
+  if (!h) return null;
+  if (h instanceof Headers) return h.get("next-action");
+  if (Array.isArray(h)) return h.find(([k]) => k.toLowerCase() === "next-action")?.[1] ?? null;
+  for (const [k, v] of Object.entries(h)) if (k.toLowerCase() === "next-action") return String(v);
+  return null;
+}
+
+/** وصف مختصر لما وصل بدل رد التطبيق: العنوان وبداية النص، دون أي بيانات من النموذج المرسَل. */
+async function describeBody(res: Response): Promise<string> {
+  try {
+    const text = (await res.clone().text()).slice(0, 20_000);
+    const title = text.match(/<title[^>]*>([^<]{0,200})<\/title>/i)?.[1]?.trim();
+    const plain = text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    return [title ? `title="${title}"` : "", plain ? `text="${plain}"` : ""].filter(Boolean).join(" ");
+  } catch {
+    return "";
+  }
+}
+
+function watchActions(send: (kind: string, message: string) => void) {
+  if (original) return;
+  original = window.fetch.bind(window);
+  const base = original;
+  window.fetch = async function (input: RequestInfo | URL, init?: RequestInit) {
+    const actionId = actionIdOf(init);
+    if (!actionId) return base(input, init);
+    let res: Response;
+    try {
+      res = await base(input, init);
+    } catch (err) {
+      send("action-network", `Server action request failed before any response: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)} · action=${actionId.slice(0, 12)} · online=${navigator.onLine}`);
+      throw err;
+    }
+    const type = res.headers.get("content-type") ?? "";
+    if (!type.startsWith("text/x-component") && !res.redirected) {
+      const ray = res.headers.get("cf-ray");
+      const server = res.headers.get("server");
+      void describeBody(res).then((body) =>
+        send(
+          "action-response",
+          `Unexpected server action response: status=${res.status}${res.statusText ? ` ${res.statusText}` : ""} · content-type=${type || "none"}${server ? ` · server=${server}` : ""}${ray ? ` · cf-ray=${ray}` : ""} · action=${actionId.slice(0, 12)}${body ? ` · ${body}` : ""}`,
+        ),
+      );
+    }
+    return res;
+  } as FetchFn;
+}
+
+/** يلتقط أخطاء JavaScript غير المعالَجة في متصفح العميل (حتى 5 في الصفحة الواحدة)، وردود الـ actions غير المتوقعة. */
 export function ClientErrorReporter() {
   useEffect(() => {
     let sent = 0;
@@ -26,10 +113,15 @@ export function ClientErrorReporter() {
       if (sent++ >= 5) return;
       reportClientError(kind, { message, stack });
     };
-    const onError = (e: ErrorEvent) => send("window-error", e.message || "error", e.error instanceof Error ? e.error.stack : `${e.filename}:${e.lineno}:${e.colno}`);
+    watchActions((kind, message) => send(kind, message));
+    const onError = (e: ErrorEvent) => {
+      send("window-error", e.message || "error", e.error instanceof Error ? e.error.stack : `${e.filename}:${e.lineno}:${e.colno}`);
+      if (isChunkLoadError(e.error ?? e.message)) reloadOnceForChunkError();
+    };
     const onRejection = (e: PromiseRejectionEvent) => {
       const r: unknown = e.reason;
       send("unhandled-rejection", r instanceof Error ? `${r.name}: ${r.message}` : String(r), r instanceof Error ? r.stack : undefined);
+      if (isChunkLoadError(r)) reloadOnceForChunkError();
     };
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
