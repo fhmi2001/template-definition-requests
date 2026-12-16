@@ -1591,6 +1591,8 @@ export const en: Record<MessageKey, Entry> = {
   "ri.tpl.l6": "Every defined variable must appear in the text, and a name must not appear more than once. For a second position, define a variable with another name.",
   "ri.tpl.l7": "Every template is checked with the platform's own rules, and for an existing identical request.",
   "ri.tpl.l8": "Government and bank clients: a Service template with more than 5 variables needs a PDF pledge letter, uploaded after the check.",
+  "ri.tpl.l9": "Every column is required and must be filled in every row. Variable columns are required for every variable in the message, and are left empty only when the message has no variable with that number. Hover over any column header to see an explanation and an example.",
+  "ri.tpl.l10": "The Examples sheet has ready Arabic and English examples for each message kind (verification, financial, promotional, awareness) that pass the rules, plus common mistakes that get rejected.",
   "ri.tpl.example": "Example",
   "ri.tpl.senders": "Senders available to your account",
   "ri.xl.status": "Status",
