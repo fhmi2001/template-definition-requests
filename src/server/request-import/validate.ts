@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { runAiCheck } from "@/server/ai/check";
+import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { availableSendersForClient } from "@/server/client-senders";
 import { findDuplicateRequest, loadDuplicateCandidates, referenceText, type DuplicateCandidate } from "@/server/requests";
@@ -315,7 +315,7 @@ export async function runRowAi(ctx: ImportContext, row: RowResult, blocking: boo
   const message = composeMessage(d.content, messageSignature(d.senderType, d.awarenessClientName));
   const ai = await runAiCheck({ text: message, senderType: d.senderType, requestId: null, clientName: ctx.client.name, senderName: row.senderName ?? null });
   if (!(ai.ran && !ai.error && ai.flags.length)) return done;
-  const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || f === "OTP_NO_PURPOSE" || (blocking && f === "PROMO_NOT_AD"));
+  const hard = ai.flags.filter((f) => isBlockingFlag(f, blocking));
   const level = hard.length ? "error" : "warning";
   const notes: Note[] = [{ level, k: hard.length ? "req.ai.introBlock" : "req.ai.intro" }];
   for (const f of ai.flags) notes.push({ level, k: `req.ai.${f}`, p: { name: ctx.client.name }, sub: true });

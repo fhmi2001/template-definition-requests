@@ -1,7 +1,7 @@
 "use server";
 
 import { runLogged } from "@/server/app-log";
-import { runAiCheck } from "@/server/ai/check";
+import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -211,8 +211,8 @@ async function saveContentActionImpl(draftId: string, _prev: ActionState, formDa
   const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id, clientName: client.name, senderName: found.draft.senderName });
   if (ai.ran && !ai.error && ai.flags.length) {
     const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
-    // إلزامي دائماً: اسم الجهة وغرض الرمز في رسالة التحقق. اختياري دائماً: اختلاف الاسم، ومبلغ العملية والمستفيد. وضع «إلزامي» يمنع الترويجي بنوع غير إعلاني.
-    const hard = ai.flags.filter((f) => f === "OTP_NO_ENTITY" || f === "OTP_NO_PURPOSE" || (blocking && f === "PROMO_NOT_AD"));
+    // إلزامي دائماً: اسم الجهة وغرض الرمز، ومبلغ العملية والمستفيد في رسالة التحقق المالية. اختياري: اختلاف الاسم. وضع «إلزامي» يمنع الترويجي بنوع غير إعلاني.
+    const hard = ai.flags.filter((f) => isBlockingFlag(f, blocking));
     const label = (f: (typeof ai.flags)[number]) => t(`req.ai.${f}`, { name: client.name });
     const notes = ai.flags.map(label);
     const got: readonly string[] = ai.flags;

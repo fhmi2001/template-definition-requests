@@ -7,6 +7,13 @@ import { getAiSettings, getAiToken, type AiSettings } from "./settings";
 
 /** رموز الملاحظات: المنصة هي التي تحوّلها إلى رسائل للعميل (لا يُعرض أي نص من النموذج). */
 export const AI_FLAGS = ["OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD", "SERVICE_AS_AD"] as const;
+
+/**
+ * Flags that stop a submission. The amount and beneficiary of a financial OTP became mandatory on
+ * 16 Dec 2026 (the provider rejects them otherwise). PROMO_NOT_AD blocks only where the caller says so.
+ */
+const ALWAYS_BLOCKING = new Set<string>(["OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY"]);
+export const isBlockingFlag = (flag: string, promoBlocks: boolean) => ALWAYS_BLOCKING.has(flag) || (promoBlocks && flag === "PROMO_NOT_AD");
 export type AiFlag = (typeof AI_FLAGS)[number];
 
 const verdictSchema = z.object({
