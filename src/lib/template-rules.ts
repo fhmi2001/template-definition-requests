@@ -8,7 +8,7 @@
  */
 import { isShortenerHost, URL_SHORTENERS } from "./url-shorteners";
 import { mentionsDonation } from "./content-review";
-import { isFinancialOtp } from "./otp";
+import { isFinancialOtp, isOtpMessage, otpLanguageLayout } from "./otp";
 import type { Msg, T } from "@/i18n/translate";
 
 export const TEMPLATE_MAX_LENGTH = 1000;
@@ -292,7 +292,7 @@ export const hasLinkPrefix = (before: string) => /https:\/\/[a-z0-9](?:[a-z0-9-]
 // -----------------------------------------------------------------------------
 
 export type RuleStatus = "pass" | "fail" | "pending" | "note" | "exception";
-export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "pledge";
+export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "otpLanguages" | "pledge";
 export type RuleResult = { id: RuleId; number: number | null; title: Msg; status: RuleStatus; details: Msg[] };
 
 export type TemplateStats = {
@@ -540,6 +540,21 @@ export function evaluateTemplate(input: {
       title: m("rules.otp.title"),
       status: "fail",
       details: [m("rules.otp.noLinks")],
+    });
+  }
+
+  // 12) رسالة تحقق بالعربية والإنجليزية: العربية أولاً، وكل لغة في سطر مستقل
+  const layout = isOtpMessage(text) ? otpLanguageLayout(text) : null;
+  if (layout) {
+    const ok = layout.arabicFirst && layout.ownLines;
+    rules.push({
+      id: "otpLanguages",
+      number: 12,
+      title: m("rules.otpLang.title"),
+      status: ok ? "pass" : "fail",
+      details: ok
+        ? [m("rules.otpLang.ok")]
+        : [...(layout.ownLines ? [] : [m("rules.otpLang.ownLines")]), ...(layout.arabicFirst ? [] : [m("rules.otpLang.arabicFirst")])],
     });
   }
 

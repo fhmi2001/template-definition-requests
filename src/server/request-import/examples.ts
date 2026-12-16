@@ -136,6 +136,14 @@ export const IMPORT_MISTAKES: { mistake: string; fix: string }[] = [
     fix: "متغير واحد بنوع FORMATTED VALUE يحمل «150.00 ريال» / One FORMATTED VALUE variable holding «150.00 SAR»",
   },
   {
+    mistake: "رمز تحقق لعملية دفع بلا مبلغ ولا مستفيد: رمز التحقق للدفع OTP_CODE / A payment OTP with no amount or beneficiary",
+    fix: "رمز التحقق OTP_CODE لتأكيد دفع AMOUNT لدى MERCHANT في سلفة. لا تشاركه مع أحد. / Your Salafa code OTP_CODE confirms paying AMOUNT to MERCHANT. Do not share it.",
+  },
+  {
+    mistake: "رسالة تحقق بلغتين في سطر واحد، أو الإنجليزية أولاً / A two-language OTP on one line, or English first",
+    fix: "العربية في السطر الأول والإنجليزية في سطر مستقل بعده / Arabic on the first line, English on its own line after it",
+  },
+  {
     mistake: "ترك عمود فارغ في صف القالب / Leaving a column empty in a template row",
     fix: "كل الأعمدة إلزامية، وأعمدة المتغيرات لكل متغير موجود في النص / All columns are required; variable columns for every variable in the text",
   },
