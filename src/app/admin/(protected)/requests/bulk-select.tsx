@@ -14,6 +14,8 @@ import { useT } from "@/i18n/client";
 const NOTIFY_MAX = 25;
 /** أقصى عدد طلبات في عملية واحدة (يطابق الخادم). */
 const BULK_MAX = 100;
+/** أقصى عدد طلبات في تعديل البيانات بالجملة (يطابق الخادم): بلا بريد، فالحد أعلى. */
+const EDIT_MAX = 500;
 
 type Ctx = {
   selected: Set<string>;
@@ -134,6 +136,7 @@ export function BulkBar() {
   const rejecting = status === "REJECTED";
   const canOfferAll = !allResults && total > pageIds.length && selected.size === pageIds.length;
   const tooMany = count > BULK_MAX;
+  const tooManyToEdit = count > EDIT_MAX;
   const tooManyToNotify = !tooMany && !silent && count > NOTIFY_MAX;
 
   // الرسالة بعد النجاح تبقى ظاهرة حتى بعد تصفير الاختيار
@@ -292,7 +295,8 @@ export function BulkBar() {
         ))}
       </div>
       <div>
-        <ConfirmButton pendingText={t("rq.edit.saving")} disabled={tooMany} message={t("rq.edit.bulk.confirm", { n: count })}>
+        {tooManyToEdit ? <Alert tone="warning">{t("rq.bulk.err.tooMany", { max: EDIT_MAX })}</Alert> : null}
+        <ConfirmButton pendingText={t("rq.edit.saving")} disabled={tooManyToEdit} message={t("rq.edit.bulk.confirm", { n: count })}>
           {t("rq.edit.bulk.apply", { n: count })}
         </ConfirmButton>
       </div>
