@@ -36,9 +36,11 @@ export const en: Record<MessageKey, Entry> = {
   "v.awarenessName.braces": "Braces { } aren't allowed in the Client Name",
   "v.awarenessName.token": "A variable (#Var1#) isn't allowed in the Client Name",
   "v.templateName.required": "Enter the template name",
-  "v.templateName.long": "The template name is longer than 100 characters",
+  "v.templateName.short": "The template name must be at least 3 characters",
+  "v.templateName.long": "The template name must be 20 characters or fewer",
   "v.templateDescription.required": "Enter the template description",
-  "v.templateDescription.long": "The template description is longer than 1000 characters",
+  "v.templateDescription.short": "The template description must be at least 3 characters",
+  "v.templateDescription.long": "The template description must be 100 characters or fewer",
   // ── common ──
   "app.subtitle": "طلبات تعريف القوالب",
   "admin.panel": "Admin panel",

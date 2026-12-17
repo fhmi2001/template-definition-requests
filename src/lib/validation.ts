@@ -159,14 +159,32 @@ export const awarenessClientNameSchema = z
       .refine((v) => !/#\s*var\s*\d/i.test(v), { error: "v.awarenessName.token" }),
   );
 
+/** Template name and description limits (the service provider's: shorter descriptions are refused, 17 Dec 2026). */
+export const TEMPLATE_NAME_MIN = 3;
+export const TEMPLATE_NAME_MAX = 20;
+export const TEMPLATE_DESCRIPTION_MIN = 3;
+export const TEMPLATE_DESCRIPTION_MAX = 100;
+
 export const templateSchema = z.object({
   templateName: z
     .string({ error: "v.templateName.required" })
     .transform(oneLine)
-    .pipe(z.string().min(1, { error: "v.templateName.required" }).max(100, { error: "v.templateName.long" })),
+    .pipe(
+      z
+        .string()
+        .min(1, { error: "v.templateName.required", abort: true })
+        .min(TEMPLATE_NAME_MIN, { error: "v.templateName.short" })
+        .max(TEMPLATE_NAME_MAX, { error: "v.templateName.long" }),
+    ),
   templateDescription: z
     .string({ error: "v.templateDescription.required" })
     .transform((v) => v.replace(INVISIBLE, "").replace(/\r\n?/g, "\n").trim())
-    .pipe(z.string().min(1, { error: "v.templateDescription.required" }).max(1000, { error: "v.templateDescription.long" })),
+    .pipe(
+      z
+        .string()
+        .min(1, { error: "v.templateDescription.required", abort: true })
+        .min(TEMPLATE_DESCRIPTION_MIN, { error: "v.templateDescription.short" })
+        .max(TEMPLATE_DESCRIPTION_MAX, { error: "v.templateDescription.long" }),
+    ),
 });
 
