@@ -6,8 +6,7 @@ import { initialState } from "@/lib/action-state";
 import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
 import { StepFooter } from "@/components/step-footer";
 import { useT } from "@/i18n/client";
-
-const DESCRIPTION_MAX = 1000;
+import { TEMPLATE_DESCRIPTION_MAX as DESCRIPTION_MAX, TEMPLATE_NAME_MAX as NAME_MAX } from "@/lib/validation";
 
 /** اسم القالب ووصفه (إلزاميان). */
 export function TemplateForm({
@@ -28,6 +27,7 @@ export function TemplateForm({
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
   const over = description.length > DESCRIPTION_MAX;
+  const nameOver = name.trim().length > NAME_MAX;
   const t = useT();
 
   return (
@@ -42,14 +42,20 @@ export function TemplateForm({
             name="templateName"
             type="text"
             required
-            maxLength={100}
+            maxLength={NAME_MAX}
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-invalid={!!state.fields?.templateName}
-            className={inputClass(!!state.fields?.templateName)}
+            aria-describedby="template-name-count"
+            className={inputClass(!!state.fields?.templateName || nameOver)}
           />
         </Field>
+        <p id="template-name-count" className={`mt-1.5 text-end text-meta tabular-nums ${nameOver ? "font-semibold text-danger-600" : "text-muted"}`}>
+          <span dir="ltr">
+            {name.trim().length} / {NAME_MAX}
+          </span>
+        </p>
       </div>
 
       <div className="flex flex-col gap-1.5">

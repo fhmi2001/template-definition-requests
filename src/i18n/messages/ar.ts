@@ -37,9 +37,11 @@ export const ar = {
   "v.awarenessName.braces": "لا يُسمح بالأقواس { } في Client Name",
   "v.awarenessName.token": "لا يُسمح بكتابة متغير (#Var1#) في Client Name",
   "v.templateName.required": "أدخل اسم القالب",
-  "v.templateName.long": "اسم القالب أطول من 100 حرف",
+  "v.templateName.short": "اسم القالب يجب ألا يقل عن 3 أحرف",
+  "v.templateName.long": "اسم القالب يجب ألا يزيد عن 20 حرفاً",
   "v.templateDescription.required": "أدخل وصف القالب",
-  "v.templateDescription.long": "وصف القالب أطول من 1000 حرف",
+  "v.templateDescription.short": "وصف القالب يجب ألا يقل عن 3 أحرف",
+  "v.templateDescription.long": "وصف القالب يجب ألا يزيد عن 100 حرف",
   // ── common ──
   "app.subtitle": "Template Definition Requests",
   "admin.panel": "لوحة الإدارة",
