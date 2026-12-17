@@ -13,6 +13,8 @@ import { uuidSchema } from "@/lib/validation";
 import { RequestDetails } from "@/app/(user)/request/request-details";
 import { AutoRefresh } from "../../imports/[id]/auto-refresh";
 import { DeleteRequestForm, ResendEmailButton, StatusForm } from "./review-forms";
+import { EditRequestForm } from "./edit-form";
+import { linkedSendersForAdmin } from "@/server/client-senders";
 import { RevealOnUpdate, StatusBadge } from "@/components/status-motion";
 import { CARD_SHELL, TextLink } from "@/components/surfaces";
 
@@ -43,7 +45,20 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
   });
   if (!r) notFound();
 
-  const [pledge, recipient] = await Promise.all([getPledge(r.id), requestRecipient(r)]);
+  const editable = r.reviewStatus === "RECEIVED";
+  const [pledge, recipient, linked, edits] = await Promise.all([
+    getPledge(r.id),
+    requestRecipient(r),
+    editable ? linkedSendersForAdmin(r.client.id) : Promise.resolve([]),
+    db.auditLog.findMany({
+      where: { entityType: "template_request", entityId: r.id, action: "request.edit" },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { id: true, createdAt: true, metadata: true, admin: { select: { username: true } } },
+    }),
+  ]);
+  // The client's senders it can still use, plus the request's current one
+  const editSenders = linked.filter((s) => (s.isActive && !s.missingFromFile) || s.id === r.senderId).map((s) => ({ id: s.id, name: s.name }));
   const ref = referenceText(r.referenceNo);
   const reqLocale = isLocale(r.locale) ? r.locale : DEFAULT_LOCALE;
   // بريد ما زال يُرسل: نحدّث الصفحة تلقائياً لنعرض النتيجة
@@ -129,6 +144,53 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
               {recipient ? t("rq.d.emailTo", { email: `\u2068${recipient}\u2069`, lang: t(`lang.${reqLocale}`) }) : t("rq.d.noEmail")}
             </p>
           </section>
+
+          {editable && r.senderId ? (
+            <section aria-labelledby="edit-title" className={card}>
+              <h2 id="edit-title" className="text-title font-semibold">
+                {t("rq.edit.title")}
+              </h2>
+              <p className="text-meta leading-5 text-muted">{t("rq.edit.note")}</p>
+              <EditRequestForm
+                key={r.updatedAt.toISOString()}
+                requestId={r.id}
+                senders={editSenders}
+                initial={{
+                  senderId: r.senderId,
+                  senderType: r.senderType ?? "",
+                  awarenessClientName: r.awarenessClientName ?? "",
+                  templateName: r.templateName ?? "",
+                  templateDescription: r.templateDescription ?? "",
+                  content: r.content ?? "",
+                  variables: sanitizeSpecs(r.variables),
+                }}
+              />
+            </section>
+          ) : null}
+
+          {edits.length ? (
+            <section aria-labelledby="edits-title" className={card}>
+              <h2 id="edits-title" className="text-title font-semibold">
+                {t("rq.edit.history")}
+              </h2>
+              <ol className="flex flex-col">
+                {edits.map((e) => {
+                  const changed = ((e.metadata as { changed?: string[] } | null)?.changed ?? []).map((f) => t(`rq.edit.field.${f}` as Parameters<typeof t>[0]));
+                  return (
+                    <li key={String(e.id)} className="border-t border-hair py-2.5 text-meta leading-6 first:border-0 first:pt-0">
+                      <span className="text-muted">{formatDateTime(e.createdAt, locale)}</span> · {t("rq.edit.historyItem", { fields: changed.join("، ") })}
+                      {e.admin ? (
+                        <>
+                          {" "}
+                          · {t("rq.h.by")} <span dir="ltr">{e.admin.username}</span>
+                        </>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ) : null}
 
           <section aria-labelledby="delete-title" className={card}>
             <h2 id="delete-title" className="text-title font-semibold">

@@ -2,6 +2,8 @@
 
 import { createContext, useActionState, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bulkChangeStatusAction, deleteRequestsAction } from "@/actions/request-review";
+import { bulkEditRequestsAction } from "@/actions/request-edit";
+import { TEMPLATE_DESCRIPTION_MAX, TEMPLATE_NAME_MAX } from "@/lib/validation";
 import { initialState } from "@/lib/action-state";
 import { REJECTION_REASON_MAX, REVIEW_STATUSES, isReviewStatus, needsAuthorityRef } from "@/lib/review-status";
 import { Alert, ConfirmButton, inputClass } from "@/components/ui";
@@ -103,6 +105,7 @@ export function BulkBar() {
   const t = useT();
   const [state, action] = useActionState(bulkChangeStatusAction, initialState);
   const [delState, delAction] = useActionState(deleteRequestsAction, initialState);
+  const [editState, editAction] = useActionState(bulkEditRequestsAction, initialState);
   const [status, setStatus] = useState("");
   const [silent, setSilent] = useState(false);
   const [reasonLength, setReasonLength] = useState(0);
@@ -118,6 +121,11 @@ export function BulkBar() {
   }, [state]);
 
   useEffect(() => {
+    if (editState.ok) clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editState]);
+
+  useEffect(() => {
     if (delState.ok) clear();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [delState]);
@@ -130,10 +138,13 @@ export function BulkBar() {
 
   // الرسالة بعد النجاح تبقى ظاهرة حتى بعد تصفير الاختيار
   if (count === 0) {
-    const done = delState.ok && delState.message ? delState.message : state.ok && state.message ? state.message : null;
+    const done =
+      delState.ok && delState.message ? delState.message : editState.ok && editState.message ? editState.message : state.ok && state.message ? state.message : null;
     return done ? (
       <div role="status" className="sticky bottom-4 z-10">
-        <Alert tone="success">{done}</Alert>
+        <Alert tone="success">
+          <span className="whitespace-pre-line">{done}</span>
+        </Alert>
       </div>
     ) : null;
   }
@@ -237,6 +248,52 @@ export function BulkBar() {
           message={isReviewStatus(status) ? t(silent ? "rq.bulk.confirmSilent" : "rq.bulk.confirm", { n: count, status: t(`rv.${status}`) }) : ""}
         >
           {t("rq.bulk.apply", { n: count })}
+        </ConfirmButton>
+      </div>
+    </form>
+
+    <form action={editAction} noValidate aria-label={t("rq.edit.bulk.title")} className="flex flex-col gap-3 border-t border-hair pt-4">
+      <input type="hidden" name="scope" value={allResults ? "all" : "ids"} />
+      {allResults ? <input type="hidden" name="filters" value={filters} /> : [...selected].map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
+      <div className="flex flex-col gap-1">
+        <h2 className="text-sm font-semibold">{t("rq.edit.bulk.title")}</h2>
+        <p className="text-meta leading-5 text-muted">{t("rq.edit.bulk.hint")}</p>
+      </div>
+      {editState.error ? (
+        <Alert tone={editState.tone ?? "error"}>
+          <span className="whitespace-pre-line">{editState.error}</span>
+        </Alert>
+      ) : null}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+        {(
+          [
+            ["namePrefix", "rq.edit.bulk.prefix", TEMPLATE_NAME_MAX, "ltr"],
+            ["nameSuffix", "rq.edit.bulk.suffix", TEMPLATE_NAME_MAX, "ltr"],
+            ["templateDescription", "rq.edit.bulk.description", TEMPLATE_DESCRIPTION_MAX, "auto"],
+            ["senderName", "rq.edit.bulk.sender", 11, "ltr"],
+          ] as const
+        ).map(([name, label, max, dir]) => (
+          <div key={name} className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor={`bulk-edit-${name}`} className="text-meta font-semibold text-ink-2">
+              {t(label)}
+            </label>
+            <input
+              id={`bulk-edit-${name}`}
+              name={name}
+              type="text"
+              maxLength={max}
+              dir={dir}
+              autoComplete="off"
+              defaultValue={editState.values?.[name] ?? ""}
+              className={inputClass(false)}
+            />
+            {name === "senderName" ? <p className="text-meta text-muted">{t("rq.edit.bulk.senderHint")}</p> : null}
+          </div>
+        ))}
+      </div>
+      <div>
+        <ConfirmButton pendingText={t("rq.edit.saving")} disabled={tooMany} message={t("rq.edit.bulk.confirm", { n: count })}>
+          {t("rq.edit.bulk.apply", { n: count })}
         </ConfirmButton>
       </div>
     </form>
