@@ -667,3 +667,25 @@ model TrafficImport {
   @@index([createdAt])
   @@map("traffic_imports")
 }
+
+/// تقرير الإيميلات: سطر لكل إيميل أُرسل أو فشل (لا يُحفظ نص الإيميل ولا رمز التحقق)
+model EmailLog {
+  id            BigInt      @id @default(autoincrement())
+  createdAt     DateTime    @default(now()) @map("created_at")
+  kind          String      @db.VarChar(20) /// otp | received | status | import | digest_sent | digest_decided
+  toEmail       String      @map("to_email") @db.VarChar(254)
+  clientId      String?     @map("client_id") @db.Uuid
+  subject       String      @db.VarChar(300)
+  status        EmailStatus
+  error         String?     @db.VarChar(500)
+  templateCount Int         @default(0) @map("template_count")
+  approvedCount Int         @default(0) @map("approved_count")
+  rejectedCount Int         @default(0) @map("rejected_count")
+  refs          Int[]       @default([]) /// أرقام الطلبات (referenceNo) في الإيميل
+
+  @@index([createdAt(sort: Desc)])
+  @@index([kind, createdAt(sort: Desc)])
+  @@index([clientId, createdAt(sort: Desc)])
+  @@index([toEmail])
+  @@map("email_logs")
+}

@@ -199,9 +199,9 @@ async function finalize(importId: string, actor: Actor, outcomes: ApplyOutcome[]
   const rows = await db.templateRequest.findMany({
     where: { clientId: actor.client.id, referenceNo: { in: nos } },
     orderBy: { referenceNo: "asc" },
-    select: { referenceNo: true, senderName: true, senderType: true, templateName: true },
+    select: { referenceNo: true, senderName: true, senderType: true, templateName: true, templateDescription: true, content: true, awarenessClientName: true },
   });
-  const created = rows.map((r) => ({ referenceNo: r.referenceNo as number, senderName: r.senderName, senderType: r.senderType as string, templateName: r.templateName }));
+  const created = rows.map((r) => ({ ...r, referenceNo: r.referenceNo as number, senderType: r.senderType as string }));
   if (actor.sendSummary === false) return;
   after(() => sendImportSummary({ clientId: actor.client.id, userId: actor.userId, to: actor.notifyEmail ?? null, locale: actor.locale, created, skipped: outcomes.length - created.length }));
 }

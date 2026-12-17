@@ -1,5 +1,6 @@
 "use server";
 
+import { digestKindOf } from "@/lib/email-digest";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -84,7 +85,7 @@ export async function resendStatusEmailAction(changeId: string, _prev: ActionSta
   const { t } = await getT();
   const id = uuidSchema.safeParse(changeId);
   const change = id.success
-    ? await db.requestStatusChange.findUnique({ where: { id: id.data }, select: { id: true, requestId: true } })
+    ? await db.requestStatusChange.findUnique({ where: { id: id.data }, select: { id: true, requestId: true, toStatus: true } })
     : null;
   if (!change) return { error: t("rq.err.notFound") };
 
@@ -92,7 +93,7 @@ export async function resendStatusEmailAction(changeId: string, _prev: ActionSta
   await audit({ adminId: admin.id, action: "request.email_resend", entityType: "template_request", entityId: change.requestId });
   after(() => notifyStatusChange(change.id));
   revalidatePath(detail(change.requestId));
-  return { ok: true, message: t("rq.ok.resent") };
+  return { ok: true, message: t(digestKindOf(change.toStatus) ? "rq.ok.requeued" : "rq.ok.resent") };
 }
 
 /** أقصى عدد طلبات في عملية جماعية واحدة. */

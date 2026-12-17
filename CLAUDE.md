@@ -91,6 +91,15 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
 ## Migrations waiting for the user to apply
 - `20261210010000_admin_request_upload`
 - `20261210020000_app_logs`
+- `20261214010000_traffic`
+- `20261217010000_email_logs` (email report)
+
+## Email notifications (17 Dec 2026)
+- Sign-in codes, the per-request «received» email and the Excel upload summary go out at once.
+- «مُرسل» (UNDER_REVIEW) is gathered into one email per client at 8:00 and 20:00 Riyadh; «مقبول» / «مرفوض» at 9:00 and 21:00 (`src/lib/email-digest.ts`, `src/server/email/status-digest.ts`).
+  - A queued change is a `RequestStatusChange` with `emailStatus = null`; Vercel Cron calls `/api/cron/notify?kind=sent|decided` (`vercel.json`, UTC 05/17 and 06/18).
+  - The route needs the `CRON_SECRET` env var in Vercel; without it nothing is sent.
+- Every email is written to `EmailLog` through `sendEmail(msg, log)`; the report is Settings → تقرير الإيميلات (super admin, 180-day retention, Excel export). Never store the email body or an OTP there.
 
 ## Not yet tested on production
 - On-behalf mode and the admin upload section.

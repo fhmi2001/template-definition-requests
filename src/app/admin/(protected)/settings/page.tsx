@@ -94,6 +94,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Link href="/admin/settings/logs" className="-mb-px min-h-11 border-b-2 border-transparent px-4 py-2.5 text-small text-muted hover:text-ink">
           {t("logs.title")}
         </Link>
+        {/* تقرير الإيميلات: صفحة مستقلة ضمن الإعدادات */}
+        <Link href="/admin/settings/emails" className="-mb-px min-h-11 border-b-2 border-transparent px-4 py-2.5 text-small text-muted hover:text-ink">
+          {t("em.title")}
+        </Link>
       </nav>
 
       {tab === "sms" ? (

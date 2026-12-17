@@ -2,6 +2,7 @@ import "server-only";
 import { Resend } from "resend";
 import { env } from "@/server/env";
 import { LOGO_ATTACHMENT } from "./logo";
+import { logEmail, type EmailLogInfo } from "./email-log";
 
 type SendResult = { status: "SENT" | "FAILED" | "SKIPPED"; error?: string };
 
@@ -9,7 +10,14 @@ type SendResult = { status: "SENT" | "FAILED" | "SKIPPED"; error?: string };
  * يرسل بريداً عبر Resend (مع الشعار مرفقاً داخل الرسالة) ويعيد النتيجة بدل رمي خطأ، حتى يُسجَّل في سجل الطلب.
  * بدون مفتاح Resend (التطوير) يُطبع العنوان في الطرفية ويُسجَّل «لم يُرسل».
  */
-export async function sendEmail(msg: { to: string; subject: string; html: string; text: string }): Promise<SendResult> {
+export async function sendEmail(msg: { to: string; subject: string; html: string; text: string }, log?: EmailLogInfo): Promise<SendResult> {
+  const result = await deliver(msg);
+  // تقرير الإيميلات (الإعدادات): نوع الإيميل وعميله وأرقام طلباته، دون نصه
+  if (log) await logEmail(log, msg.to, msg.subject, result.status, result.error);
+  return result;
+}
+
+async function deliver(msg: { to: string; subject: string; html: string; text: string }): Promise<SendResult> {
   const { RESEND_API_KEY, EMAIL_FROM, NODE_ENV } = env();
   if (NODE_ENV !== "production") console.info(`[تطوير] بريد إلى ${msg.to}: ${msg.subject}`);
   if (!RESEND_API_KEY) return { status: "SKIPPED", error: "RESEND_API_KEY is not set" };
