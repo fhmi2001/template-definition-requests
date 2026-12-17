@@ -37,10 +37,10 @@ export const en: Record<MessageKey, Entry> = {
   "v.awarenessName.token": "A variable (#Var1#) isn't allowed in the Client Name",
   "v.templateName.required": "Enter the template name",
   "v.templateName.short": "The template name must be at least 3 characters",
-  "v.templateName.long": "The template name must be 20 characters or fewer",
+  "v.templateName.long": "The template name must be 100 characters or fewer",
   "v.templateDescription.required": "Enter the template description",
   "v.templateDescription.short": "The template description must be at least 3 characters",
-  "v.templateDescription.long": "The template description must be 100 characters or fewer",
+  "v.templateDescription.long": "The template description must be 500 characters or fewer",
   // ── common ──
   "app.subtitle": "طلبات تعريف القوالب",
   "admin.panel": "Admin panel",

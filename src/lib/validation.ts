@@ -161,9 +161,9 @@ export const awarenessClientNameSchema = z
 
 /** Template name and description limits (the service provider's: shorter descriptions are refused, 17 Dec 2026). */
 export const TEMPLATE_NAME_MIN = 3;
-export const TEMPLATE_NAME_MAX = 20;
+export const TEMPLATE_NAME_MAX = 100;
 export const TEMPLATE_DESCRIPTION_MIN = 3;
-export const TEMPLATE_DESCRIPTION_MAX = 100;
+export const TEMPLATE_DESCRIPTION_MAX = 500;
 
 export const templateSchema = z.object({
   templateName: z
