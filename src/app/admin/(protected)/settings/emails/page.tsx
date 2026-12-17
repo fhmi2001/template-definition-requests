@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SettingsTabs } from "../settings-tabs";
 import Link from "next/link";
 import { db } from "@/server/db";
 import { requireSuperAdmin } from "@/server/auth/dal";
@@ -96,22 +97,23 @@ export default async function EmailsReportPage({ searchParams }: { searchParams:
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1.5">
-        <div className="text-meta text-muted">
-          <Link href="/admin/settings" className="text-brand-700 underline-offset-4 hover:underline">
-            {t("settings.title")}
-          </Link>{" "}
-          <span aria-hidden="true">/</span> {t("em.title")}
+      <div className="flex max-w-[720px] flex-col gap-1.5">
+        <h1 className="text-page font-bold">{t("settings.title")}</h1>
+        <p className="text-small text-muted">{t("settings.intro")}</p>
+      </div>
+
+      <SettingsTabs active="emails" />
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 max-w-[720px] flex-col gap-1">
+          <h2 className="text-title font-semibold">{t("em.title")}</h2>
+          <p className="text-small text-muted">{t("em.intro", { n: EMAIL_RETENTION_DAYS })}</p>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="text-page font-bold sm:text-display">{t("em.title")}</h1>
-          {loaded ? (
-            <a href={exportHref} className={buttonClass("outline", "sm")}>
-              {t("em.export")}
-            </a>
-          ) : null}
-        </div>
-        <p className="text-small text-muted">{t("em.intro", { n: EMAIL_RETENTION_DAYS })}</p>
+        {loaded ? (
+          <a href={exportHref} className={buttonClass("outline", "sm")}>
+            {t("em.export")}
+          </a>
+        ) : null}
       </div>
 
       {!loaded ? (
