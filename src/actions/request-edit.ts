@@ -15,8 +15,8 @@ import type { ActionState } from "@/lib/action-state";
 import type { Prisma } from "@/generated/prisma/client";
 import type { MessageKey, T } from "@/i18n/translate";
 
-/** Requests in one bulk edit (matches the bulk status change). */
-const BULK_MAX = 100;
+/** Requests in one bulk edit. Higher than the status change's 100: an edit sends no email. */
+const BULK_MAX = 500;
 
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? "").replace(/\r\n?/g, "\n").trim();
 
