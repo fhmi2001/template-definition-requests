@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DIGEST_SUPERSEDED, digestKindOf } from "@/lib/email-digest";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth/dal";
@@ -62,7 +63,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
   const ref = referenceText(r.referenceNo);
   const reqLocale = isLocale(r.locale) ? r.locale : DEFAULT_LOCALE;
   // بريد ما زال يُرسل: نحدّث الصفحة تلقائياً لنعرض النتيجة
-  const sending = r.statusChanges.some((c) => c.emailStatus === null && Date.now() - c.createdAt.getTime() < 2 * 60 * 1000);
+  const sending = r.statusChanges.some((c) => c.emailStatus === null && !digestKindOf(c.toStatus) && Date.now() - c.createdAt.getTime() < 2 * 60 * 1000);
 
   return (
     <div className="flex flex-col gap-6">
@@ -236,9 +237,9 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
                     }`}
                   >
                     {c.emailStatus === null
-                      ? t("rq.mail.pending")
+                      ? t(digestKindOf(c.toStatus) === "sent" ? "rq.mail.queuedSent" : digestKindOf(c.toStatus) === "decided" ? "rq.mail.queuedDecided" : "rq.mail.pending")
                       : c.emailStatus === "SKIPPED"
-                        ? t(c.emailError === "silent" ? "rq.mail.SILENT" : "rq.mail.SKIPPED")
+                        ? t(c.emailError === "silent" ? "rq.mail.SILENT" : c.emailError === DIGEST_SUPERSEDED ? "rq.mail.SUPERSEDED" : "rq.mail.SKIPPED")
                         : t(`rq.mail.${c.emailStatus}`, { email: c.emailTo ?? "—" })}
                     {c.emailStatus === "FAILED" && c.emailError ? (
                       <span dir="ltr" className="mt-0.5 block font-mono text-meta text-muted">

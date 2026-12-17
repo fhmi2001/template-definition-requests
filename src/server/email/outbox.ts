@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/server/db";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
+import { DIGESTS } from "@/lib/email-digest";
 import { mailDataOf, notifyMany, notifyStatusChange, requestRecipient } from "@/server/request-review";
 import { sendEmail } from "./send";
 import { renderDigest } from "./request-emails";
@@ -22,6 +23,8 @@ import {
 
 const SWEEP_MS = 60_000;
 const MAX_PENDING_SCAN = 2000;
+/** «مُرسل» و«مقبول» و«مرفوض» يرسلها البريد المجمّع مرتين يومياً (status-digest.ts) من الطابور نفسه، فلا تُؤخذ هنا. */
+const DIGEST_STATUSES = Object.values(DIGESTS).flatMap((d) => [...d.statuses]);
 
 type Globals = { __tmOutboxChain?: Promise<unknown>; __tmOutboxTimer?: ReturnType<typeof setInterval> };
 const g = globalThis as unknown as Globals;
@@ -47,7 +50,7 @@ const changeInclude = {
 const deps: FlushDeps = {
   async loadPending() {
     const rows = await db.requestStatusChange.findMany({
-      where: { emailStatus: null },
+      where: { emailStatus: null, toStatus: { notIn: DIGEST_STATUSES } },
       orderBy: { createdAt: "asc" },
       take: MAX_PENDING_SCAN,
       select: {
@@ -55,14 +58,14 @@ const deps: FlushDeps = {
         adminId: true,
         toStatus: true,
         createdAt: true,
-        request: { select: { clientId: true, locale: true, user: { select: { email: true, isActive: true } } } },
+        request: { select: { clientId: true, notifyEmail: true, locale: true, user: { select: { email: true, isActive: true } } } },
       },
     });
     const recipients = new Map<string, Promise<string | null>>();
     const out: PendingMail[] = [];
     for (const c of rows) {
       const r = c.request;
-      const k = `${r.clientId}|${r.user?.email ?? ""}|${r.user?.isActive ?? ""}`;
+      const k = `${r.clientId}|${r.notifyEmail ?? ""}|${r.user?.email ?? ""}|${r.user?.isActive ?? ""}`;
       if (!recipients.has(k)) recipients.set(k, requestRecipient(r));
       out.push({
         id: c.id,
@@ -86,7 +89,10 @@ const deps: FlushDeps = {
       if (items.length === 0) return { status: "SKIPPED" as const, error: "request removed" };
       items.sort((a, b) => a.ref.localeCompare(b.ref));
       const locale = isLocale(group.locale) ? group.locale : DEFAULT_LOCALE;
-      return await sendEmail({ to: group.to, ...renderDigest(locale, group.kind, items) });
+      return await sendEmail(
+        { to: group.to, ...renderDigest(locale, group.kind, items) },
+        { kind: group.kind, clientId: rows[0].request.clientId, refs: rows.map((c) => c.request.referenceNo) },
+      );
     } catch (err) {
       return { status: "FAILED" as const, error: (err instanceof Error ? err.message : String(err)).slice(0, 480) };
     }

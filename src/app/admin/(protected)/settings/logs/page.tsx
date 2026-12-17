@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SettingsTabs } from "../settings-tabs";
 import Link from "next/link";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
@@ -94,14 +95,15 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1.5">
-        <div className="text-meta text-muted">
-          <Link href="/admin/settings" className="text-brand-700 underline-offset-4 hover:underline">
-            {t("settings.title")}
-          </Link>{" "}
-          <span aria-hidden="true">/</span> {t("logs.title")}
-        </div>
-        <h1 className="text-page font-bold sm:text-display">{t("logs.title")}</h1>
+      <div className="flex max-w-[720px] flex-col gap-1.5">
+        <h1 className="text-page font-bold">{t("settings.title")}</h1>
+        <p className="text-small text-muted">{t("settings.intro")}</p>
+      </div>
+
+      <SettingsTabs active="logs" />
+
+      <div className="flex max-w-[720px] flex-col gap-1">
+        <h2 className="text-title font-semibold">{t("logs.title")}</h2>
         <p className="text-small text-muted">{t("logs.intro", { n: RETENTION_DAYS })}</p>
       </div>
 

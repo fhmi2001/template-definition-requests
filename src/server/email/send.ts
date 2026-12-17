@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { env } from "@/server/env";
 import { LOGO_ATTACHMENT } from "./logo";
 import { noteSendOutcome, outboxState } from "@/lib/mail-rollup";
+import { logEmail, type EmailLogInfo } from "./email-log";
 
 type SendResult = { status: "SENT" | "FAILED" | "SKIPPED"; error?: string };
 
@@ -10,13 +11,15 @@ type SendResult = { status: "SENT" | "FAILED" | "SKIPPED"; error?: string };
  * يرسل بريداً عبر Resend (مع الشعار مرفقاً داخل الرسالة) ويعيد النتيجة بدل رمي خطأ، حتى يُسجَّل في سجل الطلب.
  * بدون مفتاح Resend (التطوير) يُطبع العنوان في الطرفية ويُسجَّل «لم يُرسل».
  */
-export async function sendEmail(msg: { to: string; subject: string; html: string; text: string }): Promise<SendResult> {
+export async function sendEmail(msg: { to: string; subject: string; html: string; text: string }, log?: EmailLogInfo): Promise<SendResult> {
   const result = await deliver(msg);
   // كل إرسال (ومنه رمز الدخول) يُبلغ صندوق الإشعارات: رفض «الحصة اليومية» يوقف الإشعارات حتى منتصف ليل UTC،
   // وأي إرسال ناجح يعني أن الحصة عادت. رمز الدخول نفسه لا يُؤجَّل ولا يُمنع أبداً.
   if (noteSendOutcome(outboxState(), result, new Date())) {
     console.warn(`[mail-outbox] Resend daily quota exhausted (seen on a send to ${msg.to.replace(/^[^@]*/, "***")}) — request notifications parked until the next UTC day`);
   }
+  // تقرير الإيميلات (الإعدادات): نوع الإيميل وعميله وأرقام طلباته، دون نصه
+  if (log) await logEmail(log, msg.to, msg.subject, result.status, result.error);
   return result;
 }
 

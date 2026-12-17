@@ -29,7 +29,7 @@ export async function sendOtpEmail(to: string, code: string, locale: Locale) {
   const dev = env().NODE_ENV !== "production";
   if (dev) console.info(`\n[تطوير] رمز التحقق لـ ${to}: ${code}\n`);
 
-  const result = await sendEmail({ to, ...renderOtpEmail(code, locale) });
+  const result = await sendEmail({ to, ...renderOtpEmail(code, locale) }, { kind: "otp" });
   if (result.status !== "FAILED") return; // SKIPPED = التطوير بدون مفتاح: الرمز في الطرفية فقط
   if (dev) {
     console.warn(`[تطوير] رفض Resend الإرسال إلى ${to}: ${result.error} — استخدم الرمز المطبوع أعلاه.`);

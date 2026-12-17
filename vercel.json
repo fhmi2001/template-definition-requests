@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/cron/notify?kind=sent&slot=am", "schedule": "0 5 * * *" },
+    { "path": "/api/cron/notify?kind=sent&slot=pm", "schedule": "0 17 * * *" },
+    { "path": "/api/cron/notify?kind=decided&slot=am", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/notify?kind=decided&slot=pm", "schedule": "0 18 * * *" }
+  ]
+}

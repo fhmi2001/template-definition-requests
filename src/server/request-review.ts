@@ -9,6 +9,7 @@ import { referenceText } from "@/server/requests";
 import { sendEmail } from "@/server/email/send";
 import { renderRequestReceived, renderStatusChanged, type RequestMailData } from "@/server/email/request-emails";
 import type { Prisma } from "@/generated/prisma/client";
+import { digestKindOf } from "@/lib/email-digest";
 
 /**
  * بريد العميل لإشعارات الطلب: بريد الإشعارات الذي أدخله المشرف عند الرفع نيابةً عن العميل (مسجلاً كان أم لا)،
@@ -69,6 +70,8 @@ export async function notifyStatusChange(changeId: string) {
       },
     });
     if (!change) return;
+    // «مُرسل» و«مقبول» و«مرفوض» تنتظر البريد المجمّع (8 و9 صباحاً ومساءً): emailStatus يبقى فارغاً حتى يرسلها
+    if (digestKindOf(change.toStatus)) return;
     const r = change.request;
     const to = await requestRecipient(r);
     if (!to) {
@@ -77,8 +80,9 @@ export async function notifyStatusChange(changeId: string) {
     }
     const locale = isLocale(r.locale) ? r.locale : DEFAULT_LOCALE;
     const data = mailDataOf(r, change);
-    const mail = change.adminId === null && change.toStatus === "RECEIVED" ? renderRequestReceived(locale, data) : renderStatusChanged(locale, data);
-    const result = await sendEmail({ to, ...mail });
+    const received = change.adminId === null && change.toStatus === "RECEIVED";
+    const mail = received ? renderRequestReceived(locale, data) : renderStatusChanged(locale, data);
+    const result = await sendEmail({ to, ...mail }, { kind: received ? "received" : "status", clientId: r.clientId, refs: [r.referenceNo] });
     await db.requestStatusChange.update({
       where: { id: changeId },
       data: { emailTo: to, emailStatus: result.status, emailError: result.error ?? null },

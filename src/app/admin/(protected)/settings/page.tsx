@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { SettingsTabs } from "./settings-tabs";
 import { CARD_SHELL } from "@/components/surfaces";
-import Link from "next/link";
 import { getT } from "@/i18n/server";
 import { db } from "@/server/db";
 import { requireSuperAdmin } from "@/server/auth/dal";
@@ -79,22 +79,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <p className="text-small text-muted">{t("settings.intro")}</p>
       </div>
 
-      <nav aria-label={t("settings.title")} className="flex gap-1 border-b border-line">
-        {([["claude", t("settings.tab.claude")], ["sms", t("settings.tab.sms")]] as const).map(([k, label]) => (
-          <Link
-            key={k}
-            href={`/admin/settings?tab=${k}`}
-            aria-current={tab === k ? "page" : undefined}
-            className={`-mb-px min-h-11 border-b-2 px-4 py-2.5 text-small ${tab === k ? "border-brand-600 font-semibold text-brand-700" : "border-transparent text-muted hover:text-ink"}`}
-          >
-            {label}
-          </Link>
-        ))}
-        {/* سجل التشغيل: صفحة مستقلة ضمن الإعدادات */}
-        <Link href="/admin/settings/logs" className="-mb-px min-h-11 border-b-2 border-transparent px-4 py-2.5 text-small text-muted hover:text-ink">
-          {t("logs.title")}
-        </Link>
-      </nav>
+      <SettingsTabs active={tab === "sms" ? "sms" : "claude"} />
 
       {tab === "sms" ? (
         <SmsSection />
