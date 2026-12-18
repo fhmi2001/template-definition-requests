@@ -101,6 +101,12 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
   - The route needs the `CRON_SECRET` env var in Vercel; without it nothing is sent.
 - Every email is written to `EmailLog` through `sendEmail(msg, log)`; the report is Settings → تقرير الإيميلات (super admin, 180-day retention, Excel export). Never store the email body or an OTP there.
 
+## STC status sync (18 Dec 2026)
+- `/admin/stc-status` (nav «حالات STC», every admin): upload STC's «Template Request Report» xlsx, preview, apply (`src/server/stc-status.ts`, `src/actions/stc-status.ts`). No migration.
+  - Matched by STC Request Id = the request's `authorityRef`. Completed + «مُرسل» → «مقبول»; Rejected + «مُرسل» → «مرفوض» only with a reason typed on the page; anything else is listed, never changed.
+- Rejection reasons come from the stc-sync script: `--statuses="<report>.xlsx"` reads each reason from STC (dashboard → actions → Details → Rejection Reason) and rejects on the platform keeping the STC Id. It runs in its own tabs, alongside an upload run.
+- Notices go through the 9 am / 9 pm digest; the page has a «بدون إشعار» option.
+
 ## Not yet tested on production
 - On-behalf mode and the admin upload section.
 - The AI structured-output fix.

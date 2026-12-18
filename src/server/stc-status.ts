@@ -1,0 +1,103 @@
+import "server-only";
+import ExcelJS from "exceljs";
+import { db } from "@/server/db";
+import { plainCell } from "@/server/import/normalize";
+import { referenceText } from "@/server/requests";
+
+/**
+ * Status sync from STC's «Template Request Report» (exported from sms.stc.com.sa).
+ * Matching is by STC's Request Id, which the platform keeps as the request's authorityRef.
+ * - PendingApproval: nothing.
+ * - Completed: a «مُرسل» request becomes «مقبول».
+ * - Rejected: a «مُرسل» request becomes «مرفوض» once its reason is written (here, or by the sync script).
+ * Anything else is listed, never changed.
+ */
+export const STC_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const STC_FILE_MAX_ROWS = 20_000;
+
+const HEADERS = { id: "request id", status: "request status", sender: "sender name", template: "template name" } as const;
+
+export type StcRow = { stcId: string; stcStatus: string; sender: string; templateName: string };
+export type PlanItem = { id: string; ref: string; client: string; sender: string; templateName: string; stcId: string };
+export type Plan = {
+  total: number;
+  pending: number;
+  approve: PlanItem[];
+  reject: PlanItem[];
+  done: number;
+  conflicts: (PlanItem & { platformStatus: string; stcStatus: string })[];
+  notFound: StcRow[];
+  unknownStatus: number;
+};
+
+export class StcFileError extends Error {}
+
+export async function readStcReport(buf: ArrayBuffer): Promise<StcRow[]> {
+  const wb = new ExcelJS.Workbook();
+  try {
+    await wb.xlsx.load(buf);
+  } catch {
+    throw new StcFileError("stc.err.read");
+  }
+  const ws = wb.worksheets[0];
+  if (!ws) throw new StcFileError("stc.err.read");
+  const head = new Map<string, number>();
+  ws.getRow(1).eachCell((cell, col) => head.set(String(plainCell(cell.value) ?? "").trim().toLowerCase(), col));
+  const col = (h: string) => head.get(h);
+  if (!col(HEADERS.id) || !col(HEADERS.status)) throw new StcFileError("stc.err.columns");
+  if (ws.rowCount - 1 > STC_FILE_MAX_ROWS) throw new StcFileError("stc.err.tooMany");
+  const rows: StcRow[] = [];
+  for (let r = 2; r <= ws.rowCount; r++) {
+    const row = ws.getRow(r);
+    const get = (h: string) => {
+      const c = col(h);
+      return c ? String(plainCell(row.getCell(c).value) ?? "").trim() : "";
+    };
+    const stcId = get(HEADERS.id).toUpperCase();
+    if (!stcId) continue;
+    rows.push({ stcId, stcStatus: get(HEADERS.status), sender: get(HEADERS.sender), templateName: get(HEADERS.template) });
+  }
+  if (!rows.length) throw new StcFileError("stc.err.empty");
+  return rows;
+}
+
+export async function buildPlan(rows: StcRow[]): Promise<Plan> {
+  const plan: Plan = { total: rows.length, pending: 0, approve: [], reject: [], done: 0, conflicts: [], notFound: [], unknownStatus: 0 };
+  const decided = rows.filter((r) => {
+    const s = r.stcStatus.toLowerCase();
+    if (s === "pendingapproval") plan.pending++;
+    else if (s !== "completed" && s !== "rejected") plan.unknownStatus++;
+    return s === "completed" || s === "rejected";
+  });
+  if (!decided.length) return plan;
+  const found = await db.templateRequest.findMany({
+    where: { authorityRef: { in: [...new Set(decided.map((r) => r.stcId))] }, status: "SUBMITTED" },
+    select: { id: true, referenceNo: true, reviewStatus: true, authorityRef: true, senderName: true, templateName: true, client: { select: { name: true } } },
+  });
+  const byRef = new Map<string, typeof found>();
+  for (const f of found) {
+    const k = (f.authorityRef ?? "").toUpperCase();
+    byRef.set(k, [...(byRef.get(k) ?? []), f]);
+  }
+  for (const r of decided) {
+    const matches = byRef.get(r.stcId) ?? [];
+    const approved = r.stcStatus.toLowerCase() === "completed";
+    if (!matches.length) {
+      plan.notFound.push(r);
+      continue;
+    }
+    for (const m of matches) {
+      const item: PlanItem = { id: m.id, ref: referenceText(m.referenceNo), client: m.client.name, sender: m.senderName, templateName: m.templateName ?? "—", stcId: r.stcId };
+      const target = approved ? "APPROVED" : "REJECTED";
+      if (m.reviewStatus === target) plan.done++;
+      // The same STC Id on two platform requests: never guess which one STC meant
+      else if (matches.length > 1 || m.reviewStatus !== "UNDER_REVIEW")
+        plan.conflicts.push({ ...item, platformStatus: m.reviewStatus ?? "", stcStatus: r.stcStatus });
+      else (approved ? plan.approve : plan.reject).push(item);
+    }
+  }
+  const byRefNo = (a: PlanItem, b: PlanItem) => a.ref.localeCompare(b.ref);
+  plan.approve.sort(byRefNo);
+  plan.reject.sort(byRefNo);
+  return plan;
+}
