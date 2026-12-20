@@ -163,7 +163,7 @@ export const awarenessClientNameSchema = z
 export const TEMPLATE_NAME_MIN = 3;
 export const TEMPLATE_NAME_MAX = 100;
 export const TEMPLATE_DESCRIPTION_MIN = 3;
-export const TEMPLATE_DESCRIPTION_MAX = 500;
+export const TEMPLATE_DESCRIPTION_MAX = 160;
 
 export const templateSchema = z.object({
   templateName: z
@@ -185,6 +185,23 @@ export const templateSchema = z.object({
         .min(1, { error: "v.templateDescription.required", abort: true })
         .min(TEMPLATE_DESCRIPTION_MIN, { error: "v.templateDescription.short" })
         .max(TEMPLATE_DESCRIPTION_MAX, { error: "v.templateDescription.long" }),
+    ),
+});
+
+/**
+ * Admin edit of an older request whose description an admin is not changing: a description written before
+ * the 160-character limit (18 Dec 2026) stays valid up to the column's 1000. The upload script cuts it to STC's 160.
+ */
+export const keptDescriptionTemplateSchema = templateSchema.extend({
+  templateDescription: z
+    .string({ error: "v.templateDescription.required" })
+    .transform((v) => v.replace(INVISIBLE, "").replace(/\r\n?/g, "\n").trim())
+    .pipe(
+      z
+        .string()
+        .min(1, { error: "v.templateDescription.required", abort: true })
+        .min(TEMPLATE_DESCRIPTION_MIN, { error: "v.templateDescription.short" })
+        .max(1000, { error: "v.templateDescription.long" }),
     ),
 });
 

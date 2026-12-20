@@ -5,7 +5,7 @@ import { findClientSender } from "@/server/client-senders";
 import { checkDraftComplete, getPledge, templateNameKey } from "@/server/requests";
 import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
-import { templateSchema, senderNameKey } from "@/lib/validation";
+import { keptDescriptionTemplateSchema, templateSchema, senderNameKey } from "@/lib/validation";
 import { AWARENESS } from "@/lib/sender-types";
 import { composeMessage, messageSignature, sanitizeSpecs, type VariableSpec } from "@/lib/template-rules";
 import type { MessageKey } from "@/i18n/translate";
@@ -61,7 +61,8 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
 
   const senderType = e.senderType ?? r.senderType;
   const templateName = e.templateName ?? `${e.namePrefix ?? ""}${r.templateName ?? ""}${e.nameSuffix ?? ""}`;
-  const parsedTemplate = templateSchema.safeParse({ templateName, templateDescription: e.templateDescription ?? r.templateDescription ?? "" });
+  const keptDescription = e.templateDescription === undefined || e.templateDescription.trim() === (r.templateDescription ?? "").trim();
+  const parsedTemplate = (keptDescription ? keptDescriptionTemplateSchema : templateSchema).safeParse({ templateName, templateDescription: e.templateDescription ?? r.templateDescription ?? "" });
   if (!parsedTemplate.success) return { ok: false, message: parsedTemplate.error.issues[0].message as MessageKey };
 
   const next = {
@@ -80,7 +81,7 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   const pledge = await getPledge(r.id);
   // A name the admin leaves unchanged is not blocked by a duplicate that existed before the one-name-per-sender rule
   const keptName = templateNameKey(next.templateName) === templateNameKey(r.templateName);
-  const check = await checkDraftComplete(next, sender, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName });
+  const check = await checkDraftComplete(next, sender, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName, keptDescription });
   if (!check.ok) return { ok: false, message: check.message };
 
   // A changed text or type goes through the AI check too, as on the client side

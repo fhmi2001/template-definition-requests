@@ -42,7 +42,7 @@ export const ar = {
   "v.templateName.duplicate": "اسم القالب مستخدم في طلب آخر لنفس اسم المرسل: {ref} ({status}). اختر اسماً مختلفاً.",
   "v.templateDescription.required": "أدخل وصف القالب",
   "v.templateDescription.short": "وصف القالب يجب ألا يقل عن 3 أحرف",
-  "v.templateDescription.long": "وصف القالب يجب ألا يزيد عن 500 حرف",
+  "v.templateDescription.long": "وصف القالب يجب ألا يزيد عن 160 حرفاً",
   // ── common ──
   "app.subtitle": "Template Definition Requests",
   "admin.panel": "لوحة الإدارة",

@@ -32,7 +32,7 @@ function headerNote(h: string): string | null {
     case "Template Name":
       return `اسم قصير يميّز القالب، من 3 إلى 100 حرف. مثال: otp_login_ar\nA short name that identifies the template, 3 to 100 characters. e.g. otp_login_ar\n\n${REQUIRED}`;
     case "Description":
-      return `جملة توضح الغرض من الرسالة ومتى تُرسل، من 3 إلى 500 حرف. مثال: رمز التحقق لتسجيل الدخول إلى التطبيق\nOne sentence on the purpose of the message and when it is sent, 3 to 500 characters. e.g. Verification code to sign in to the app\n\n${REQUIRED}`;
+      return `جملة توضح الغرض من الرسالة ومتى تُرسل، من 3 إلى 160 حرفاً. مثال: رمز التحقق لتسجيل الدخول إلى التطبيق\nOne sentence on the purpose of the message and when it is sent, 3 to 160 characters. e.g. Verification code to sign in to the app\n\n${REQUIRED}`;
     case "Message":
       return `نص الرسالة كاملاً كما سيصل إلى المستلم. اكتب اسم كل متغير في موضعه مطابقاً لعمود VarN Name. لا تبدأ الرسالة بمتغير، ولا تضع متغيرين متجاورين. الروابط كاملة تبدأ بـ https:// بلا اختصار. مثال:\nرمز التحقق لتسجيل الدخول إلى تطبيق سلفة هو OTP_CODE، صالح لمدة 5 دقائق. لا تشارك الرمز مع أي شخص.\n\nThe full message as the recipient will get it. Write each variable's name where it belongs, matching VarN Name. Do not start with a variable or put two variables side by side. Links in full, starting with https://, no shorteners. See the Examples sheet.\n\n${REQUIRED}`;
   }
