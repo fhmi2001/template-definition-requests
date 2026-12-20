@@ -97,9 +97,9 @@ export const IMPORT_EXAMPLES: ImportExample[] = [
     senderType: "Awareness",
     templateName: "flu_vaccine_ar",
     description: "التوعية بلقاح الإنفلونزا الموسمية",
-    message: "تذكّر وزارة المثال بأهمية أخذ لقاح الإنفلونزا الموسمية قبل CAMPAIGN_END للوقاية من المضاعفات. احجز موعدك عبر تطبيق المثال.",
+    message: "نذكّركم بأهمية أخذ لقاح الإنفلونزا الموسمية قبل CAMPAIGN_END للوقاية من المضاعفات. احجز موعدك عبر تطبيق المثال.\nوزارة المثال",
     vars: [{ name: "CAMPAIGN_END", type: "FORMATTED VALUE", length: 10 }],
-    covers: "محتوى توعوي بلا بيع ولا عرض، لذلك النوع Awareness. متغيران كحد أقصى. أطوال المتغيرات لا تتجاوز 40% من النص الثابت. اسم الجهة يُطلب منك بعد رفع الملف.",
+    covers: "محتوى توعوي بلا بيع ولا عرض، لذلك النوع Awareness. متغيران كحد أقصى. أطوال المتغيرات لا تتجاوز 40% من النص الثابت. اسم الجهة في آخر سطر من الرسالة وحده، كما في السجل التجاري أو مختصراً منه.",
   },
   {
     kind: "Awareness message",
@@ -107,9 +107,9 @@ export const IMPORT_EXAMPLES: ImportExample[] = [
     senderType: "Awareness",
     templateName: "flu_vaccine_en",
     description: "Seasonal flu vaccine awareness",
-    message: "The Example Ministry reminds you to get the seasonal flu vaccine before CAMPAIGN_END to prevent complications. Book your appointment in the Example app.",
+    message: "A reminder to get the seasonal flu vaccine before CAMPAIGN_END to prevent complications. Book your appointment in the Example app.\nExample Ministry",
     vars: [{ name: "CAMPAIGN_END", type: "FORMATTED VALUE", length: 10 }],
-    covers: "Awareness content with no sale or offer, so the type is Awareness. Up to 2 variables. Variable lengths stay within 40% of the fixed text. The entity name is requested after you upload the file.",
+    covers: "Awareness content with no sale or offer, so the type is Awareness. Up to 2 variables. Variable lengths stay within 40% of the fixed text. The entity name is on the last line by itself, as registered or shortened.",
   },
 ];
 

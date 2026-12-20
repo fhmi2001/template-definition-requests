@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { saveSenderTypeAction } from "@/actions/requests";
 import { initialState, type ActionState } from "@/lib/action-state";
 import { AWARENESS } from "@/lib/sender-types";
-import { Alert, Field, SubmitButton, inputClass } from "@/components/ui";
+import { Alert, SubmitButton } from "@/components/ui";
 import { StepFooter } from "@/components/step-footer";
 import { useT } from "@/i18n/client";
 
@@ -24,21 +24,18 @@ export function TypeForm({
   draftId,
   options,
   initialType,
-  defaultClientName,
   backHref,
   fromReview = false,
 }: {
   draftId: string;
   options: TypeOption[];
   initialType?: string;
-  defaultClientName: string;
   backHref: string;
   /** فُتحت من صفحة المراجعة: الحفظ يعيد إليها */
   fromReview?: boolean;
 }) {
   const [state, action] = useActionState(saveSenderTypeAction.bind(null, draftId), initialState);
   const [type, setType] = useState<string | undefined>(initialType);
-  const [clientName, setClientName] = useState(defaultClientName);
   const t = useT();
   // خطأ «اختر نوع المرسل» يختفي بمجرد الاختيار، ويعود مع أي رد جديد من الخادم
   const [seenState, setSeenState] = useState<ActionState | null>(null);
@@ -157,28 +154,7 @@ export function TypeForm({
         </div>
       </fieldset>
 
-      {type === AWARENESS ? (
-        <div className="max-w-[560px]">
-          <Field
-            id="awareness-client-name"
-            label="Client Name"
-            error={state.fields?.clientName}
-            hint={t("type.clientNameHint")}
-          >
-            <input
-              id="awareness-client-name"
-              name="clientName"
-              type="text"
-              required
-              maxLength={255}
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              aria-invalid={!!state.fields?.clientName}
-              className={inputClass(!!state.fields?.clientName)}
-            />
-          </Field>
-        </div>
-      ) : null}
+      {type === AWARENESS ? <p className="max-w-[560px] text-meta text-ink-2">{t("type.awarenessEntityHint")}</p> : null}
 
       <StepFooter backHref={backHref} backLabel={fromReview ? t("review.back") : t("common.previous")} resetDraftId={draftId}>
         <SubmitButton pendingText={t("common.saving")} className="min-w-32">

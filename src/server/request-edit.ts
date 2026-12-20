@@ -92,7 +92,7 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
       text: composeMessage(next.content ?? "", messageSignature(next.senderType, next.awarenessClientName)),
       senderType: next.senderType,
       requestId: r.id,
-      clientName: (await db.client.findUnique({ where: { id: r.clientId }, select: { name: true } }))?.name ?? null,
+      clientName: sender.clientName || ((await db.client.findUnique({ where: { id: r.clientId }, select: { name: true } }))?.name ?? null),
       senderName: sender.name,
     });
     if (ai.ran && !ai.error && ai.flags.length) {

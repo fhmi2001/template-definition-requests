@@ -175,8 +175,6 @@ export async function buildResultsWorkbook(args: {
   const start = headers.length;
   sheet.getColumn(start + 1).width = 24;
   sheet.getColumn(start + 2).width = 80;
-  sheet.getColumn(start + 3).width = 28;
-  sheet.getCell(1, start + 3).value = "Client Name (Awareness)";
   sheet.getCell(1, start + 1).value = t("ri.xl.status");
   sheet.getCell(1, start + 2).value = t("ri.xl.notes");
   styleHeader(sheet.getRow(1));
@@ -207,7 +205,6 @@ export async function buildResultsWorkbook(args: {
       ...i.vars.flatMap((v) => [v.name, variableTypeCode(v.type), v.length]),
       status,
       notesText(t.x, notes),
-      i.awarenessClientName,
     ]);
     row.alignment = { wrapText: true, vertical: "top" };
     row.getCell(start + 1).fill = {
