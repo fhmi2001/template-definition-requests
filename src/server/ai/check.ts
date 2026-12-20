@@ -6,13 +6,13 @@ import { looksSensitive } from "@/lib/otp";
 import { getAiSettings, getAiToken, type AiSettings } from "./settings";
 
 /** رموز الملاحظات: المنصة هي التي تحوّلها إلى رسائل للعميل (لا يُعرض أي نص من النموذج). */
-export const AI_FLAGS = ["AWARENESS_NO_ENTITY", "OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD", "SERVICE_AS_AD"] as const;
+export const AI_FLAGS = ["AWARENESS_NAME_MISMATCH", "OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD", "SERVICE_AS_AD"] as const;
 
 /**
  * Flags that stop a submission. The amount and beneficiary of a financial OTP became mandatory on
  * 16 Dec 2026 (the provider rejects them otherwise). PROMO_NOT_AD blocks only where the caller says so.
  */
-const ALWAYS_BLOCKING = new Set<string>(["AWARENESS_NO_ENTITY", "OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY"]);
+const ALWAYS_BLOCKING = new Set<string>(["AWARENESS_NAME_MISMATCH", "OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY"]);
 export const isBlockingFlag = (flag: string, promoBlocks: boolean) => ALWAYS_BLOCKING.has(flag) || (promoBlocks && flag === "PROMO_NOT_AD");
 export type AiFlag = (typeof AI_FLAGS)[number];
 
@@ -26,7 +26,7 @@ const verdictSchema = z.object({
   hasBeneficiary: z.boolean(),
   isPromotional: z.boolean(),
   isServiceNotice: z.boolean(),
-  endsWithEntityName: z.boolean(),
+  companyNameMatches: z.boolean(),
 });
 
 const SYSTEM = `You classify SMS templates for a Saudi telecom template-approval service. Messages are Arabic and/or English.
@@ -47,7 +47,7 @@ hasAmount: the transaction amount appears (a number with currency, or a placehol
 hasBeneficiary: the merchant (for purchases) or the beneficiary (for transfers) is named or is a placeholder in that role.
 isPromotional: the message advertises, offers, discounts, or asks for donations.
 isServiceNotice: the message's main content is a service or transactional notice to an existing customer rather than promotion: a verification code, a balance / wallet / credit deposit or expiry notice, a payment, debit, refund or transfer notice, an order or delivery status, an account update. A reminder to use an existing balance or credit is still a service notice unless it also advertises a new offer or discount.
-endsWithEntityName: the LAST non-empty line of the message is, on its own line, the name of the sending organisation and nothing else, and it is the same organisation as <official_client_name> (or <sender_name>). Accept the full name, a shortened part of it, an Arabic or English translation or transliteration, or a well-known brand of it: for official name "شركة سلفة للتمويل" the last lines "شركة سلفة للتمويل", "سلفة" and "Sulfah" are all true. If no official name is given, any clear organisation name as the last line is true. False when the last line is a sentence, holds a placeholder such as #Var1#, names another organisation, or when the name appears only earlier in the message and not as its last line.`
+companyNameMatches: <company_name> (the Company Name the client entered for an awareness message) names the same organisation as <official_client_name> (or <sender_name>). Accept the full name, a part of it, an Arabic or English translation or transliteration, or a well-known brand of it: for official name "شركة سلفة للتمويل" the company names "شركة سلفة للتمويل", "سلفة" and "Sulfah" are all true. False when it names another organisation or is not an organisation name. If <company_name> is empty or no official name is given, answer true.`;
 
 export type AiCheckResult =
   | { ran: false; reason: "disabled" | "no-token" | "out-of-scope" | "budget" }
@@ -64,7 +64,7 @@ export async function monthSpendUsd(): Promise<number> {
   return Number(r._sum.costUsd ?? 0);
 }
 
-const VERDICT_KEYS = ["isOtp", "hasFinancialInfo", "hasEntityName", "entityMatchesOfficial", "hasPurpose", "hasAmount", "hasBeneficiary", "isPromotional", "isServiceNotice", "endsWithEntityName"] as const;
+const VERDICT_KEYS = ["isOtp", "hasFinancialInfo", "hasEntityName", "entityMatchesOfficial", "hasPurpose", "hasAmount", "hasBeneficiary", "isPromotional", "isServiceNotice", "companyNameMatches"] as const;
 
 /**
  * النتيجة تُطلب كاستدعاء أداة إلزامي (structured output): النموذج لا يستطيع الرد إلا بالحقول المحددة،
@@ -91,7 +91,7 @@ const badOutput = (why: string, stop: string | undefined, raw: string, meta: Cal
 const lenient = (v: unknown): unknown =>
   v && typeof v === "object" ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, x === "true" ? true : x === "false" ? false : x])) : v;
 
-async function callClaude(token: string, model: string, text: string, workspaceId: string, ctx: { clientName?: string | null; senderName?: string | null }) {
+async function callClaude(token: string, model: string, text: string, workspaceId: string, ctx: { clientName?: string | null; senderName?: string | null; companyName?: string | null }) {
   const t0 = Date.now();
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -107,7 +107,7 @@ async function callClaude(token: string, model: string, text: string, workspaceI
       system: SYSTEM,
       tools: [VERDICT_TOOL],
       tool_choice: { type: "tool", name: VERDICT_TOOL.name },
-      messages: [{ role: "user", content: `<official_client_name>${ctx.clientName ?? ""}</official_client_name>\n<sender_name>${ctx.senderName ?? ""}</sender_name>\n<template>\n${text}\n</template>` }],
+      messages: [{ role: "user", content: `<official_client_name>${ctx.clientName ?? ""}</official_client_name>\n<sender_name>${ctx.senderName ?? ""}</sender_name>\n<company_name>${ctx.companyName ?? ""}</company_name>\n<template>\n${text}\n</template>` }],
     }),
     signal: AbortSignal.timeout(15_000),
   });
@@ -143,10 +143,10 @@ async function callClaudeWithRetry(...args: Parameters<typeof callClaude>) {
   }
 }
 
-function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null): AiFlag[] {
+function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null, companyName?: string | null): AiFlag[] {
   const flags: AiFlag[] = [];
-  // توعوي (20 ديسمبر 2026): آخر سطر في الرسالة اسم الجهة كما في السجل التجاري أو مختصر منه — إلزامي
-  if (senderType === "Awareness" && !v.endsWithEntityName) flags.push("AWARENESS_NO_ENTITY");
+  // توعوي (20 ديسمبر 2026): اسم الشركة في خانة Company Name يطابق اسم Client في السجل التجاري (كاملاً أو جزءاً منه) — إلزامي
+  if (senderType === "Awareness" && companyName && !v.companyNameMatches) flags.push("AWARENESS_NAME_MISMATCH");
   if (v.isOtp && !v.hasEntityName) flags.push("OTP_NO_ENTITY");
   else if (v.isOtp && !v.entityMatchesOfficial) flags.push("OTP_NAME_MISMATCH");
   if (v.isOtp && !v.hasPurpose) flags.push("OTP_NO_PURPOSE");
@@ -165,10 +165,10 @@ const CACHE_DAYS = 30;
 const PROMPT_VERSION = createHash("sha256").update(SYSTEM).digest("hex").slice(0, 12);
 
 /** بصمة الفحص: أي تغيير في النص أو المرسل أو الجهة أو النموذج أو التعليمات يعطي بصمة جديدة فيُفحص من جديد. */
-function fingerprintOf(input: { text: string; senderType: string | null; clientName?: string | null; senderName?: string | null }, model: string): string {
+function fingerprintOf(input: { text: string; senderType: string | null; clientName?: string | null; senderName?: string | null; companyName?: string | null }, model: string): string {
   const norm = (v?: string | null) => (v ?? "").normalize("NFKC").replace(/\s+/g, " ").trim();
   return createHash("sha256")
-    .update([norm(input.text), input.senderType ?? "", norm(input.clientName), norm(input.senderName), model, PROMPT_VERSION].join("\u0001"))
+    .update([norm(input.text), input.senderType ?? "", norm(input.clientName), norm(input.senderName), norm(input.companyName), model, PROMPT_VERSION].join("\u0001"))
     .digest("hex");
 }
 
@@ -188,7 +188,8 @@ async function cachedFlags(fp: string): Promise<AiFlag[] | null> {
 }
 
 /** يفحص نص قالب بـ Claude. لا يرمي أخطاء: أي فشل يُسجَّل ويُعاد error دون تعطيل العميل. */
-export async function runAiCheck(input: { text: string; senderType: string | null; requestId?: string | null; kind?: "check" | "test"; clientName?: string | null; senderName?: string | null }): Promise<AiCheckResult> {
+/** companyName: the Company Name of an Awareness message (its own field, sent to STC in its own box). */
+export async function runAiCheck(input: { text: string; senderType: string | null; requestId?: string | null; kind?: "check" | "test"; clientName?: string | null; senderName?: string | null; companyName?: string | null }): Promise<AiCheckResult> {
   const kind = input.kind ?? "check";
   // قبل تطبيق الترحيل (جدول الإعدادات غير موجود) لا يجوز أن يتعطل التقديم: يُعامل الفحص كأنه معطّل
   const s = await getAiSettings().catch(() => null);
@@ -196,7 +197,7 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
   if (kind === "check" && !s.enabled) return { ran: false, reason: "disabled" };
   const token = getAiToken(s);
   if (!token) return { ran: false, reason: "no-token" };
-  // Awareness messages are always checked: their entity-name line is required whatever the scope
+  // Awareness messages are always checked: their Company Name must match the registered client whatever the scope
   if (kind === "check" && s.scope === "sensitive" && input.senderType !== "Awareness" && !looksSensitive(input.text)) return { ran: false, reason: "out-of-scope" };
   const fp = kind === "check" ? fingerprintOf(input, s.model) : null;
   if (fp) {
@@ -206,8 +207,8 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
   if (kind === "check" && s.monthlyBudgetUsd > 0 && (await monthSpendUsd()) >= s.monthlyBudgetUsd) return { ran: false, reason: "budget" };
 
   try {
-    const r = await callClaudeWithRetry(token, s.model, input.text, s.workspaceId, { clientName: input.clientName, senderName: input.senderName });
-    const flags = flagsFrom(r.verdict, input.senderType);
+    const r = await callClaudeWithRetry(token, s.model, input.text, s.workspaceId, { clientName: input.clientName, senderName: input.senderName, companyName: input.companyName });
+    const flags = flagsFrom(r.verdict, input.senderType, input.companyName);
     const i = r.usage?.input_tokens ?? 0;
     const o = r.usage?.output_tokens ?? 0;
     const data = { requestId: input.requestId ?? null, kind, model: s.model, status: flags.length ? "flagged" : "ok", flags, inputTokens: i, outputTokens: o, costUsd: costOf(s, i, o), latencyMs: r.latencyMs };

@@ -5,14 +5,13 @@ import { getAiSettings } from "@/server/ai/settings";
 import { availableSendersForClient } from "@/server/client-senders";
 import { findDuplicateName, findDuplicateRequest, loadDuplicateCandidates, loadNameCandidates, referenceText, templateNameKey, type DuplicateCandidate, type NameCandidate } from "@/server/requests";
 import { reviewContent } from "@/lib/content-review";
-import { SENDER_TYPES, allowedSenderTypes, isTypeBlocked, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
-import { senderNameKey, templateSchema } from "@/lib/validation";
+import { AWARENESS, SENDER_TYPES, allowedSenderTypes, isTypeBlocked, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
+import { awarenessClientNameSchema, senderNameKey, templateSchema } from "@/lib/validation";
 import {
   TEMPLATE_MAX_LENGTH,
   charCount,
   cleanTemplateText,
   comparableMessage,
-  composeMessage,
   evaluateTemplate,
   parseVariableType,
   VARIABLE_TYPES,
@@ -123,8 +122,13 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
       if (!raw && adSuffix) notes.push({ level: "info", k: "ri.note.typeFromAd" });
     }
   }
-  // Awareness: the entity name is written at the end of the message itself (checked by the AI), not in its own column;
-  // a «Client Name (Awareness)» column in an older file is ignored.
+  // Awareness: «Company Name (Awareness)» is required (STC's own box under the message); the AI compares it with the sender's Client
+  if (p.senderType === AWARENESS) {
+    const a = awarenessClientNameSchema.safeParse(input.awarenessClientName ?? "");
+    if (!(input.awarenessClientName ?? "").trim()) notes.push(err("ri.err.companyName"));
+    else if (a.success) p.awareness = a.data;
+    else notes.push(err(a.error.issues[0].message));
+  }
 
   // 3) اسم القالب ووصفه
   const t = templateSchema.safeParse({ templateName: input.templateName, templateDescription: input.templateDescription });
@@ -322,15 +326,14 @@ export async function runRowAi(ctx: ImportContext, row: RowResult, blocking: boo
   const d = row.data;
   const done: RowResult = { ...row, aiPending: false };
   if (!d || row.verdict === "fail" || row.verdict === "needsName") return done;
-  const message = composeMessage(d.content, messageSignature(d.senderType, d.awarenessClientName));
   // The official name is the sender's «Client» (commercial registration), else the account name
   const official = ctx.senders.find((s) => s.name.toLowerCase() === (row.senderName ?? "").toLowerCase())?.clientName || ctx.client.name;
-  const ai = await runAiCheck({ text: message, senderType: d.senderType, requestId: null, clientName: official, senderName: row.senderName ?? null });
+  const ai = await runAiCheck({ text: d.content, senderType: d.senderType, requestId: null, clientName: official, senderName: row.senderName ?? null, companyName: d.awarenessClientName });
   if (!(ai.ran && !ai.error && ai.flags.length)) return done;
   const hard = ai.flags.filter((f) => isBlockingFlag(f, blocking));
   const level = hard.length ? "error" : "warning";
   const notes: Note[] = [{ level, k: hard.length ? "req.ai.introBlock" : "req.ai.intro" }];
-  for (const f of ai.flags) notes.push({ level, k: `req.ai.${f}`, p: { name: ctx.client.name }, sub: true });
+  for (const f of ai.flags) notes.push({ level, k: `req.ai.${f}`, p: { name: official }, sub: true });
   const got: readonly string[] = ai.flags;
   if (got.includes("OTP_NO_AMOUNT") || got.includes("OTP_NO_BENEFICIARY")) notes.push({ level, k: "req.ai.PURCHASE_EXAMPLE", p: { name: ctx.client.name }, sub: true });
   return { ...done, verdict: hard.length ? "fail" : row.verdict, notes: [...row.notes, ...notes], ...(hard.length ? { data: undefined, exceptions: undefined } : {}) };

@@ -35,6 +35,8 @@ function headerNote(h: string): string | null {
       return `جملة توضح الغرض من الرسالة ومتى تُرسل، من 3 إلى 160 حرفاً. مثال: رمز التحقق لتسجيل الدخول إلى التطبيق\nOne sentence on the purpose of the message and when it is sent, 3 to 160 characters. e.g. Verification code to sign in to the app\n\n${REQUIRED}`;
     case "Message":
       return `نص الرسالة كاملاً كما سيصل إلى المستلم. اكتب اسم كل متغير في موضعه مطابقاً لعمود VarN Name. لا تبدأ الرسالة بمتغير، ولا تضع متغيرين متجاورين. الروابط كاملة تبدأ بـ https:// بلا اختصار. مثال:\nرمز التحقق لتسجيل الدخول إلى تطبيق سلفة هو OTP_CODE، صالح لمدة 5 دقائق. لا تشارك الرمز مع أي شخص.\n\nThe full message as the recipient will get it. Write each variable's name where it belongs, matching VarN Name. Do not start with a variable or put two variables side by side. Links in full, starting with https://, no shorteners. See the Examples sheet.\n\n${REQUIRED}`;
+    case "Company Name (Awareness)":
+      return `للرسائل التوعوية (Awareness) فقط، وإلزامي لها: اسم الشركة كما في السجل التجاري أو جزء منه، ويظهر في خانة Company Name تحت الرسالة. اتركه فارغاً لبقية الأنواع. مثال: سلفة\nAwareness messages only, and required for them: the company name as registered, or part of it; it goes in the Company Name box under the message. Leave empty for other types. e.g. Sulfah`;
   }
   return null;
 }
@@ -50,11 +52,12 @@ function addExamplesSheet(wb: ExcelJS.Workbook) {
     "Template Name / اسم القالب",
     "Description / الوصف",
     "Message / نص الرسالة",
+    "Company Name (Awareness) / اسم الشركة",
     ...Array.from({ length: maxVars }, (_, i) => [`Var${i + 1} Name / اسم المتغير`, `Var${i + 1} Type / النوع`, `Var${i + 1} Length / الطول`]).flat(),
     "نوع الرسالة / Kind",
     "الشروط المحققة / Conditions met",
   ];
-  const lastCopy = 5 + maxVars * 3;
+  const lastCopy = 6 + maxVars * 3;
   const colName = (n: number) => ws.getColumn(n).letter;
   ws.columns = headers.map((_, i) => ({ width: i === 4 ? 60 : i === headers.length - 1 ? 70 : i === headers.length - 2 ? 26 : i === 3 ? 30 : i < 3 ? 22 : 16 }));
   const title = ws.addRow([
@@ -68,7 +71,7 @@ function addExamplesSheet(wb: ExcelJS.Workbook) {
       const v = e.vars[i];
       return v ? [v.name, v.type, v.length] : ["", "", ""];
     }).flat();
-    const row = ws.addRow([e.senderName, e.senderType, e.templateName, e.description, e.message, ...vars, e.kind, e.covers]);
+    const row = ws.addRow([e.senderName, e.senderType, e.templateName, e.description, e.message, e.companyName ?? "", ...vars, e.kind, e.covers]);
     row.alignment = { wrapText: true, vertical: "top" };
     row.height = 75;
   }
@@ -98,7 +101,7 @@ function addDataSheet(wb: ExcelJS.Workbook) {
     ...COLUMNS.filter((c) => !c.hidden).map((c) => c.label),
     ...Array.from({ length: IMPORT_MAX_VARIABLES }, (_, i) => [varHeader(i + 1, "Name"), varHeader(i + 1, "Type"), varHeader(i + 1, "Length")]).flat(),
   ];
-  sheet.columns = headers.map((h, i) => ({ header: h, key: `c${i}`, width: i === 4 ? 60 : i === 3 ? 36 : i < 3 ? 24 : 16 }));
+  sheet.columns = headers.map((h, i) => ({ header: h, key: `c${i}`, width: i === 4 ? 60 : i === 5 ? 26 : i === 3 ? 36 : i < 3 ? 24 : 16 }));
   styleHeader(sheet.getRow(1));
   sheet.views = [{ state: "frozen", ySplit: 1, xSplit: 1 }];
   return { sheet, headers };
@@ -202,6 +205,7 @@ export async function buildResultsWorkbook(args: {
       i.templateName,
       i.templateDescription,
       i.message,
+      i.awarenessClientName,
       ...i.vars.flatMap((v) => [v.name, variableTypeCode(v.type), v.length]),
       status,
       notesText(t.x, notes),

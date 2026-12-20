@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { availableSenderSelect, findClientSender, senderVisibleTo } from "@/server/client-senders";
 import { uuidSchema, keptDescriptionTemplateSchema, templateSchema } from "@/lib/validation";
-import { allowedSenderTypes, isTypeBlocked } from "@/lib/sender-types";
+import { AWARENESS, allowedSenderTypes, isTypeBlocked } from "@/lib/sender-types";
 import type { MessageKey } from "@/i18n/translate";
 import {
   comparableMessage,
@@ -260,6 +260,10 @@ export async function checkDraftComplete(
   }
   if (!draft.senderType || !allowedSenderTypes(sender.name).includes(draft.senderType)) {
     return { ok: false, step: "type", message: "req.check.chooseType" };
+  }
+  // Awareness: the Company Name box under the message is required (STC asks for it in its own box)
+  if (draft.senderType === AWARENESS && !(draft.awarenessClientName ?? "").trim()) {
+    return { ok: false, step: "content", message: "req.check.companyName" };
   }
   if (!(opts.keptDescription ? keptDescriptionTemplateSchema : templateSchema).safeParse({ templateName: draft.templateName ?? "", templateDescription: draft.templateDescription ?? "" }).success) {
     return { ok: false, step: "template", message: "req.check.template" };

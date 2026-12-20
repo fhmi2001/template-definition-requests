@@ -23,6 +23,7 @@ import {
   findTokens,
   markTokens,
   markedIndex,
+  messageSignature,
   normalizeTemplate,
   splitTokens,
   tokenText,
@@ -34,14 +35,14 @@ import {
 import { Alert } from "@/components/ui";
 import { reviewContent } from "@/lib/content-review";
 import { TemplatePreview } from "../../template-preview";
-import { buttonClass } from "@/components/button-styles";
+import { buttonClass, inputClass } from "@/components/button-styles";
 import { StepFooter } from "@/components/step-footer";
 import { MessageBubble } from "@/components/message-bubble";
 import { useLocale, useT } from "@/i18n/client";
 import { msg, type MessageKey } from "@/i18n/core";
 import { formatTime } from "@/lib/format";
 import { useAutosave, type AutosaveStatus } from "./use-autosave";
-import { CARD_SHELL, TextLink } from "@/components/surfaces";
+import { CARD_SHELL } from "@/components/surfaces";
 
 type Pledge = { fileName: string; size: number; href: string } | null;
 
@@ -168,8 +169,8 @@ export function ContentEditor({
   pledgeTemplateHref,
   backHref,
   fromReview = false,
-  signature,
-  signatureEditHref,
+  awareness = false,
+  initialCompanyName = "",
   senderName,
   senderType,
   initiallyKept = false,
@@ -186,9 +187,10 @@ export function ContentEditor({
   backHref: string;
   /** فُتحت من صفحة المراجعة: «التالي» يصبح «حفظ والعودة إلى المراجعة» */
   fromReview?: boolean;
-  /** Client Name: سطر أخير ثابت عند نوع المرسل «توعوي» */
-  signature: string | null;
-  signatureEditHref: string;
+  /** نوع المرسل «توعوي»: خانة Company Name إلزامية تحت مربع النص (كما في STC) */
+  awareness?: boolean;
+  /** القيمة المحفوظة، أو اسم Client للمرسل كبداية */
+  initialCompanyName?: string;
   /** اسم المرسل فوق المعاينة */
   senderName: string;
   /** نوع المرسل: يُستعمل في التحقق الاختياري من المحتوى */
@@ -198,6 +200,9 @@ export function ContentEditor({
 }) {
   const start = useMemo(() => normalizeTemplate(initialText, initialSpecs), [initialText, initialSpecs]);
   const [text, setText] = useState(start.text);
+  const [companyName, setCompanyName] = useState(initialCompanyName);
+  // يُعرض ويُحسب في الطول كسطر أخير، كما ترسله STC
+  const signature = awareness ? messageSignature("Awareness", companyName) : null;
   const [specs, setSpecs] = useState<VariableSpec[]>(start.specs);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const caret = useRef<number | null>(null);
@@ -238,15 +243,16 @@ export function ContentEditor({
   const shownRules = useMemo(() => rules.map((r) => (r.status === "note" ? { ...r, status: "pass" as const, details: [] } : r)), [rules]);
 
   // الحفظ التلقائي: النص والمتغيرات كما هي، دون اشتراط تحقق الشروط
-  const snapshot = useMemo(() => JSON.stringify({ text, specs }), [text, specs]);
+  const snapshot = useMemo(() => JSON.stringify({ text, specs, companyName }), [text, specs, companyName]);
   const autosave = useAutosave({
     snapshot,
     leaveMessage: t("autosave.leaveConfirm"),
     save: (snap) => {
-      const s = JSON.parse(snap) as { text: string; specs: VariableSpec[] };
+      const s = JSON.parse(snap) as { text: string; specs: VariableSpec[]; companyName: string };
       const fd = new FormData();
       fd.set("content", s.text);
       fd.set("variables", JSON.stringify(s.specs));
+      if (awareness) fd.set("companyName", s.companyName);
       return saveContentDraftAction(draftId, initialState, fd);
     },
   });
@@ -323,6 +329,7 @@ export function ContentEditor({
     if (confirmReview) fd.set("confirmReview", "1");
     fd.set("content", text);
     fd.set("variables", JSON.stringify(specs));
+    if (awareness) fd.set("companyName", companyName);
     return fd;
   }
   const reviewRef = useRef<HTMLDialogElement>(null);
@@ -444,29 +451,28 @@ export function ContentEditor({
             rows={7}
             dir="auto"
             placeholder={t("content.placeholder")}
-            aria-describedby={signature ? "content-signature content-count" : "content-count"}
-            className={`w-full border bg-surface px-3.5 py-3 text-body leading-8 ${signature ? "rounded-t-xl" : "rounded-xl"} ${
+            aria-describedby={awareness ? "content-signature content-count" : "content-count"}
+            className={`w-full border bg-surface px-3.5 py-3 text-body leading-8 ${awareness ? "rounded-t-xl" : "rounded-xl"} ${
               length > TEMPLATE_MAX_LENGTH ? "border-danger-600" : "border-field"
             }`}
           />
-          {signature ? (
-            <div
-              id="content-signature"
-              className="-mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-b-xl border border-t-0 border-dashed border-field bg-canvas px-3.5 py-2.5"
-            >
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="flex-none text-muted">
-                <rect x="5" y="11" width="14" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-              <span className="text-body font-semibold" data-testid="signature-line">
-                {signature}
-              </span>
-              <span className="text-meta text-muted">
-                {t("content.signatureNote")}{" "}
-                <TextLink href={signatureEditHref} bold>
-                  {t("content.editName")}
-                </TextLink>
-              </span>
+          {awareness ? (
+            <div id="content-signature" className="-mt-1.5 flex flex-col gap-1 rounded-b-xl border border-t-0 border-dashed border-field bg-canvas px-3.5 py-2.5">
+              <label htmlFor="company-name" className="text-meta font-semibold text-ink-2">
+                {t("content.companyName")}
+              </label>
+              <input
+                id="company-name"
+                type="text"
+                dir="auto"
+                maxLength={255}
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="Company Name"
+                aria-invalid={!companyName.trim()}
+                className={inputClass(!companyName.trim())}
+              />
+              <span className="text-meta text-muted">{t("content.companyNameHint")}</span>
             </div>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
