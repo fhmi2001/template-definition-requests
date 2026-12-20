@@ -41,7 +41,7 @@ export const en: Record<MessageKey, Entry> = {
   "v.templateName.duplicate": "This template name is already used by another request of the same sender name: {ref} ({status}). Choose a different name.",
   "v.templateDescription.required": "Enter the template description",
   "v.templateDescription.short": "The template description must be at least 3 characters",
-  "v.templateDescription.long": "The template description must be 500 characters or fewer",
+  "v.templateDescription.long": "The template description must be 160 characters or fewer",
   // ── common ──
   "app.subtitle": "طلبات تعريف القوالب",
   "admin.panel": "Admin panel",

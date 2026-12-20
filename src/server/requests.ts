@@ -2,8 +2,8 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { availableSenderSelect, findClientSender, senderVisibleTo } from "@/server/client-senders";
-import { uuidSchema, awarenessClientNameSchema, templateSchema } from "@/lib/validation";
-import { AWARENESS, allowedSenderTypes, typeBlockReason } from "@/lib/sender-types";
+import { uuidSchema, awarenessClientNameSchema, keptDescriptionTemplateSchema, templateSchema } from "@/lib/validation";
+import { AWARENESS, allowedSenderTypes, isTypeBlocked } from "@/lib/sender-types";
 import type { MessageKey } from "@/i18n/translate";
 import {
   comparableMessage,
@@ -249,15 +249,14 @@ export async function checkDraftComplete(
   /** خطاب التعهد إن كان محمّلاً مسبقاً مع الطلب (يوفّر استعلاماً) */
   pledge?: { id: string } | null,
   /** تعديل الإدارة دون تغيير الاسم: لا يُرفض بسبب تكرار اسم كان موجوداً قبل هذا الشرط */
-  opts: { skipNameCheck?: boolean } = {},
+  opts: { skipNameCheck?: boolean; keptDescription?: boolean } = {},
 ): Promise<
   | { ok: true; evaluation: Evaluation }
   | { ok: false; step: "sender" | "type" | "template" | "content"; message: MessageKey; duplicate?: DuplicateRequest }
 > {
   if (!sender) return { ok: false, step: "sender", message: "req.check.senderGone" };
-  const block = draft.senderType ? typeBlockReason(draft.senderType, sender.name) : null;
-  if (block) {
-    return { ok: false, step: "type", message: block === "adOnly" ? "req.check.adOnly" : "req.check.adNameTooLong" };
+  if (draft.senderType && isTypeBlocked(draft.senderType, sender.name)) {
+    return { ok: false, step: "type", message: "req.check.adNameTooLong" };
   }
   if (!draft.senderType || !allowedSenderTypes(sender.name).includes(draft.senderType)) {
     return { ok: false, step: "type", message: "req.check.chooseType" };
@@ -265,7 +264,7 @@ export async function checkDraftComplete(
   if (draft.senderType === AWARENESS && !awarenessClientNameSchema.safeParse(draft.awarenessClientName ?? "").success) {
     return { ok: false, step: "type", message: "req.check.clientName" };
   }
-  if (!templateSchema.safeParse({ templateName: draft.templateName ?? "", templateDescription: draft.templateDescription ?? "" }).success) {
+  if (!(opts.keptDescription ? keptDescriptionTemplateSchema : templateSchema).safeParse({ templateName: draft.templateName ?? "", templateDescription: draft.templateDescription ?? "" }).success) {
     return { ok: false, step: "template", message: "req.check.template" };
   }
   const normalized = normalizeTemplate(draft.content ?? "", draftSpecs(draft.variables));
