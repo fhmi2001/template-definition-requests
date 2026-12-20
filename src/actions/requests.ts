@@ -17,6 +17,7 @@ import { requestMeta } from "@/server/http-meta";
 import { findClientSender } from "@/server/client-senders";
 import {
   checkDraftComplete,
+  findDuplicateName,
   findDuplicateRequest,
   referenceText,
   fromReview,
@@ -152,6 +153,19 @@ async function saveTemplateActionImpl(draftId: string, _prev: ActionState, formD
   };
   const parsed = templateSchema.safeParse(values);
   if (!parsed.success) return { fields: fieldErrors(parsed.error, t.x), values };
+  // اسم القالب لا يتكرر على مستوى اسم المرسل (بين الطلبات المقدَّمة غير المرفوضة)
+  const dupName = await findDuplicateName({ id: found.draft.id, senderName: found.draft.senderName, templateName: parsed.data.templateName });
+  if (dupName) {
+    return {
+      fields: {
+        templateName: t("v.templateName.duplicate", {
+          ref: referenceText(dupName.referenceNo),
+          status: dupName.reviewStatus ? t(`rv.${dupName.reviewStatus}`) : "—",
+        }),
+      },
+      values,
+    };
+  }
 
   await db.templateRequest.update({ where: { id: found.draft.id }, data: parsed.data });
   redirect(isFromReview(formData.get("from")) ? requestPath.summary(found.draft.id) : requestPath.content(found.draft.id));

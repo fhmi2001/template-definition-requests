@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
 import { findClientSender } from "@/server/client-senders";
-import { checkDraftComplete, getPledge } from "@/server/requests";
+import { checkDraftComplete, getPledge, templateNameKey } from "@/server/requests";
 import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { templateSchema, senderNameKey } from "@/lib/validation";
@@ -78,7 +78,9 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   };
 
   const pledge = await getPledge(r.id);
-  const check = await checkDraftComplete(next, sender, pledge?.mimeType === "application/pdf" ? pledge : null);
+  // A name the admin leaves unchanged is not blocked by a duplicate that existed before the one-name-per-sender rule
+  const keptName = templateNameKey(next.templateName) === templateNameKey(r.templateName);
+  const check = await checkDraftComplete(next, sender, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName });
   if (!check.ok) return { ok: false, message: check.message };
 
   // A changed text or type goes through the AI check too, as on the client side

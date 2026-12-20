@@ -107,6 +107,37 @@ export async function findDuplicateRequest(draft: {
 
 export type DuplicateCandidate = Awaited<ReturnType<typeof loadDuplicateCandidates>>[number];
 
+/** Template names compare without case or extra spaces: «OTP  Login» and «otp login» are the same name. */
+export const templateNameKey = (name: string | null | undefined) => (name ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** Submitted, not rejected requests of this sender name (any type): the names a new template may not reuse. */
+export async function loadNameCandidates(senderName: string) {
+  return db.templateRequest.findMany({
+    where: {
+      status: "SUBMITTED",
+      senderName: { equals: senderName, mode: "insensitive" },
+      OR: [{ reviewStatus: null }, { reviewStatus: { not: "REJECTED" } }],
+    },
+    orderBy: { submittedAt: "desc" },
+    select: { id: true, referenceNo: true, reviewStatus: true, templateName: true },
+  });
+}
+export type NameCandidate = Awaited<ReturnType<typeof loadNameCandidates>>[number];
+
+/**
+ * One template name per sender name: another submitted request of the same sender (any type, not rejected)
+ * with the same name blocks this one. A rejected request frees its name for a new submission.
+ */
+export async function findDuplicateName(
+  draft: { id: string; senderName: string; templateName: string | null },
+  preloaded?: NameCandidate[],
+): Promise<NameCandidate | null> {
+  const key = templateNameKey(draft.templateName);
+  if (!key) return null;
+  const candidates = preloaded ?? (await loadNameCandidates(draft.senderName));
+  return candidates.find((c) => c.id !== draft.id && templateNameKey(c.templateName) === key) ?? null;
+}
+
 /** طلبات المرسل ونوعه المقدَّمة وغير المرفوضة: تُجلب مرة واحدة وتُعاد مقارنتها في الذاكرة (للرفع الجماعي). */
 export async function loadDuplicateCandidates(senderName: string, senderType: string) {
   return db.templateRequest.findMany({
@@ -217,6 +248,8 @@ export async function checkDraftComplete(
   sender: Sender | null,
   /** خطاب التعهد إن كان محمّلاً مسبقاً مع الطلب (يوفّر استعلاماً) */
   pledge?: { id: string } | null,
+  /** تعديل الإدارة دون تغيير الاسم: لا يُرفض بسبب تكرار اسم كان موجوداً قبل هذا الشرط */
+  opts: { skipNameCheck?: boolean } = {},
 ): Promise<
   | { ok: true; evaluation: Evaluation }
   | { ok: false; step: "sender" | "type" | "template" | "content"; message: MessageKey; duplicate?: DuplicateRequest }
@@ -246,6 +279,7 @@ export async function checkDraftComplete(
   });
   if (!evaluation.ok) return { ok: false, step: "content", message: "req.check.content" };
   // طلب مقدَّم غير مرفوض بنفس اسم المرسل ونوعه ونص الرسالة: لا يُقدَّم مرة أخرى
+  if (!opts.skipNameCheck && (await findDuplicateName(draft))) return { ok: false, step: "template", message: "req.check.duplicateName" };
   const duplicate = await findDuplicateRequest(draft);
   if (duplicate) return { ok: false, step: "content", message: "req.check.duplicate", duplicate };
   return { ok: true, evaluation };
