@@ -292,7 +292,7 @@ export const hasLinkPrefix = (before: string) => /https:\/\/[a-z0-9](?:[a-z0-9-]
 // -----------------------------------------------------------------------------
 
 export type RuleStatus = "pass" | "fail" | "pending" | "note" | "exception";
-export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "otpLanguages" | "awarenessEntity" | "pledge";
+export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "otpLanguages" | "companyName" | "pledge";
 export type RuleResult = { id: RuleId; number: number | null; title: Msg; status: RuleStatus; details: Msg[] };
 
 export type TemplateStats = {
@@ -558,19 +558,16 @@ export function evaluateTemplate(input: {
     });
   }
 
-  // 13) توعوي: آخر سطر في الرسالة اسم الجهة وحده (يتحقق الذكاء الاصطناعي من مطابقته لاسم العميل في السجل التجاري)
-  if (input.senderType === "Awareness" && trimmed) {
-    const lines = trimmed.split("\n").map((l) => l.trim()).filter(Boolean);
-    const last = lines[lines.length - 1] ?? "";
-    const ownLine = lines.length > 1;
-    const noVariable = findTokens(last).length === 0;
-    const ok = ownLine && noVariable;
+  // 13) توعوي: اسم الشركة (Company Name) إلزامي في خانته تحت نص الرسالة، كما في STC.
+  // يقارنه الذكاء الاصطناعي باسم Client للمرسل (السجل التجاري)
+  if (input.senderType === "Awareness") {
+    const name = (input.signature ?? "").trim();
     rules.push({
-      id: "awarenessEntity",
+      id: "companyName",
       number: 13,
-      title: m("rules.awareness.title"),
-      status: ok ? "pass" : "fail",
-      details: ok ? [m("rules.awareness.ok", { name: last })] : [m(ownLine ? "rules.awareness.noVariable" : "rules.awareness.ownLine")],
+      title: m("rules.company.title"),
+      status: name ? "pass" : "fail",
+      details: [name ? m("rules.company.ok", { name }) : m("rules.company.missing")],
     });
   }
 

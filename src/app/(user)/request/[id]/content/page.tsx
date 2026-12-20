@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/dal";
 import { draftSpecs, isFromReview, loadDraftForPage, requestPath, stepsDone } from "@/server/requests";
 import { AWARENESS, senderTypeDisplay, customerTypeDisplay } from "@/lib/sender-types";
-import { messageSignature, pledgeApplies } from "@/lib/template-rules";
+import { pledgeApplies } from "@/lib/template-rules";
 import { UserShell } from "@/components/user-shell";
 import { ChosenSender, ExceptionNotice, SenderGone, StepHeader } from "../../request-ui";
 import { ContentEditor } from "./content-editor";
@@ -58,8 +58,8 @@ export default async function RequestContentPage({
             pledgeTemplateHref={requestPath.pledgeTemplate(draft.id)}
             backHref={review ? requestPath.summary(draft.id) : requestPath.template(draft.id)}
             fromReview={review}
-            signature={messageSignature(draft.senderType, draft.awarenessClientName)}
-            signatureEditHref={requestPath.type(draft.id)}
+            awareness={draft.senderType === AWARENESS}
+            initialCompanyName={draft.awarenessClientName ?? sender.clientName ?? ""}
             senderName={sender.name}
             senderType={draft.senderType}
             initiallyKept={draft.keepDraft}

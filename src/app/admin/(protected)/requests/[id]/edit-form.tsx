@@ -80,8 +80,8 @@ export function EditRequestForm({
         </select>
       </Field>
 
-      {/* Only older Awareness requests have a separate entity name; new ones write it on the message's last line */}
-      {senderType === AWARENESS && initial.awarenessClientName ? (
+      {/* Awareness: the Company Name (STC's own box under the message) */}
+      {senderType === AWARENESS ? (
         <Field id="edit-awareness" label={t("rq.edit.awareness")}>
           <input id="edit-awareness" name="awarenessClientName" type="text" dir="auto" maxLength={255} defaultValue={initial.awarenessClientName} className={inputClass(false)} />
         </Field>

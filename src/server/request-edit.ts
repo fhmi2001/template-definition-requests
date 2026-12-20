@@ -7,7 +7,7 @@ import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { keptDescriptionTemplateSchema, templateSchema, senderNameKey } from "@/lib/validation";
 import { AWARENESS } from "@/lib/sender-types";
-import { composeMessage, messageSignature, sanitizeSpecs, type VariableSpec } from "@/lib/template-rules";
+import { sanitizeSpecs, type VariableSpec } from "@/lib/template-rules";
 import type { MessageKey } from "@/i18n/translate";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -89,7 +89,8 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   const textChanged = next.content !== r.content || next.senderType !== r.senderType || next.awarenessClientName !== r.awarenessClientName;
   if (input.runAi && textChanged) {
     const ai = await runAiCheck({
-      text: composeMessage(next.content ?? "", messageSignature(next.senderType, next.awarenessClientName)),
+      text: next.content ?? "",
+      companyName: next.awarenessClientName,
       senderType: next.senderType,
       requestId: r.id,
       clientName: sender.clientName || ((await db.client.findUnique({ where: { id: r.clientId }, select: { name: true } }))?.name ?? null),

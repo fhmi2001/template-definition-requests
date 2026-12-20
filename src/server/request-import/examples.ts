@@ -11,6 +11,8 @@ export type ImportExample = {
   templateName: string;
   description: string;
   message: string;
+  /** Awareness only: STC's Company Name box */
+  companyName?: string;
   vars: { name: string; type: string; length: number }[];
   /** الشروط التي يحققها المثال (بلغة المثال) */
   covers: string;
@@ -97,9 +99,10 @@ export const IMPORT_EXAMPLES: ImportExample[] = [
     senderType: "Awareness",
     templateName: "flu_vaccine_ar",
     description: "التوعية بلقاح الإنفلونزا الموسمية",
-    message: "نذكّركم بأهمية أخذ لقاح الإنفلونزا الموسمية قبل CAMPAIGN_END للوقاية من المضاعفات. احجز موعدك عبر تطبيق المثال.\nوزارة المثال",
+    message: "نذكّركم بأهمية أخذ لقاح الإنفلونزا الموسمية قبل CAMPAIGN_END للوقاية من المضاعفات. احجز موعدك عبر تطبيق المثال.",
+    companyName: "وزارة المثال",
     vars: [{ name: "CAMPAIGN_END", type: "FORMATTED VALUE", length: 10 }],
-    covers: "محتوى توعوي بلا بيع ولا عرض، لذلك النوع Awareness. متغيران كحد أقصى. أطوال المتغيرات لا تتجاوز 40% من النص الثابت. اسم الجهة في آخر سطر من الرسالة وحده، كما في السجل التجاري أو مختصراً منه.",
+    covers: "محتوى توعوي بلا بيع ولا عرض، لذلك النوع Awareness. متغيران كحد أقصى. أطوال المتغيرات لا تتجاوز 40% من النص الثابت. اسم الشركة في عمود Company Name كما في السجل التجاري أو جزء منه، وليس داخل نص الرسالة.",
   },
   {
     kind: "Awareness message",
@@ -107,9 +110,10 @@ export const IMPORT_EXAMPLES: ImportExample[] = [
     senderType: "Awareness",
     templateName: "flu_vaccine_en",
     description: "Seasonal flu vaccine awareness",
-    message: "A reminder to get the seasonal flu vaccine before CAMPAIGN_END to prevent complications. Book your appointment in the Example app.\nExample Ministry",
+    message: "A reminder to get the seasonal flu vaccine before CAMPAIGN_END to prevent complications. Book your appointment in the Example app.",
+    companyName: "Example Ministry",
     vars: [{ name: "CAMPAIGN_END", type: "FORMATTED VALUE", length: 10 }],
-    covers: "Awareness content with no sale or offer, so the type is Awareness. Up to 2 variables. Variable lengths stay within 40% of the fixed text. The entity name is on the last line by itself, as registered or shortened.",
+    covers: "Awareness content with no sale or offer, so the type is Awareness. Up to 2 variables. Variable lengths stay within 40% of the fixed text. The company name goes in the Company Name column, as registered or part of it, not inside the message.",
   },
 ];
 

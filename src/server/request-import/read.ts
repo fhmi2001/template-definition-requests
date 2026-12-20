@@ -29,10 +29,15 @@ type Field = "senderName" | "senderType" | "awarenessClientName" | "templateName
 export const COLUMNS: { field: Field; label: string; aliases: string[]; hidden?: boolean }[] = [
   { field: "senderName", label: "Sender Name", aliases: ["Sender Name", "Sender", "اسم المرسل", "المرسل"] },
   { field: "senderType", label: "Sender Type", aliases: ["Sender Type", "Type", "نوع المرسل", "النوع"] },
-  { field: "awarenessClientName", label: "Client Name (Awareness)", hidden: true, aliases: ["Client Name (Awareness)", "Client Name", "Awareness Client Name", "اسم العميل"] },
   { field: "templateName", label: "Template Name", aliases: ["Template Name", "اسم القالب"] },
   { field: "templateDescription", label: "Description", aliases: ["Description", "Template Description", "وصف القالب", "الوصف"] },
   { field: "message", label: "Message", aliases: ["Message", "Template", "Content", "Template Text", "نص القالب", "الرسالة", "النص"] },
+  // Awareness only: STC's separate «Company Name» box under the message (required for Awareness)
+  {
+    field: "awarenessClientName",
+    label: "Company Name (Awareness)",
+    aliases: ["Company Name (Awareness)", "Company Name", "Client Name (Awareness)", "Client Name", "Awareness Client Name", "اسم الشركة", "اسم العميل"],
+  },
 ];
 export const varHeader = (n: number, part: "Name" | "Type" | "Length") => `Var${n} ${part}`;
 

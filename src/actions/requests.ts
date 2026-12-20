@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { ActionState } from "@/lib/action-state";
 import { fieldErrors, templateSchema, uuidSchema } from "@/lib/validation";
-import { AD_SENDER_NAME_MAX, allowedSenderTypes, typeBlockReason } from "@/lib/sender-types";
+import { AD_SENDER_NAME_MAX, AWARENESS, allowedSenderTypes, isTypeBlocked } from "@/lib/sender-types";
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
 import { requireUser } from "@/server/auth/dal";
@@ -35,7 +35,6 @@ import {
   pledgeApplies,
   charCount,
   cleanTemplateText,
-  composeMessage,
   evaluateTemplate,
   messageSignature,
   normalizeTemplate,
@@ -46,6 +45,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getT } from "@/i18n/server";
 import { msg } from "@/i18n/translate";
 import { queueNotifications } from "@/server/email/outbox";
+// Kept on its own line, apart from the shared import above, so upstream edits there merge cleanly
+import { typeBlockReason } from "@/lib/sender-types";
 
 /**
  * المرحلة 1: اختيار اسم مرسل واحد.
@@ -115,9 +116,8 @@ async function saveSenderTypeActionImpl(draftId: string, _prev: ActionState, for
   const values = { senderType: types[0] ?? "" };
   if (types.length === 0) return { fields: { senderType: t("req.f.chooseType") }, values };
   if (types.length > 1) return { fields: { senderType: t("req.f.oneType") }, values };
-  const block = typeBlockReason(values.senderType, found.sender.name);
-  if (block) {
-    const message = block === "adOnly" ? t("req.f.adOnly", { name: found.sender.name }) : t("req.f.adNameTooLong", { max: AD_SENDER_NAME_MAX });
+  if (isTypeBlocked(values.senderType, found.sender.name)) {
+    const message = typeBlockReason(values.senderType, found.sender.name) === "adOnly" ? t("req.f.adOnly", { name: found.sender.name }) : t("req.f.adNameTooLong", { max: AD_SENDER_NAME_MAX });
     return { fields: { senderType: message }, values };
   }
   if (!allowedSenderTypes(found.sender.name).includes(values.senderType)) {
@@ -186,11 +186,25 @@ async function loadContentDraft(draftId: string) {
 }
 
 /** يحفظ النص والمتغيرات كما هي (حتى لو لم تتحقق الشروط) حتى لا يضيع عمل العميل. */
-async function storeContent(draftId: string, text: string, specs: VariableSpec[], customerType: string | null, exceptions: string[]) {
+async function storeContent(draftId: string, text: string, specs: VariableSpec[], customerType: string | null, exceptions: string[], companyName?: string | null) {
   await db.templateRequest.update({
     where: { id: draftId },
-    data: { content: text, variables: specs as unknown as Prisma.InputJsonValue, customerType, exceptions },
+    data: {
+      content: text,
+      variables: specs as unknown as Prisma.InputJsonValue,
+      customerType,
+      exceptions,
+      // Awareness: the Company Name box under the message (sent to STC in its own box)
+      ...(companyName !== undefined ? { awarenessClientName: companyName } : {}),
+    },
   });
+}
+
+/** The Company Name box of an Awareness message: one line, at most 255 characters; undefined for other types. */
+function readCompanyName(formData: FormData, senderType: string | null): string | null | undefined {
+  if (senderType !== AWARENESS) return undefined;
+  const v = String(formData.get("companyName") ?? "").replace(/\s+/g, " ").trim().slice(0, 255);
+  return v || null;
 }
 
 /** «التالي»: يُحفظ النص، ولا ينتقل للمراجعة إلا إذا تحققت كل الشروط. */
@@ -202,28 +216,30 @@ async function saveContentActionImpl(draftId: string, _prev: ActionState, formDa
   if (!found.draft.templateName || !found.draft.templateDescription) redirect(requestPath.template(found.draft.id));
 
   const { text, specs } = readContent(formData);
+  const companyName = readCompanyName(formData, found.draft.senderType);
+  const signatureName = companyName !== undefined ? companyName : found.draft.awarenessClientName;
   if (charCount(text) > TEMPLATE_MAX_LENGTH) return { error: t("req.err.contentTooLong", { max: TEMPLATE_MAX_LENGTH }) };
   const evaluation = evaluateTemplate({
     text,
-    signature: messageSignature(found.draft.senderType, found.draft.awarenessClientName),
+    signature: messageSignature(found.draft.senderType, signatureName),
     variables: specs,
     customerType: found.sender.customerType,
     senderType: found.draft.senderType,
     hasPledge: !!found.pledge,
   });
-  await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions);
+  await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions, companyName);
   if (!evaluation.ok) {
     const failed = evaluation.rules.filter((r) => r.status === "fail" || r.status === "pending").map((r) => msg(t, r.title));
     return { error: t("req.err.rulesFailed", { list: failed }) };
   }
   // فحص الذكاء الاصطناعي (إن فُعّل): رسائل التحقق والمعاملات المالية. في الوضع الإلزامي يمنع التقديم ولا يُتجاوز بالتأكيد
   const confirmed = formData.get("confirmReview") === "1";
-  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id, clientName: found.sender.clientName || client.name, senderName: found.draft.senderName });
+  const ai = await runAiCheck({ text, senderType: found.draft.senderType, requestId: found.draft.id, clientName: found.sender.clientName || client.name, senderName: found.draft.senderName, companyName: signatureName });
   if (ai.ran && !ai.error && ai.flags.length) {
     const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
     // إلزامي دائماً: اسم الجهة وغرض الرمز، ومبلغ العملية والمستفيد في رسالة التحقق المالية. اختياري: اختلاف الاسم. وضع «إلزامي» يمنع الترويجي بنوع غير إعلاني.
     const hard = ai.flags.filter((f) => isBlockingFlag(f, blocking));
-    const label = (f: (typeof ai.flags)[number]) => t(`req.ai.${f}`, { name: client.name });
+    const label = (f: (typeof ai.flags)[number]) => t(`req.ai.${f}`, { name: found.sender!.clientName || client.name });
     const notes = ai.flags.map(label);
     const got: readonly string[] = ai.flags;
     if (got.includes("OTP_NO_AMOUNT") || got.includes("OTP_NO_BENEFICIARY")) notes.push(t("req.ai.PURCHASE_EXAMPLE", { name: client.name }));
@@ -277,16 +293,18 @@ async function saveContentDraftActionImpl(draftId: string, _prev: ActionState, f
   if (!found.sender) return { error: t("req.err.senderGone") };
 
   const { text, specs } = readContent(formData);
+  const companyName = readCompanyName(formData, found.draft.senderType);
+  const signatureName = companyName !== undefined ? companyName : found.draft.awarenessClientName;
   if (charCount(text) > TEMPLATE_MAX_LENGTH) return { error: t("req.err.contentTooLong", { max: TEMPLATE_MAX_LENGTH }) };
   const evaluation = evaluateTemplate({
     text,
-    signature: messageSignature(found.draft.senderType, found.draft.awarenessClientName),
+    signature: messageSignature(found.draft.senderType, signatureName),
     variables: specs,
     customerType: found.sender.customerType,
     senderType: found.draft.senderType,
     hasPledge: !!found.pledge,
   });
-  await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions);
+  await storeContent(found.draft.id, text, specs, found.sender.customerType, evaluation.exceptions, companyName);
   return { ok: true, message: t("req.ok.draftSaved") };
 }
 
