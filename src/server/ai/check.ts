@@ -6,13 +6,13 @@ import { looksSensitive } from "@/lib/otp";
 import { getAiSettings, getAiToken, type AiSettings } from "./settings";
 
 /** رموز الملاحظات: المنصة هي التي تحوّلها إلى رسائل للعميل (لا يُعرض أي نص من النموذج). */
-export const AI_FLAGS = ["OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD", "SERVICE_AS_AD"] as const;
+export const AI_FLAGS = ["AWARENESS_NO_ENTITY", "OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NAME_MISMATCH", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY", "PROMO_NOT_AD", "SERVICE_AS_AD"] as const;
 
 /**
  * Flags that stop a submission. The amount and beneficiary of a financial OTP became mandatory on
  * 16 Dec 2026 (the provider rejects them otherwise). PROMO_NOT_AD blocks only where the caller says so.
  */
-const ALWAYS_BLOCKING = new Set<string>(["OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY"]);
+const ALWAYS_BLOCKING = new Set<string>(["AWARENESS_NO_ENTITY", "OTP_NO_ENTITY", "OTP_NO_PURPOSE", "OTP_NO_AMOUNT", "OTP_NO_BENEFICIARY"]);
 export const isBlockingFlag = (flag: string, promoBlocks: boolean) => ALWAYS_BLOCKING.has(flag) || (promoBlocks && flag === "PROMO_NOT_AD");
 export type AiFlag = (typeof AI_FLAGS)[number];
 
@@ -26,6 +26,7 @@ const verdictSchema = z.object({
   hasBeneficiary: z.boolean(),
   isPromotional: z.boolean(),
   isServiceNotice: z.boolean(),
+  endsWithEntityName: z.boolean(),
 });
 
 const SYSTEM = `You classify SMS templates for a Saudi telecom template-approval service. Messages are Arabic and/or English.
@@ -45,7 +46,8 @@ hasPurpose: the static text names the specific OPERATION the code is for, e.g. l
 hasAmount: the transaction amount appears (a number with currency, or a placeholder in an amount role).
 hasBeneficiary: the merchant (for purchases) or the beneficiary (for transfers) is named or is a placeholder in that role.
 isPromotional: the message advertises, offers, discounts, or asks for donations.
-isServiceNotice: the message's main content is a service or transactional notice to an existing customer rather than promotion: a verification code, a balance / wallet / credit deposit or expiry notice, a payment, debit, refund or transfer notice, an order or delivery status, an account update. A reminder to use an existing balance or credit is still a service notice unless it also advertises a new offer or discount.`;
+isServiceNotice: the message's main content is a service or transactional notice to an existing customer rather than promotion: a verification code, a balance / wallet / credit deposit or expiry notice, a payment, debit, refund or transfer notice, an order or delivery status, an account update. A reminder to use an existing balance or credit is still a service notice unless it also advertises a new offer or discount.
+endsWithEntityName: the LAST non-empty line of the message is, on its own line, the name of the sending organisation and nothing else, and it is the same organisation as <official_client_name> (or <sender_name>). Accept the full name, a shortened part of it, an Arabic or English translation or transliteration, or a well-known brand of it: for official name "شركة سلفة للتمويل" the last lines "شركة سلفة للتمويل", "سلفة" and "Sulfah" are all true. If no official name is given, any clear organisation name as the last line is true. False when the last line is a sentence, holds a placeholder such as #Var1#, names another organisation, or when the name appears only earlier in the message and not as its last line.`
 
 export type AiCheckResult =
   | { ran: false; reason: "disabled" | "no-token" | "out-of-scope" | "budget" }
@@ -62,7 +64,7 @@ export async function monthSpendUsd(): Promise<number> {
   return Number(r._sum.costUsd ?? 0);
 }
 
-const VERDICT_KEYS = ["isOtp", "hasFinancialInfo", "hasEntityName", "entityMatchesOfficial", "hasPurpose", "hasAmount", "hasBeneficiary", "isPromotional", "isServiceNotice"] as const;
+const VERDICT_KEYS = ["isOtp", "hasFinancialInfo", "hasEntityName", "entityMatchesOfficial", "hasPurpose", "hasAmount", "hasBeneficiary", "isPromotional", "isServiceNotice", "endsWithEntityName"] as const;
 
 /**
  * النتيجة تُطلب كاستدعاء أداة إلزامي (structured output): النموذج لا يستطيع الرد إلا بالحقول المحددة،
@@ -143,6 +145,8 @@ async function callClaudeWithRetry(...args: Parameters<typeof callClaude>) {
 
 function flagsFrom(v: z.infer<typeof verdictSchema>, senderType: string | null): AiFlag[] {
   const flags: AiFlag[] = [];
+  // توعوي (20 ديسمبر 2026): آخر سطر في الرسالة اسم الجهة كما في السجل التجاري أو مختصر منه — إلزامي
+  if (senderType === "Awareness" && !v.endsWithEntityName) flags.push("AWARENESS_NO_ENTITY");
   if (v.isOtp && !v.hasEntityName) flags.push("OTP_NO_ENTITY");
   else if (v.isOtp && !v.entityMatchesOfficial) flags.push("OTP_NAME_MISMATCH");
   if (v.isOtp && !v.hasPurpose) flags.push("OTP_NO_PURPOSE");
@@ -192,7 +196,8 @@ export async function runAiCheck(input: { text: string; senderType: string | nul
   if (kind === "check" && !s.enabled) return { ran: false, reason: "disabled" };
   const token = getAiToken(s);
   if (!token) return { ran: false, reason: "no-token" };
-  if (kind === "check" && s.scope === "sensitive" && !looksSensitive(input.text)) return { ran: false, reason: "out-of-scope" };
+  // Awareness messages are always checked: their entity-name line is required whatever the scope
+  if (kind === "check" && s.scope === "sensitive" && input.senderType !== "Awareness" && !looksSensitive(input.text)) return { ran: false, reason: "out-of-scope" };
   const fp = kind === "check" ? fingerprintOf(input, s.model) : null;
   if (fp) {
     const hit = await cachedFlags(fp);

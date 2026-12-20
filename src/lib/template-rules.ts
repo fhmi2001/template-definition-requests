@@ -292,7 +292,7 @@ export const hasLinkPrefix = (before: string) => /https:\/\/[a-z0-9](?:[a-z0-9-]
 // -----------------------------------------------------------------------------
 
 export type RuleStatus = "pass" | "fail" | "pending" | "note" | "exception";
-export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "otpLanguages" | "pledge";
+export type RuleId = "text" | "maxVars" | "types" | "lengths" | "ratio" | "maxLength" | "edges" | "adjacent" | "links" | "donation" | "otp" | "otpLanguages" | "awarenessEntity" | "pledge";
 export type RuleResult = { id: RuleId; number: number | null; title: Msg; status: RuleStatus; details: Msg[] };
 
 export type TemplateStats = {
@@ -555,6 +555,22 @@ export function evaluateTemplate(input: {
       details: ok
         ? [m("rules.otpLang.ok")]
         : [...(layout.ownLines ? [] : [m("rules.otpLang.ownLines")]), ...(layout.arabicFirst ? [] : [m("rules.otpLang.arabicFirst")])],
+    });
+  }
+
+  // 13) توعوي: آخر سطر في الرسالة اسم الجهة وحده (يتحقق الذكاء الاصطناعي من مطابقته لاسم العميل في السجل التجاري)
+  if (input.senderType === "Awareness" && trimmed) {
+    const lines = trimmed.split("\n").map((l) => l.trim()).filter(Boolean);
+    const last = lines[lines.length - 1] ?? "";
+    const ownLine = lines.length > 1;
+    const noVariable = findTokens(last).length === 0;
+    const ok = ownLine && noVariable;
+    rules.push({
+      id: "awarenessEntity",
+      number: 13,
+      title: m("rules.awareness.title"),
+      status: ok ? "pass" : "fail",
+      details: ok ? [m("rules.awareness.ok", { name: last })] : [m(ownLine ? "rules.awareness.noVariable" : "rules.awareness.ownLine")],
     });
   }
 

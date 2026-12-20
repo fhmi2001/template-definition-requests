@@ -2,8 +2,8 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { availableSenderSelect, findClientSender, senderVisibleTo } from "@/server/client-senders";
-import { uuidSchema, awarenessClientNameSchema, keptDescriptionTemplateSchema, templateSchema } from "@/lib/validation";
-import { AWARENESS, allowedSenderTypes, typeBlockReason } from "@/lib/sender-types";
+import { uuidSchema, keptDescriptionTemplateSchema, templateSchema } from "@/lib/validation";
+import { allowedSenderTypes, typeBlockReason } from "@/lib/sender-types";
 import type { MessageKey } from "@/i18n/translate";
 import {
   comparableMessage,
@@ -44,7 +44,7 @@ export function stepsDone(draft: {
   content: string | null;
 }) {
   const sender = !!draft.senderId;
-  const type = !!draft.senderType && (draft.senderType !== AWARENESS || !!draft.awarenessClientName);
+  const type = !!draft.senderType;
   const template = !!draft.templateName && !!draft.templateDescription;
   const content = !!draft.content?.trim();
   return [sender, type, template, content, sender && type && template && content];
@@ -261,9 +261,6 @@ export async function checkDraftComplete(
   }
   if (!draft.senderType || !allowedSenderTypes(sender.name).includes(draft.senderType)) {
     return { ok: false, step: "type", message: "req.check.chooseType" };
-  }
-  if (draft.senderType === AWARENESS && !awarenessClientNameSchema.safeParse(draft.awarenessClientName ?? "").success) {
-    return { ok: false, step: "type", message: "req.check.clientName" };
   }
   if (!(opts.keptDescription ? keptDescriptionTemplateSchema : templateSchema).safeParse({ templateName: draft.templateName ?? "", templateDescription: draft.templateDescription ?? "" }).success) {
     return { ok: false, step: "template", message: "req.check.template" };

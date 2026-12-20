@@ -8,8 +8,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { ActionState } from "@/lib/action-state";
-import { awarenessClientNameSchema, fieldErrors, templateSchema, uuidSchema } from "@/lib/validation";
-import { AD_SENDER_NAME_MAX, AWARENESS, allowedSenderTypes, typeBlockReason } from "@/lib/sender-types";
+import { fieldErrors, templateSchema, uuidSchema } from "@/lib/validation";
+import { AD_SENDER_NAME_MAX, allowedSenderTypes, typeBlockReason } from "@/lib/sender-types";
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
 import { requireUser } from "@/server/auth/dal";
@@ -103,7 +103,7 @@ async function cancelRequestActionImpl(draftId: string): Promise<void> {
   redirect("/home");
 }
 
-/** المرحلة 2: نوع مرسل واحد (من أنواع المرسل المسجّلة)، و Client Name إلزامي عند Awareness. */
+/** المرحلة 2: نوع مرسل واحد (من أنواع المرسل المسجّلة). اسم الجهة في التوعوي يُكتب الآن في آخر نص الرسالة (20 ديسمبر 2026). */
 async function saveSenderTypeActionImpl(draftId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { client } = await requireUser();
   const { t } = await getT();
@@ -112,7 +112,7 @@ async function saveSenderTypeActionImpl(draftId: string, _prev: ActionState, for
   if (!found.sender) return { error: t("req.err.senderGone") };
 
   const types = formData.getAll("senderType").map(String).filter(Boolean);
-  const values = { senderType: types[0] ?? "", clientName: String(formData.get("clientName") ?? "") };
+  const values = { senderType: types[0] ?? "" };
   if (types.length === 0) return { fields: { senderType: t("req.f.chooseType") }, values };
   if (types.length > 1) return { fields: { senderType: t("req.f.oneType") }, values };
   const block = typeBlockReason(values.senderType, found.sender.name);
@@ -124,16 +124,10 @@ async function saveSenderTypeActionImpl(draftId: string, _prev: ActionState, for
     return { fields: { senderType: t("req.f.typeUnavailable") }, values };
   }
 
-  let awarenessClientName: string | null = null;
-  if (values.senderType === AWARENESS) {
-    const parsed = awarenessClientNameSchema.safeParse(values.clientName);
-    if (!parsed.success) return { fields: { clientName: t.x(parsed.error.issues[0].message) }, values };
-    awarenessClientName = parsed.data;
-  }
-
+  // No separate entity-name field any more: the platform no longer adds a name line for new requests
   await db.templateRequest.update({
     where: { id: found.draft.id },
-    data: { senderType: values.senderType, awarenessClientName },
+    data: { senderType: values.senderType, awarenessClientName: null },
   });
   redirect(isFromReview(formData.get("from")) ? requestPath.summary(found.draft.id) : requestPath.template(found.draft.id));
 }
@@ -224,7 +218,7 @@ async function saveContentActionImpl(draftId: string, _prev: ActionState, formDa
   }
   // فحص الذكاء الاصطناعي (إن فُعّل): رسائل التحقق والمعاملات المالية. في الوضع الإلزامي يمنع التقديم ولا يُتجاوز بالتأكيد
   const confirmed = formData.get("confirmReview") === "1";
-  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id, clientName: client.name, senderName: found.draft.senderName });
+  const ai = await runAiCheck({ text: composeMessage(text, messageSignature(found.draft.senderType, found.draft.awarenessClientName)), senderType: found.draft.senderType, requestId: found.draft.id, clientName: found.sender.clientName || client.name, senderName: found.draft.senderName });
   if (ai.ran && !ai.error && ai.flags.length) {
     const blocking = (await getAiSettings().catch(() => null))?.mode === "blocking";
     // إلزامي دائماً: اسم الجهة وغرض الرمز، ومبلغ العملية والمستفيد في رسالة التحقق المالية. اختياري: اختلاف الاسم. وضع «إلزامي» يمنع الترويجي بنوع غير إعلاني.

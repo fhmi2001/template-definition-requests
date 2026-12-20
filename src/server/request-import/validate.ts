@@ -5,8 +5,8 @@ import { getAiSettings } from "@/server/ai/settings";
 import { availableSendersForClient } from "@/server/client-senders";
 import { findDuplicateName, findDuplicateRequest, loadDuplicateCandidates, loadNameCandidates, referenceText, templateNameKey, type DuplicateCandidate, type NameCandidate } from "@/server/requests";
 import { reviewContent } from "@/lib/content-review";
-import { AWARENESS, SENDER_TYPES, allowedSenderTypes, isTypeBlocked, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
-import { awarenessClientNameSchema, senderNameKey, templateSchema } from "@/lib/validation";
+import { SENDER_TYPES, allowedSenderTypes, isTypeBlocked, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
+import { senderNameKey, templateSchema } from "@/lib/validation";
 import {
   TEMPLATE_MAX_LENGTH,
   charCount,
@@ -123,17 +123,8 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
       if (!raw && adSuffix) notes.push({ level: "info", k: "ri.note.typeFromAd" });
     }
   }
-  if (p.senderType === AWARENESS) {
-    // اسم الجهة يُطلب من العميل بعد الرفع، وهو شرط لقبول القالب
-    if (!input.awarenessClientName.trim()) {
-      p.needsName = true;
-      notes.push({ level: "warning", k: "ri.note.needsName" });
-    } else {
-      const a = awarenessClientNameSchema.safeParse(input.awarenessClientName);
-      if (a.success) p.awareness = a.data;
-      else notes.push(err(a.error.issues[0].message));
-    }
-  }
+  // Awareness: the entity name is written at the end of the message itself (checked by the AI), not in its own column;
+  // a «Client Name (Awareness)» column in an older file is ignored.
 
   // 3) اسم القالب ووصفه
   const t = templateSchema.safeParse({ templateName: input.templateName, templateDescription: input.templateDescription });
@@ -332,7 +323,9 @@ export async function runRowAi(ctx: ImportContext, row: RowResult, blocking: boo
   const done: RowResult = { ...row, aiPending: false };
   if (!d || row.verdict === "fail" || row.verdict === "needsName") return done;
   const message = composeMessage(d.content, messageSignature(d.senderType, d.awarenessClientName));
-  const ai = await runAiCheck({ text: message, senderType: d.senderType, requestId: null, clientName: ctx.client.name, senderName: row.senderName ?? null });
+  // The official name is the sender's «Client» (commercial registration), else the account name
+  const official = ctx.senders.find((s) => s.name.toLowerCase() === (row.senderName ?? "").toLowerCase())?.clientName || ctx.client.name;
+  const ai = await runAiCheck({ text: message, senderType: d.senderType, requestId: null, clientName: official, senderName: row.senderName ?? null });
   if (!(ai.ran && !ai.error && ai.flags.length)) return done;
   const hard = ai.flags.filter((f) => isBlockingFlag(f, blocking));
   const level = hard.length ? "error" : "warning";

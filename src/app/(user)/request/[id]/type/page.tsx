@@ -65,7 +65,6 @@ export default async function RequestTypePage({
             draftId={draft.id}
             options={options}
             initialType={initialType}
-            defaultClientName={draft.awarenessClientName ?? sender.clientName ?? client.name}
             backHref={review ? requestPath.summary(draft.id) : requestPath.sender(draft.id)}
             fromReview={review}
           />
