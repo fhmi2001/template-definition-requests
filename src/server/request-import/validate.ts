@@ -5,7 +5,7 @@ import { getAiSettings } from "@/server/ai/settings";
 import { availableSendersForClient } from "@/server/client-senders";
 import { findDuplicateName, findDuplicateRequest, loadDuplicateCandidates, loadNameCandidates, referenceText, templateNameKey, type DuplicateCandidate, type NameCandidate } from "@/server/requests";
 import { reviewContent } from "@/lib/content-review";
-import { SENDER_TYPES, allowedSenderTypes, isTypeBlocked, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
+import { SENDER_TYPES, allowedSenderTypes, typeBlockReason, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
 import { senderNameKey, templateSchema } from "@/lib/validation";
 import {
   TEMPLATE_MAX_LENGTH,
@@ -116,7 +116,8 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
     const type = found ?? (!raw && adSuffix ? ADVERTISEMENT : undefined);
     if (!raw && !type) notes.push(err("ri.err.typeMissing"));
     else if (!type) notes.push(err("ri.err.typeInvalid", { value: input.senderType }));
-    else if (isTypeBlocked(type, p.sender.name)) notes.push(err("req.f.adNameTooLong", { max: AD_SENDER_NAME_MAX }));
+    else if (typeBlockReason(type, p.sender.name) === "adOnly") notes.push(err("req.f.adOnly", { name: p.sender.name }));
+    else if (typeBlockReason(type, p.sender.name)) notes.push(err("req.f.adNameTooLong", { max: AD_SENDER_NAME_MAX }));
     else if (!allowedSenderTypes(p.sender.name).includes(type)) notes.push(err("req.f.typeUnavailable"));
     else {
       p.senderType = type;
