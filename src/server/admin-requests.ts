@@ -1,12 +1,19 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import type { ReviewStatus } from "@/generated/prisma/enums";
 import { isReviewStatus } from "@/lib/review-status";
 import { SENDER_TYPES } from "@/lib/sender-types";
 import { uuidSchema } from "@/lib/validation";
+import { db } from "@/server/db";
 
 export const CUSTOMER_TYPES = ["Private", "Government", "Charity", "Bank"] as const;
 export const PAGE_SIZE = 50;
+/** فلتر عدد المتغيرات: 0 إلى 5، و«6+» لأكثر من 5. */
+export const VARIABLE_COUNTS = ["0", "1", "2", "3", "4", "5", "6+"] as const;
+type VariableCount = (typeof VARIABLE_COUNTS)[number];
+/** فلتر خطاب التعهد المرفق. */
+export const PLEDGE_FILTERS = ["yes", "no"] as const;
+type PledgeFilter = (typeof PLEDGE_FILTERS)[number];
 
 type RequestFilters = {
   q: string;
@@ -14,6 +21,8 @@ type RequestFilters = {
   client: string | null;
   senderType: string | null;
   customerType: string | null;
+  vars: VariableCount | null;
+  pledge: PledgeFilter | null;
   from: string | null; // YYYY-MM-DD بتوقيت الرياض
   to: string | null;
   sort: "newest" | "oldest";
@@ -30,6 +39,8 @@ export function parseFilters(sp: Params): RequestFilters {
   const client = uuidSchema.safeParse(one(sp.client));
   const senderType = one(sp.senderType);
   const customerType = one(sp.customerType);
+  const vars = one(sp.vars);
+  const pledge = one(sp.pledge);
   const from = one(sp.from);
   const to = one(sp.to);
   return {
@@ -38,6 +49,8 @@ export function parseFilters(sp: Params): RequestFilters {
     client: client.success ? client.data : null,
     senderType: (SENDER_TYPES as readonly string[]).includes(senderType) ? senderType : null,
     customerType: (CUSTOMER_TYPES as readonly string[]).includes(customerType) ? customerType : null,
+    vars: (VARIABLE_COUNTS as readonly string[]).includes(vars) ? (vars as VariableCount) : null,
+    pledge: (PLEDGE_FILTERS as readonly string[]).includes(pledge) ? (pledge as PledgeFilter) : null,
     from: DAY.test(from) ? from : null,
     to: DAY.test(to) ? to : null,
     sort: one(sp.sort) === "oldest" ? "oldest" : "newest",
@@ -51,9 +64,23 @@ function riyadhDayStart(day: string, addDays = 0) {
   return new Date(Date.UTC(y, m - 1, d + addDays) - 3 * 60 * 60 * 1000);
 }
 
+/**
+ * الطلبات المقدّمة التي فيها هذا العدد من المتغيرات. Prisma لا يقارن طول مصفوفة JSON،
+ * فنأخذ المعرّفات باستعلام مباشر ثم نضيفها لبقية الشروط.
+ */
+async function idsWithVariableCount(vars: VariableCount): Promise<string[]> {
+  const count = Prisma.sql`(CASE WHEN jsonb_typeof("variables") = 'array' THEN jsonb_array_length("variables") ELSE 0 END)`;
+  const cond = vars === "6+" ? Prisma.sql`${count} > 5` : Prisma.sql`${count} = ${Number(vars)}`;
+  const rows = await db.$queryRaw<{ id: string }[]>`SELECT "id"::text AS id FROM "template_requests" WHERE "status" = 'SUBMITTED' AND ${cond}`;
+  return rows.map((r) => r.id);
+}
+
 /** شروط البحث في الطلبات المقدّمة فقط. */
-export function buildWhere(f: RequestFilters, opts: { ignoreStatus?: boolean } = {}): Prisma.TemplateRequestWhereInput {
+export async function buildWhere(f: RequestFilters, opts: { ignoreStatus?: boolean } = {}): Promise<Prisma.TemplateRequestWhereInput> {
   const and: Prisma.TemplateRequestWhereInput[] = [{ status: "SUBMITTED" }];
+  if (f.vars) and.push({ id: { in: await idsWithVariableCount(f.vars) } });
+  if (f.pledge === "yes") and.push({ attachments: { some: { kind: "PLEDGE" } } });
+  if (f.pledge === "no") and.push({ attachments: { none: { kind: "PLEDGE" } } });
   if (!opts.ignoreStatus && f.status !== "all") and.push({ reviewStatus: f.status });
   if (f.client) and.push({ clientId: f.client });
   if (f.senderType) and.push({ senderType: f.senderType });
@@ -98,6 +125,8 @@ export function filtersQuery(f: RequestFilters, patch: Partial<RequestFilters> =
   if (v.client) sp.set("client", v.client);
   if (v.senderType) sp.set("senderType", v.senderType);
   if (v.customerType) sp.set("customerType", v.customerType);
+  if (v.vars) sp.set("vars", v.vars);
+  if (v.pledge) sp.set("pledge", v.pledge);
   if (v.from) sp.set("from", v.from);
   if (v.to) sp.set("to", v.to);
   if (v.sort !== "newest") sp.set("sort", v.sort);
@@ -107,4 +136,4 @@ export function filtersQuery(f: RequestFilters, patch: Partial<RequestFilters> =
 }
 
 export const hasFilters = (f: RequestFilters) =>
-  !!(f.q || f.status !== "all" || f.client || f.senderType || f.customerType || f.from || f.to || f.sort !== "newest");
+  !!(f.q || f.status !== "all" || f.client || f.senderType || f.customerType || f.vars || f.pledge || f.from || f.to || f.sort !== "newest");

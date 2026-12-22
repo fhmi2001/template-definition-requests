@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const f = parseFilters(Object.fromEntries(new URL(req.url).searchParams));
 
   const rows = await db.templateRequest.findMany({
-    where: buildWhere(f),
+    where: await buildWhere(f),
     orderBy: orderBy(f),
     take: MAX_ROWS,
     include: { client: { select: { name: true } }, user: { select: { email: true } }, sender: { select: { clientName: true, enterpriseUnifiedNumber: true, crNumber: true } } },

@@ -47,7 +47,7 @@ async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData
 
   let where: Prisma.TemplateRequestWhereInput;
   if (formData.get("scope") === "all") {
-    where = { ...buildWhere(parseFilters(Object.fromEntries(new URLSearchParams(String(formData.get("filters") ?? ""))))), reviewStatus: "RECEIVED" };
+    where = { ...(await buildWhere(parseFilters(Object.fromEntries(new URLSearchParams(String(formData.get("filters") ?? "")))))), reviewStatus: "RECEIVED" };
   } else {
     const ids = [...new Set(formData.getAll("ids").map(String))].filter((v) => uuidSchema.safeParse(v).success);
     if (!ids.length) return { error: t("rq.bulk.err.none"), values };

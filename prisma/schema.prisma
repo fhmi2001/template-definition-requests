@@ -281,12 +281,27 @@ model Sender {
   createdBy  Admin?            @relation("SenderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy  Admin?            @relation("SenderUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   lastImport ImportBatch?      @relation(fields: [lastImportId], references: [id], onDelete: SetNull)
+  overrides  SenderOverride[]
 
   @@index([isActive, name])
   @@index([senderExpiryDate])
   @@index([lastImportId])
   @@index([clientId])
   @@map("senders")
+}
+
+/// حقل من بيانات المرسل عدّله الأدمن يدوياً: رفع ملف إكسل جديد لا يغيّره.
+/// القيمة نفسها في جدول المرسلين؛ هذا الجدول يعلّم الحقل فقط.
+model SenderOverride {
+  senderId    String   @map("sender_id") @db.Uuid
+  field       String   @db.VarChar(40) /// اسم الحقل كما في Sender (clientName، customerType...)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at")
+
+  sender Sender @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@id([senderId, field])
+  @@map("sender_overrides")
 }
 
 // =============================================================================

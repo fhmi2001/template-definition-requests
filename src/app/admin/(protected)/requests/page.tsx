@@ -6,7 +6,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { REVIEW_STATUSES, REVIEW_STYLE } from "@/lib/review-status";
 import { SENDER_TYPES, senderTypeDisplay, customerTypeLabel } from "@/lib/sender-types";
 import { referenceText } from "@/server/requests";
-import { CUSTOMER_TYPES, PAGE_SIZE, buildWhere, filtersQuery, hasFilters, orderBy, parseFilters } from "@/server/admin-requests";
+import { CUSTOMER_TYPES, PAGE_SIZE, VARIABLE_COUNTS, buildWhere, filtersQuery, hasFilters, orderBy, parseFilters } from "@/server/admin-requests";
 import { FilterChips, Pager } from "@/components/list-controls";
 import { buttonClass } from "@/components/button-styles";
 import { RecentChangeNote } from "@/components/status-motion";
@@ -27,7 +27,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const { t, locale } = await getT();
   const statusLabels = Object.fromEntries(REVIEW_STATUSES.map((s) => [s, t(`rv.${s}`)])) as Record<(typeof REVIEW_STATUSES)[number], string>;
   const f = parseFilters(await searchParams);
-  const where = buildWhere(f);
+  const [where, whereAnyStatus] = await Promise.all([buildWhere(f), buildWhere(f, { ignoreStatus: true })]);
 
   const [requests, total, byStatus, clients] = await Promise.all([
     db.templateRequest.findMany({
@@ -49,7 +49,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       },
     }),
     db.templateRequest.count({ where }),
-    db.templateRequest.groupBy({ by: ["reviewStatus"], where: buildWhere(f, { ignoreStatus: true }), _count: { _all: true } }),
+    db.templateRequest.groupBy({ by: ["reviewStatus"], where: whereAnyStatus, _count: { _all: true } }),
     db.client.findMany({
       where: { requests: { some: { status: "SUBMITTED" } } },
       orderBy: { name: "asc" },
@@ -147,6 +147,29 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                 {customerTypeLabel(t, c) === c ? c : `${customerTypeLabel(t, c)} · ${c}`}
               </option>
             ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="vars" className={label}>
+            {t("rq.f.vars")}
+          </label>
+          <select id="vars" name="vars" defaultValue={f.vars ?? ""} className={field}>
+            <option value="">{t("common.all")}</option>
+            {VARIABLE_COUNTS.map((v) => (
+              <option key={v} value={v}>
+                {v === "6+" ? t("rq.f.varsMore") : v === "0" ? t("rq.f.varsNone") : v}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="pledge" className={label}>
+            {t("rq.f.pledge")}
+          </label>
+          <select id="pledge" name="pledge" defaultValue={f.pledge ?? ""} className={field}>
+            <option value="">{t("common.all")}</option>
+            <option value="yes">{t("rq.f.pledgeYes")}</option>
+            <option value="no">{t("rq.f.pledgeNo")}</option>
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
