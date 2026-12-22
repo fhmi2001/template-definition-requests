@@ -8,7 +8,11 @@ import { uuidSchema } from "@/lib/validation";
 import { formatDateTime, excelDate } from "@/lib/format";
 import { senderStatus } from "@/lib/sender-status";
 import { Alert, ConfirmButton } from "@/components/ui";
-import { EditSenderForm } from "../sender-forms";
+import { EditSenderDataForm, EditSenderForm, ManualBadge } from "../sender-forms";
+import { loadOverrides } from "@/server/sender-overrides";
+import { KNOWN_CUSTOMER_TYPES } from "@/server/import/columns";
+import { SENDER_TYPES, customerTypeDisplay, senderTypeDisplay } from "@/lib/sender-types";
+import type { SenderDataKey } from "@/lib/sender-fields";
 import { SenderStatusChip } from "../sender-ui";
 import { customerTypeLabel, senderTypeLabel } from "@/lib/sender-types";
 import { TextLink } from "@/components/surfaces";
@@ -18,10 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("senderDetail.title") };
 }
 
-function Row({ label, children, ltr }: { label: string; children: React.ReactNode; ltr?: boolean }) {
+function Row({ label, children, ltr, badge }: { label: string; children: React.ReactNode; ltr?: boolean; badge?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1 border-b border-hair py-3 sm:flex-row sm:gap-4">
-      <dt className="text-meta text-muted sm:w-48 sm:flex-none">{label}</dt>
+      <dt className="flex flex-col items-start gap-1 text-meta text-muted sm:w-48 sm:flex-none">
+        {label}
+        {badge}
+      </dt>
       <dd dir={ltr ? "ltr" : undefined} className={`min-w-0 break-words text-sm ${ltr ? "font-mono" : ""}`}>
         {children ?? <span className="text-muted">—</span>}
       </dd>
@@ -47,6 +54,13 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
 
   const status = senderStatus(s);
   const linked = s.requestId !== null;
+  const manual = [...((await loadOverrides([s.id])).get(s.id) ?? [])];
+  const isManual = new Set<SenderDataKey>(manual);
+  const mark = (k: SenderDataKey) => (isManual.has(k) ? <ManualBadge label={t("senderData.manual")} /> : undefined);
+  const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
+  const customerTypes = [...KNOWN_CUSTOMER_TYPES, ...(s.customerType && !KNOWN_CUSTOMER_TYPES.includes(s.customerType) ? [s.customerType] : [])].map(
+    (c) => ({ value: c, label: customerTypeDisplay(t, c) }),
+  );
 
   return (
     <div className="flex flex-col gap-7">
@@ -118,16 +132,16 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
             <Row label="Request Id" ltr>{s.requestId}</Row>
             <Row label={t("senderDetail.requestStatus")} ltr>{s.requestStatus}</Row>
             <Row label={t("senderDetail.requestDate")} ltr>{excelDate(s.requestDate)}</Row>
-            <Row label={t("senderDetail.requestExpiry")} ltr>{excelDate(s.expiryDate)}</Row>
-            <Row label={t("senderDetail.senderExpiry")} ltr>{excelDate(s.senderExpiryDate)}</Row>
-            <Row label={t("col.senderType")}>{s.senderTypes.length ? s.senderTypes.map((x) => senderTypeLabel(t, x)).join(t("common.listSep")) : null}</Row>
-            <Row label={t("col.client")}>{s.clientName}</Row>
-            <Row label={t("senderDetail.customerType")}>{customerTypeLabel(t, s.customerType)}</Row>
-            <Row label={t("senderDetail.unified")} ltr>{s.enterpriseUnifiedNumber}</Row>
-            <Row label={t("senderDetail.cr")} ltr>{s.crNumber}</Row>
-            <Row label={t("senderDetail.repName")}>{s.representativeName}</Row>
-            <Row label={t("senderDetail.repEmail")} ltr>{s.representativeEmail}</Row>
-            <Row label={t("senderDetail.repMobile")} ltr>{s.representativeMobile}</Row>
+            <Row label={t("senderDetail.requestExpiry")} badge={mark("expiryDate")} ltr>{excelDate(s.expiryDate)}</Row>
+            <Row label={t("senderDetail.senderExpiry")} badge={mark("senderExpiryDate")} ltr>{excelDate(s.senderExpiryDate)}</Row>
+            <Row label={t("col.senderType")} badge={mark("senderTypes")}>{s.senderTypes.length ? s.senderTypes.map((x) => senderTypeLabel(t, x)).join(t("common.listSep")) : null}</Row>
+            <Row label={t("col.client")} badge={mark("clientName")}>{s.clientName}</Row>
+            <Row label={t("senderDetail.customerType")} badge={mark("customerType")}>{customerTypeLabel(t, s.customerType)}</Row>
+            <Row label={t("senderDetail.unified")} badge={mark("enterpriseUnifiedNumber")} ltr>{s.enterpriseUnifiedNumber}</Row>
+            <Row label={t("senderDetail.cr")} badge={mark("crNumber")} ltr>{s.crNumber}</Row>
+            <Row label={t("senderDetail.repName")} badge={mark("representativeName")}>{s.representativeName}</Row>
+            <Row label={t("senderDetail.repEmail")} badge={mark("representativeEmail")} ltr>{s.representativeEmail}</Row>
+            <Row label={t("senderDetail.repMobile")} badge={mark("representativeMobile")} ltr>{s.representativeMobile}</Row>
           </dl>
         ) : (
           <p className="text-sm leading-6 text-muted">
@@ -136,6 +150,33 @@ export default async function SenderDetailPage({ params }: { params: Promise<{ i
             {t("senderDetail.manualNoteTail")}
           </p>
         )}
+      </section>
+
+      <section aria-labelledby="data-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">
+        <div className="flex flex-col gap-1.5">
+          <h2 id="data-title" className="text-title font-semibold">
+            {t("senderData.title")}
+          </h2>
+          <p className="text-sm leading-6 text-muted">{t("senderData.intro")}</p>
+        </div>
+        <EditSenderDataForm
+          senderId={s.id}
+          manual={manual}
+          customerTypes={customerTypes}
+          senderTypes={SENDER_TYPES.map((x) => ({ value: x, label: senderTypeDisplay(t, x) }))}
+          initial={{
+            clientName: s.clientName ?? "",
+            customerType: s.customerType ?? "",
+            senderTypes: s.senderTypes,
+            expiryDate: day(s.expiryDate),
+            senderExpiryDate: day(s.senderExpiryDate),
+            enterpriseUnifiedNumber: s.enterpriseUnifiedNumber ?? "",
+            crNumber: s.crNumber ?? "",
+            representativeName: s.representativeName ?? "",
+            representativeEmail: s.representativeEmail ?? "",
+            representativeMobile: s.representativeMobile ?? "",
+          }}
+        />
       </section>
 
       <section aria-labelledby="edit-title" className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6">

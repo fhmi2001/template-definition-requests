@@ -122,7 +122,7 @@ export async function bulkChangeStatusAction(_prev: ActionState, formData: FormD
 
   let where: Prisma.TemplateRequestWhereInput;
   if (formData.get("scope") === "all") {
-    where = buildWhere(parseFilters(Object.fromEntries(new URLSearchParams(String(formData.get("filters") ?? "")))));
+    where = await buildWhere(parseFilters(Object.fromEntries(new URLSearchParams(String(formData.get("filters") ?? "")))));
   } else {
     const ids = [...new Set(formData.getAll("ids").map(String))].filter((v) => uuidSchema.safeParse(v).success);
     if (ids.length === 0) return { error: t("rq.bulk.err.none"), values };
@@ -184,7 +184,7 @@ export async function deleteRequestsAction(_prev: ActionState, formData: FormDat
 
   let where: Prisma.TemplateRequestWhereInput;
   if (formData.get("scope") === "all") {
-    where = buildWhere(parseFilters(Object.fromEntries(new URLSearchParams(String(formData.get("filters") ?? "")))));
+    where = await buildWhere(parseFilters(Object.fromEntries(new URLSearchParams(String(formData.get("filters") ?? "")))));
   } else {
     const ids = [...new Set(formData.getAll("ids").map(String))].filter((v) => uuidSchema.safeParse(v).success);
     if (ids.length === 0) return { error: t("rq.bulk.err.none") };

@@ -93,6 +93,7 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
 - `20261210020000_app_logs`
 - `20261214010000_traffic`
 - `20261217010000_email_logs` (email report)
+- `20261222010000_sender_overrides` (sender data edited by hand; before it is applied the sender page works but saving an edit says so)
 
 ## Email notifications (17 Dec 2026)
 - Sign-in codes, the per-request «received» email and the Excel upload summary go out at once.
@@ -106,6 +107,10 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
   - Matched by STC Request Id = the request's `authorityRef`. Completed + «مُرسل» → «مقبول»; Rejected + «مُرسل» → «مرفوض» only with a reason typed on the page; anything else is listed, never changed.
 - Rejection reasons come from the stc-sync script: `--statuses="<report>.xlsx"` reads each reason from STC (dashboard → actions → Details → Rejection Reason) and rejects on the platform keeping the STC Id. It runs in its own tabs, alongside an upload run.
 - Notices go through the 9 am / 9 pm digest; the page has a «بدون إشعار» option.
+
+## Requests filters and sender editing (22 Dec 2026)
+- `/admin/requests` filters: «عدد المتغيرات» (`vars` = 0…5, `6+`) and «خطاب التعهد» (`pledge` = yes/no, a `PLEDGE` attachment). `buildWhere` is now **async**: the variable count comes from a raw query (`jsonb_array_length`), since Prisma cannot compare a JSON array's length. No migration.
+- `/admin/senders/[id]` «بيانات المرسل»: the Excel fields in `SENDER_DATA_FIELDS` (`src/lib/sender-fields.ts`) are editable. An edited field is flagged in `sender_overrides`; `runImport` keeps flagged fields as they are (the row hash is still the file's). «إرجاع لقيمة الإكسل» removes the flag and clears `rowHash`, so the next upload rewrites the field even if the file did not change. Request Id, status and date stay read-only.
 
 ## Not yet tested on production
 - On-behalf mode and the admin upload section.

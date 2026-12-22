@@ -4,6 +4,7 @@ import { audit } from "@/server/audit";
 import { isoDate } from "./normalize";
 import { ImportFileError, readReport, type Issue, type SenderRecord } from "./read-report";
 import { encodeMsg } from "@/i18n/translate";
+import { loadOverrides } from "@/server/sender-overrides";
 
 /** إن غاب عن الملف عدد كبير من المرسلين فالأرجح أن الملف ناقص، فلا نعطّلهم تلقائياً. */
 const MISSING_GUARD_MIN = 25;
@@ -105,6 +106,42 @@ export async function runImport(batchId: string, buffer: Buffer, adminId: string
             });
           } else {
             toUpdate.push({ id: current.id, rec });
+          }
+        }
+
+        // حقول عدّلها الأدمن يدوياً (sender_overrides): تبقى كما هي ولا يغيّرها الملف.
+        // بصمة الصف تُحفظ من الملف كالعادة، فلا يُعاد تحديث المرسل ما دام الملف لم يتغير.
+        let keptManual = 0;
+        const manual = await loadOverrides(
+          toUpdate.map((u) => u.id),
+          tx,
+        );
+        if (manual.size > 0) {
+          const current = await tx.sender.findMany({
+            where: { id: { in: [...manual.keys()] } },
+            select: {
+              id: true,
+              clientName: true,
+              customerType: true,
+              senderTypes: true,
+              expiryDate: true,
+              senderExpiryDate: true,
+              enterpriseUnifiedNumber: true,
+              crNumber: true,
+              representativeName: true,
+              representativeEmail: true,
+              representativeMobile: true,
+            },
+          });
+          const byId = new Map(current.map((c) => [c.id, c]));
+          for (const u of toUpdate) {
+            const fields = manual.get(u.id);
+            const cur = byId.get(u.id);
+            if (!fields || !cur) continue;
+            const rec: Record<string, unknown> = { ...u.rec };
+            for (const f of fields) rec[f] = cur[f];
+            u.rec = rec as SenderRecord;
+            keptManual += fields.size;
           }
         }
 
@@ -223,6 +260,7 @@ export async function runImport(batchId: string, buffer: Buffer, adminId: string
           missingCount,
           missingSkipped,
           olderSkipped,
+          keptManual,
         };
       },
       { timeout: 120_000, maxWait: 15_000 },
