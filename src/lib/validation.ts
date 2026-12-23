@@ -178,7 +178,8 @@ export const templateSchema = z.object({
     ),
   templateDescription: z
     .string({ error: "v.templateDescription.required" })
-    .transform((v) => v.replace(INVISIBLE, "").replace(/\r\n?/g, "\n").trim())
+    // One line, like STC's description box (it drops line breaks): each break becomes one space
+    .transform(oneLine)
     .pipe(
       z
         .string()
@@ -195,7 +196,8 @@ export const templateSchema = z.object({
 export const keptDescriptionTemplateSchema = templateSchema.extend({
   templateDescription: z
     .string({ error: "v.templateDescription.required" })
-    .transform((v) => v.replace(INVISIBLE, "").replace(/\r\n?/g, "\n").trim())
+    // One line, like STC's description box (it drops line breaks): each break becomes one space
+    .transform(oneLine)
     .pipe(
       z
         .string()
