@@ -412,6 +412,7 @@ export const ar = {
   "content.pledgeFormats": "ملف PDF فقط، حتى 4 ميجابايت.",
   "content.previewTitle": "معاينة الرسالة",
   "content.ratioLine": "المتغيرات {varPct}% من النص الثابت · الحد الأقصى 40%",
+  "content.ratioLineService": "المتغيرات {varPct}% من النص الثابت · لا حد للرسائل الخدمية",
   "content.staticLen": "النص الثابت {n} حرفاً",
   "content.maxMsgLen": " · الطول الأقصى للرسالة مع المتغيرات {n} حرفاً",
   "content.saveLater": "حفظ والعودة لاحقاً",
