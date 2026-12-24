@@ -397,6 +397,7 @@ export const en: Record<MessageKey, Entry> = {
   "content.pledgeFormats": "PDF only, up to 4 MB.",
   "content.previewTitle": "Message preview",
   "content.ratioLine": "Variables {varPct}% of the fixed text · maximum 40%",
+  "content.ratioLineService": "Variables {varPct}% of the fixed text · no limit for Service messages",
   "content.staticLen": "Fixed text {n} characters",
   "content.maxMsgLen": " · maximum message length with variables {n} characters",
   "content.saveLater": "Save and continue later",
