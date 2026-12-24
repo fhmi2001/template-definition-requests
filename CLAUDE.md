@@ -100,6 +100,7 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
 - «مُرسل» (UNDER_REVIEW) is gathered into one email per client at 8:00 and 20:00 Riyadh; «مقبول» / «مرفوض» at 9:00 and 21:00 (`src/lib/email-digest.ts`, `src/server/email/status-digest.ts`).
   - A queued change is a `RequestStatusChange` with `emailStatus = null`; Vercel Cron calls `/api/cron/notify?kind=sent|decided` (`vercel.json`, UTC 05/17 and 06/18).
   - The route needs the `CRON_SECRET` env var in Vercel; without it nothing is sent.
+- **Error alert (24 Dec 2026):** the `kind=sent` run (8:00 and 20:00) also emails the admins about the last 12 hours' errors that need review (`src/lib/error-report.ts`, `src/server/email/error-report.ts`); no errors, no email. Recipients: `ERROR_REPORT_TO` / `ERROR_REPORT_CC` env vars, with defaults in the code.
 - Every email is written to `EmailLog` through `sendEmail(msg, log)`; the report is Settings → تقرير الإيميلات (super admin, 180-day retention, Excel export). Never store the email body or an OTP there.
 
 ## STC status sync (18 Dec 2026)
@@ -108,6 +109,11 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
 - Rejection reasons come from the stc-sync script: `--statuses="<report>.xlsx"` reads each reason from STC (dashboard → actions → Details → Rejection Reason) and rejects on the platform keeping the STC Id. It runs in its own tabs, alongside an upload run.
 - Notices go through the 9 am / 9 pm digest; the page has a «بدون إشعار» option.
 - The script's `--rejected="<report>.xlsx"` adds a «Rejection Reason» column to STC's file (Arabic, then a line starting `EN: `). The page pre-fills each reason box from it, for review before applying (24 Dec 2026).
+
+## Error page: reference, with the cause in the log only (24 Dec 2026)
+- `src/app/error.tsx` shows only a reference `E-XXXXXXXX`, the status code and the Riyadh date and time. **The client is never told the cause** (the owner's decision). The cause and its fix show in Settings → سجل التشغيل, from `metadata.cause`. The cause comes from the failed action's HTTP status (`causeOfStatus` in `src/lib/client-failure.ts`): 403 blocked by the host's protection, 404/409 the open page is older than the deploy, 413, 429/5xx, network.
+- The same reference is stored as `digest` on both `client.action-response` and `client.error-page`, so searching it in Settings → سجل التشغيل finds both.
+- nginx 403 on `/request/<id>/template|content` is a content rule on the host, not the app. Only the host's admin can fix it.
 
 ## Requests filters and sender editing (22 Dec 2026)
 - `/admin/requests` filters: «عدد المتغيرات» (`vars` = 0…5, `6+`) and «خطاب التعهد» (`pledge` = yes/no, a `PLEDGE` attachment). `buildWhere` is now **async**: the variable count comes from a raw query (`jsonb_array_length`), since Prisma cannot compare a JSON array's length. No migration.

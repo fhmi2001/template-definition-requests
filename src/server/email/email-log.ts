@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/server/db";
 
-export const EMAIL_KINDS = ["otp", "received", "status", "import", "digest_sent", "digest_decided"] as const;
+export const EMAIL_KINDS = ["otp", "received", "status", "import", "digest_sent", "digest_decided", "errors"] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
 export type EmailLogInfo = {

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { currentActor, writeLog } from "@/server/app-log";
 import { hitRateLimit } from "@/server/auth/rate-limit";
+import { isFailureCause } from "@/lib/client-failure";
 
 /**
  * يستقبل أخطاء متصفح العميل (صفحة الخطأ، وأخطاء JavaScript غير المعالَجة) ويكتبها في سجل التشغيل.
@@ -16,6 +17,14 @@ export async function POST(req: NextRequest) {
     if (!body || typeof body !== "object") return new Response(null, { status: 400 });
     const text = (k: string, n: number) => (typeof body[k] === "string" ? (body[k] as string).slice(0, n) : null);
     const kind = text("kind", 20) ?? "error";
+    // السبب ورمز الحالة ومصدر الرد: للسجل وحده، ولا يراها العميل
+    const status = Number(body.status);
+    const details = {
+      ...(isFailureCause(body.cause) ? { cause: body.cause } : {}),
+      ...(Number.isInteger(status) && status >= 100 && status <= 599 ? { status } : {}),
+      ...(text("server", 60) ? { server: text("server", 60) } : {}),
+      ...(text("ray", 60) ? { ray: text("ray", 60) } : {}),
+    };
     await writeLog({
       level: "error",
       source: "client",
@@ -28,6 +37,7 @@ export async function POST(req: NextRequest) {
       stack: text("stack", 4000),
       ip,
       userAgent: req.headers.get("user-agent"),
+      metadata: Object.keys(details).length ? details : null,
     });
     return new Response(null, { status: 204 });
   } catch {
