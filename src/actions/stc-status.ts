@@ -14,7 +14,7 @@ import { applyStatusChange, notifyMany } from "@/server/request-review";
 import { STC_FILE_MAX_BYTES, StcFileError, buildPlan, readStcReport, type Plan } from "@/server/stc-status";
 import type { MessageKey } from "@/i18n/translate";
 
-export type StcPreviewState = { error?: string; plan?: Plan; fileName?: string };
+export type StcPreviewState = { error?: string; plan?: Plan; fileName?: string; readAt?: number };
 export type StcApplyState = { error?: string; message?: string; ok?: boolean };
 
 const APPLY_MAX = 2000;
@@ -29,7 +29,7 @@ async function previewStcReportActionImpl(_prev: StcPreviewState, formData: Form
   if (file.size > STC_FILE_MAX_BYTES) return { error: t("upload.tooBig", { mb: 10 }) };
   try {
     const rows = await readStcReport(await file.arrayBuffer());
-    return { plan: await buildPlan(rows), fileName: file.name };
+    return { plan: await buildPlan(rows), fileName: file.name, readAt: Date.now() };
   } catch (err) {
     if (err instanceof StcFileError) return { error: t(err.message as MessageKey) };
     throw err;

@@ -3,6 +3,7 @@ import ExcelJS from "exceljs";
 import { db } from "@/server/db";
 import { plainCell } from "@/server/import/normalize";
 import { referenceText } from "@/server/requests";
+import { REJECTION_REASON_MAX } from "@/lib/review-status";
 
 /**
  * Status sync from STC's «Template Request Report» (exported from sms.stc.com.sa).
@@ -11,19 +12,21 @@ import { referenceText } from "@/server/requests";
  * - Completed: a «مُرسل» request becomes «مقبول».
  * - Rejected: a «مُرسل» request becomes «مرفوض» once its reason is written (here, or by the sync script).
  * Anything else is listed, never changed.
+ * STC's own export has no reason. The sync script (--rejected) adds a «Rejection Reason» column to the same file:
+ * the reason, then its English translation on a line that starts with «EN: ». It pre-fills the reason box.
  */
 export const STC_FILE_MAX_BYTES = 10 * 1024 * 1024;
 export const STC_FILE_MAX_ROWS = 20_000;
 
-const HEADERS = { id: "request id", status: "request status", sender: "sender name", template: "template name" } as const;
+const HEADERS = { id: "request id", status: "request status", sender: "sender name", template: "template name", reason: "rejection reason" } as const;
 
-export type StcRow = { stcId: string; stcStatus: string; sender: string; templateName: string };
+export type StcRow = { stcId: string; stcStatus: string; sender: string; templateName: string; reason: string };
 export type PlanItem = { id: string; ref: string; client: string; sender: string; templateName: string; stcId: string };
 export type Plan = {
   total: number;
   pending: number;
   approve: PlanItem[];
-  reject: PlanItem[];
+  reject: (PlanItem & { reason: string })[];
   done: number;
   conflicts: (PlanItem & { platformStatus: string; stcStatus: string })[];
   notFound: StcRow[];
@@ -31,6 +34,13 @@ export type Plan = {
 };
 
 export class StcFileError extends Error {}
+
+/** A reason over the platform's limit loses its English part first, then its tail, so one long cell never blocks the whole batch. */
+export function fitReason(raw: string): string {
+  const text = raw.replace(/\r\n?/g, "\n").trim();
+  if (text.length <= REJECTION_REASON_MAX) return text;
+  return text.split("\nEN: ")[0].slice(0, REJECTION_REASON_MAX).trim();
+}
 
 export async function readStcReport(buf: ArrayBuffer): Promise<StcRow[]> {
   const wb = new ExcelJS.Workbook();
@@ -55,7 +65,7 @@ export async function readStcReport(buf: ArrayBuffer): Promise<StcRow[]> {
     };
     const stcId = get(HEADERS.id).toUpperCase();
     if (!stcId) continue;
-    rows.push({ stcId, stcStatus: get(HEADERS.status), sender: get(HEADERS.sender), templateName: get(HEADERS.template) });
+    rows.push({ stcId, stcStatus: get(HEADERS.status), sender: get(HEADERS.sender), templateName: get(HEADERS.template), reason: fitReason(get(HEADERS.reason)) });
   }
   if (!rows.length) throw new StcFileError("stc.err.empty");
   return rows;
@@ -93,7 +103,8 @@ export async function buildPlan(rows: StcRow[]): Promise<Plan> {
       // The same STC Id on two platform requests: never guess which one STC meant
       else if (matches.length > 1 || m.reviewStatus !== "UNDER_REVIEW")
         plan.conflicts.push({ ...item, platformStatus: m.reviewStatus ?? "", stcStatus: r.stcStatus });
-      else (approved ? plan.approve : plan.reject).push(item);
+      else if (approved) plan.approve.push(item);
+      else plan.reject.push({ ...item, reason: r.reason });
     }
   }
   const byRefNo = (a: PlanItem, b: PlanItem) => a.ref.localeCompare(b.ref);
