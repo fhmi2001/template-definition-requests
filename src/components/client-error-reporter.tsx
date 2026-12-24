@@ -1,15 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
+import { causeOfStatus, newReference, type FailureCause } from "@/lib/client-failure";
 
 /** يرسل خطأ المتصفح إلى سجل التشغيل. لا يرمي شيئاً ولا ينتظر الرد. */
-export function reportClientError(kind: string, info: { message?: string; stack?: string; digest?: string }) {
+export function reportClientError(kind: string, info: { message?: string; stack?: string; digest?: string; failure?: Partial<ActionFailure> }) {
   try {
     const body = JSON.stringify({
       kind,
       message: (info.message ?? "").slice(0, 1000),
       stack: (info.stack ?? "").slice(0, 4000),
       digest: info.digest ?? null,
+      cause: info.failure?.cause ?? null,
+      status: info.failure?.status ?? null,
+      server: info.failure?.server ?? null,
+      ray: info.failure?.ray ?? null,
       path: window.location.pathname,
     });
     void origFetch()("/api/client-log", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
@@ -58,6 +63,19 @@ export function reloadOnceForChunkError(): boolean {
 // نراقب طلبات الـ actions، فإن جاء الرد بغير نوع RSC (صفحة HTML من Cloudflare أو proxy، أو 4xx/5xx)
 // نسجّل رقم الحالة ونوع المحتوى وعنوان الصفحة التي وصلت، فنعرف مصدره.
 
+export type ActionFailure = { cause: FailureCause; status: number | null; server: string | null; ray: string | null; ref: string; at: number };
+let lastFailure: ActionFailure | null = null;
+
+/** آخر إجراء فشل قبل لحظات: صفحة الخطأ تأخذ منه رقم المرجع ورمز الحالة، وتسجّل سببه. */
+export function recentActionFailure(): ActionFailure | null {
+  return lastFailure && Date.now() - lastFailure.at < 15_000 ? lastFailure : null;
+}
+
+function noteFailure(cause: FailureCause, status: number | null, server: string | null = null, ray: string | null = null): ActionFailure {
+  lastFailure = { cause, status, server, ray, ref: newReference(), at: Date.now() };
+  return lastFailure;
+}
+
 type FetchFn = typeof window.fetch;
 let original: FetchFn | null = null;
 const origFetch = (): FetchFn => original ?? window.fetch.bind(window);
@@ -83,7 +101,7 @@ async function describeBody(res: Response): Promise<string> {
   }
 }
 
-function watchActions(send: (kind: string, message: string) => void) {
+function watchActions(send: (kind: string, message: string, failure: ActionFailure) => void) {
   if (original) return;
   original = window.fetch.bind(window);
   const base = original;
@@ -94,17 +112,19 @@ function watchActions(send: (kind: string, message: string) => void) {
     try {
       res = await base(input, init);
     } catch (err) {
-      send("action-network", `Server action request failed before any response: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)} · action=${actionId.slice(0, 12)} · online=${navigator.onLine}`);
+      send("action-network", `Server action request failed before any response: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)} · action=${actionId.slice(0, 12)} · online=${navigator.onLine}`, noteFailure("network", null));
       throw err;
     }
     const type = res.headers.get("content-type") ?? "";
     if (!type.startsWith("text/x-component") && !res.redirected) {
       const ray = res.headers.get("cf-ray");
       const server = res.headers.get("server");
+      const failure = noteFailure(causeOfStatus(res.status), res.status, server, ray);
       void describeBody(res).then((body) =>
         send(
           "action-response",
           `Unexpected server action response: status=${res.status}${res.statusText ? ` ${res.statusText}` : ""} · content-type=${type || "none"}${server ? ` · server=${server}` : ""}${ray ? ` · cf-ray=${ray}` : ""} · action=${actionId.slice(0, 12)}${body ? ` · ${body}` : ""}`,
+          failure,
         ),
       );
     }
@@ -116,11 +136,11 @@ function watchActions(send: (kind: string, message: string) => void) {
 export function ClientErrorReporter() {
   useEffect(() => {
     let sent = 0;
-    const send = (kind: string, message: string, stack?: string) => {
+    const send = (kind: string, message: string, stack?: string, failure?: ActionFailure) => {
       if (sent++ >= 5) return;
-      reportClientError(kind, { message, stack });
+      reportClientError(kind, { message, stack, digest: failure?.ref, failure });
     };
-    watchActions((kind, message) => send(kind, message));
+    watchActions((kind, message, failure) => send(kind, message, undefined, failure));
     const onError = (e: ErrorEvent) => {
       send("window-error", e.message || "error", e.error instanceof Error ? e.error.stack : `${e.filename}:${e.lineno}:${e.colno}`);
       if (isChunkLoadError(e.error ?? e.message)) reloadOnceForChunkError();

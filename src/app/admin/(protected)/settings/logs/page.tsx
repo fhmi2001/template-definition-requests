@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { requireSuperAdmin } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import { formatNumber } from "@/lib/format";
+import { isFailureCause } from "@/lib/client-failure";
 import { buttonClass, inputClass } from "@/components/button-styles";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   return { title: t("logs.title") };
+}
+
+/** سبب خطأ العميل المسجَّل مع الخطأ (لا يظهر له في صفحة الخطأ). */
+function causeOf(metadata: unknown) {
+  const cause = metadata && typeof metadata === "object" ? (metadata as { cause?: unknown }).cause : null;
+  return isFailureCause(cause) ? cause : null;
 }
 
 const PAGE_SIZE = 50;
@@ -190,6 +197,14 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
                       <dd dir="auto" className="min-w-0 break-words font-mono text-ink-2">{v}</dd>
                     </div>
                   ))}
+                  {causeOf(r.metadata)
+                    ? ([["logs.f.cause", `logs.cause.${causeOf(r.metadata)}`], ["logs.f.fix", `logs.fix.${causeOf(r.metadata)}`]] as const).map(([k, v]) => (
+                        <div key={k} className="flex min-w-0 gap-3 sm:col-span-2">
+                          <dt className="w-28 flex-none text-subtle">{t(k)}</dt>
+                          <dd className="min-w-0 break-words font-semibold text-ink">{t.x(v)}</dd>
+                        </div>
+                      ))
+                    : null}
                   {r.message ? (
                     <div className="flex min-w-0 gap-3 sm:col-span-2">
                       <dt className="w-28 flex-none text-subtle">{t("logs.f.message")}</dt>
