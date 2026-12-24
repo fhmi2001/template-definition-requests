@@ -30,7 +30,7 @@ export function StcStatusForms() {
       </form>
 
       {preview.error ? <Alert>{preview.error}</Alert> : null}
-      {plan ? <PlanView key={`${preview.fileName}-${plan.total}`} plan={plan} fileName={preview.fileName ?? ""} applied={applied} applyAction={applyAction} /> : null}
+      {plan ? <PlanView key={preview.readAt} plan={plan} fileName={preview.fileName ?? ""} applied={applied} applyAction={applyAction} /> : null}
     </div>
   );
 }
@@ -45,6 +45,8 @@ function PlanView({ plan, fileName, applied, applyAction }: { plan: Plan; fileNa
       else n.add(id);
       return n;
     });
+  // Reasons that came with the file (the script's «Rejection Reason» column)
+  const filled = plan.reject.filter((p) => p.reason).length;
   const tiles: [MessageKey, number, string][] = [
     ["stc.tile.total", plan.total, "text-ink"],
     ["stc.tile.pending", plan.pending, "text-ink"],
@@ -135,7 +137,7 @@ function PlanView({ plan, fileName, applied, applyAction }: { plan: Plan; fileNa
           {plan.reject.length ? (
             <section className="flex flex-col gap-3">
               <h2 className="text-title font-semibold">{t("stc.rejectTitle", { n: plan.reject.length })}</h2>
-              <p className="text-small text-muted">{t("stc.rejectHint")}</p>
+              <p className="text-small text-muted">{filled ? t("stc.rejectHintFilled", { n: filled, total: plan.reject.length }) : t("stc.rejectHint")}</p>
               <TableScroll>
                   <table className="w-full min-w-[900px] text-small">
                     <caption className="sr-only">{t("stc.rejectTitle", { n: plan.reject.length })}</caption>
@@ -145,7 +147,7 @@ function PlanView({ plan, fileName, applied, applyAction }: { plan: Plan; fileNa
                         <tr key={p.id} className="border-t border-hair">
                           {itemCells(p)}
                           <td className={td}>
-                            <textarea name={`reason:${p.id}`} rows={2} dir="auto" maxLength={1000} placeholder={t("stc.reasonPlaceholder")} aria-label={`${t("stc.col.reason")} ${p.ref}`} className="w-full min-w-64 rounded-xl border border-line bg-surface px-3 py-2 text-small" />
+                            <textarea name={`reason:${p.id}`} rows={p.reason ? 5 : 2} defaultValue={p.reason} dir="auto" maxLength={1000} placeholder={t("stc.reasonPlaceholder")} aria-label={`${t("stc.col.reason")} ${p.ref}`} className="w-full min-w-64 rounded-xl border border-line bg-surface px-3 py-2 text-small" />
                           </td>
                         </tr>
                       ))}
