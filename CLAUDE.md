@@ -139,6 +139,11 @@ Written when each one was pushed; not re-checked since. Ask the user which are a
 - `/admin/requests` filters: «عدد المتغيرات» (`vars` = 0…5, `6+`) and «خطاب التعهد» (`pledge` = yes/no, a `PLEDGE` attachment). `buildWhere` is now **async**: the variable count comes from a raw query (`jsonb_array_length`), since Prisma cannot compare a JSON array's length. No migration.
 - `/admin/senders/[id]` «بيانات المرسل»: the Excel fields in `SENDER_DATA_FIELDS` (`src/lib/sender-fields.ts`) are editable. An edited field is flagged in `sender_overrides`; `runImport` keeps flagged fields as they are (the row hash is still the file's). «إرجاع لقيمة الإكسل» removes the flag and clears `rowHash`, so the next upload rewrites the field even if the file did not change. Request Id, status and date stay read-only.
 
+## Sender Excel import: Government numbers are swapped (28 Dec 2026)
+- For a row whose Customer Type in the file is Government, `read-report.ts` stores the file's «Cr Number» as `enterpriseUnifiedNumber` and the file's «Enterprise Unified Number» as `crNumber` (the owner's rule). Other types are stored as they are.
+- The swap happens before the row hash, so the first upload after the deploy also corrects the stored Government senders. Later uploads of the same file change nothing. Fields edited by hand (`sender_overrides`) stay as they are.
+- stc-sync reads the Government budget number from `enterpriseUnifiedNumber`, so it now gets the file's «Cr Number».
+
 ## Duplicate checks (`src/server/requests.ts`)
 - `findDuplicateRequest`: same sender + same type + same message, not rejected. The text is compared literally, apart from line endings and outer spaces.
 - `findDuplicateName`: same sender, **any** type, ignoring letter case and extra spaces, not rejected.

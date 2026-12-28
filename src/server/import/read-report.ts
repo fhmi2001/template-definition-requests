@@ -250,8 +250,13 @@ export async function readReport(buffer: Buffer): Promise<ReadResult> {
       }
       return value;
     };
-    const enterpriseUnifiedNumber = officialNumber("enterpriseUnifiedNumber");
-    const crNumber = officialNumber("crNumber");
+    const fileUnified = officialNumber("enterpriseUnifiedNumber");
+    const fileCr = officialNumber("crNumber");
+    // الجهات الحكومية: الرقمان معكوسان في الملف، فيُحفظ كل منهما مكان الآخر (قرار 28 ديسمبر 2026).
+    // التبديل قبل بصمة الصف، فأول رفع بعده يحدّث المرسلين الحكوميين المحفوظين أيضاً، ومرة واحدة فقط.
+    const swapNumbers = customerType === "Government";
+    const enterpriseUnifiedNumber = swapNumbers ? fileCr : fileUnified;
+    const crNumber = swapNumbers ? fileUnified : fileCr;
 
     // الممثل
     let representativeName = text("representativeName").text;
