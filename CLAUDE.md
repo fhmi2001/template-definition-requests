@@ -2,7 +2,8 @@
 
 ## About the project
 - A platform where clients submit SMS template definition requests (TDR-000NNN). The team reviews each request and uploads it to the STC portal (sms.stc.com.sa).
-- Production: https://template.codemeld.io (Vercel).
+- Production: https://template.codemeld.io. Wael hosts it on his own server (behind nginx) and merges from GitHub by hand, so a push is not live until he merges. After a push, give the user a short prompt for Wael: commits to merge, migrations, env vars.
+- A second brand runs the same code: https://cequens-template.codemeld.io.
 - Stack: Next.js 16.5, React 19.3, Prisma 7 (PostgreSQL), Resend for email, ExcelJS, jose (JWT). Two languages: Arabic and English.
 - Owner: Fahmi (Operations Manager). He writes in Arabic.
 
@@ -64,6 +65,24 @@
 | 3136a1b → d227785 | Admin dashboard `/admin/dashboard` (the admin home page): tabs, Excel export, client filter, animations, client adoption report |
 | b49ef70 | Activity log `AppLog` + error pages + viewer under Settings → سجل التشغيل (super admin only, 90-day retention) |
 
+### 13–24 Dec 2026
+| Commit | Change |
+|---|---|
+| b096085 | A client can delete a request while it is still Received |
+| 81b9686, 02cf2f3 | Template rules of 13 Dec; variable types Formatted Value and Emoji |
+| 9fa4003, fcba654, 310415c, 7f67ce9 | Monthly traffic upload; traffic coverage on the dashboard (shares only, one ring per sector) |
+| 95b3ef8, a874d5a | AI check wording; a financial OTP needs amount and beneficiary; a two-language OTP is Arabic first, one language per line |
+| fee38c0, e5d8b8f, 4e7ead4 | Reload once on a failed chunk load or a server action the new build no longer has |
+| f706c8b, b30a4c4 | Admin edits Received requests, one at a time or in bulk (up to 500), without emailing the client |
+| db313be, a7312cf, 51a3af6 | Name 3–100 characters, description 3–160 (STC's limit), saved on one line |
+| 43484fc, 53491c0 | Twice-daily digest emails, email report, one shared Settings tab bar |
+| 45b2329, 55475d1 | STC status sync, with the reason filled from the file's «Rejection Reason» column |
+| f4adcd3 | One template name per sender name (see «Duplicate checks») |
+| 08260a2 | Awareness: a required «Company Name» box under the message, never a line inside it |
+| ea9e702 | Requests filters and sender editing |
+| eb3b8bb | Service messages: no 40% limit and no red bar on the ratio meter |
+| 2cd85c6, a789bf3 | Error page with a reference only; error alert email at 8:00 and 20:00 |
+
 ### Dashboard audit pass (11 Dec 2026)
 An Impeccable audit of the live, signed-in `/admin/dashboard` found 12 issues (P1 6 · P2 4 · P3 2). All 12 are closed, one commit each, every fix measured in Chromium against the compiled stylesheet.
 
@@ -89,6 +108,7 @@ An Impeccable audit of the live, signed-in `/admin/dashboard` found 12 issues (P
 Worth remembering: **3 of the 12 findings were invisible in source review** and appeared only once the page was rendered and signed in — the horizontal overflow, the true chart text size, and the keyboard-unreachable table. Source review alone scored the page 13/20; rendered it scored 11/20.
 
 ## Migrations waiting for the user to apply
+Written when each one was pushed; not re-checked since. Ask the user which are applied before relying on this list.
 - `20261210010000_admin_request_upload`
 - `20261210020000_app_logs`
 - `20261214010000_traffic`
@@ -118,6 +138,39 @@ Worth remembering: **3 of the 12 findings were invisible in source review** and 
 ## Requests filters and sender editing (22 Dec 2026)
 - `/admin/requests` filters: «عدد المتغيرات» (`vars` = 0…5, `6+`) and «خطاب التعهد» (`pledge` = yes/no, a `PLEDGE` attachment). `buildWhere` is now **async**: the variable count comes from a raw query (`jsonb_array_length`), since Prisma cannot compare a JSON array's length. No migration.
 - `/admin/senders/[id]` «بيانات المرسل»: the Excel fields in `SENDER_DATA_FIELDS` (`src/lib/sender-fields.ts`) are editable. An edited field is flagged in `sender_overrides`; `runImport` keeps flagged fields as they are (the row hash is still the file's). «إرجاع لقيمة الإكسل» removes the flag and clears `rowHash`, so the next upload rewrites the field even if the file did not change. Request Id, status and date stay read-only.
+
+## Sender Excel import: Government numbers are swapped (28 Dec 2026)
+- For a row whose Customer Type in the file is Government, `read-report.ts` stores the file's «Cr Number» as `enterpriseUnifiedNumber` and the file's «Enterprise Unified Number» as `crNumber` (the owner's rule). Other types are stored as they are.
+- The swap happens before the row hash, so the first upload after the deploy also corrects the stored Government senders. Later uploads of the same file change nothing. Fields edited by hand (`sender_overrides`) stay as they are.
+- stc-sync reads the Government budget number from `enterpriseUnifiedNumber`, so it now gets the file's «Cr Number».
+
+## Duplicate checks (`src/server/requests.ts`)
+- `findDuplicateRequest`: same sender + same type + same message, not rejected. The text is compared literally, apart from line endings and outer spaces.
+- `findDuplicateName`: same sender, **any** type, ignoring letter case and extra spaces, not rejected.
+- Both run in manual entry, the Excel upload and request edit. They see the platform's requests only, never STC's.
+- The name rule dates from f4adcd3 (19 Dec 2026), so older requests can share a name. STC refuses a repeated name for the same sender, but has accepted the same text under two different names.
+- Not decided yet: comparing text more loosely (spaces, lines, letter case), and whether the name rule stays across all types.
+
+## STC upload script (stc-sync)
+Outside this repo: Node + Playwright, no AI model. The user runs it on his Windows PC from `Documents\stc-sync`. `stc-sync-cequens` is its twin for the Cequens platform: make every change in both. The script's own README has the details.
+- **How it runs:** in a Chrome window the user opens himself (`--remote-debugging-port=9222`, separate profile, `.env` `CHROME_CDP`), where he signs in to STC and the platform by hand. The Docker image holds old code; do not debug against it. Never bypass STC's reCAPTCHA or hide the automation, and keep credentials out of the code.
+- **Upload:** `node src/index.js [--sender="A,B"] [--only=TDR-…] [--vars=0-3] [--max=N] [--tabs=1..10] [--dry-run | --confirm]`.
+- **Already on STC** means the same name **and** the same text. Matching by name alone linked many requests to one STC number; never go back to it.
+- **Skipped, left Received:** a pledge letter or exceptions on file, more than 5 variables, `skip.txt`, `EXCLUDE_SENDERS`, a government sender with no budget number, or anything that would need text the client did not write.
+- **Client numbers:** Government → budget number = the sender's Unified number on the platform (`BUDGET_NUMBERS` in `.env` wins if set). Charity → Registration Number = the CR number, plus the Unified number. Bank → Private.
+- **Messages after Next:** Next still enabled → press it again (up to 2 more), then leave the request Received. Next disabled → reject on the platform with STC's message. «Continue without fixing» dialog → Yes, noted in the log.
+- **Reasons and statuses:** `--rejected="<report>.xlsx"` and `--statuses="<report>.xlsx"` (see «STC status sync»).
+
+### Cleaning up old duplicate names, one sender at a time («نفس الخطة»)
+1. `--compare --sender="X"`: reads all of X's templates from STC and the platform, compares by text and writes one workbook, `output/Compare-X.xlsx`. Read only.
+2. `--apply --sender="X" --dry-run`, then without `--dry-run`: registered on STC → its NTR number and «مُرسل»; not registered → the old name plus a serial (`-1`, `-2`…). It touches Received requests only.
+3. A request that is «مُرسل» but not on STC goes back to «مستلم» with its new name, by hand and without notifying the client. Then run the normal upload for X.
+- Done: MAJ-Info, Blomal, SahmCPTL. Next: ALETIHAD, then ALMOOSA / Almoosa.H.
+
+### STC dashboard facts
+- Status codes in the table data: 1 Pending Approval, 3 Rejected, 8 Completed.
+- The Details page shows «-» in every field until it loads; wait before reading.
+- Before saying a request is a duplicate, compare its name and text with all of the sender's rows on both sides. STC can call a request a duplicate of itself when it is submitted a second time.
 
 ## Not yet tested on production
 - On-behalf mode and the admin upload section.
@@ -188,12 +241,24 @@ What the skills found, and what was deliberately left:
   - It needs the pledge letter (خطاب التعهد) to be uploaded as the first step.
 - Government requests TGA 940–943 and KKESH 870 have not been uploaded.
 - TDR-000669 Qiddiya stays Received by the user's decision (STC only has the QiddiyaHR sender).
+- 21 TGA requests are skipped by the script because they have a pledge letter or exceptions on file (27 Dec). One more TGA request needs the budget number in the sender's Unified number.
+- Government senders that still need a budget number on the platform: EmaritTabuk, KKESH, INFATH, APD, KSU. Check NPA-Course's number too.
+- TDR-005441 is wrongly rejected (its NTR belongs to TDR-005437). TDR-005554 and TDR-005555 were rejected as duplicate content. The user decides whether they go back to Received with new names.
+- TDR-005387 and TDR-005388 are Completed on STC but «مُرسل» on the platform.
+- TDR-007012: the user reports STC called it a duplicate. No other request with its name or text was found among the sender's 371 on either side, and its own NTR is Pending Approval. The exact STC message was not seen.
+- SIDF: 33 requests could not be uploaded because the sender has no Advertising classification on STC (26 Dec).
+- Not known: whether STC accepts a variable longer than 30 with a pledge letter.
 - An idea to discuss later: save the pledge letters to OneDrive (Power Automate) so they can be attached in STC.
 
 ## STC upload rules (summary)
-- Never decide a variable's max length yourself.
+- Never decide a variable's max length yourself. The one exception is a Link variable: always 30.
+- Never add text the client did not write. If a template needs it, do not upload it.
 - If STC's Submit is rejected, stop that request and tell the user.
-- Text / Text & Number → Letters & Numbers. Number → Numbers. Link → Link, and the sample must start with the link base.
+- Text / Text & Number → Letters & Numbers. Number → Numbers. Link → Link.
+- Link variable: its name must be a valid `https://` link of at most 30 characters, copied from the link before the variable. Cut it at a `/`, never inside the domain; if the domain itself is too long, use a similar shorter link. The message text does not change.
+- Add a variable in this order: Add variable → type → length → name. Finish one before adding the next.
+- A description over 160 characters is cut to 160.
+- Awareness: the company name goes in STC's «Company Name» box, not in the message.
 - Sender type Warning → Service classification.
 - Pledge letter: only for a Service message of a government entity or bank with more than 5 variables (the old "more than 2 variables" rule is cancelled).
 - At the end of the work: a formatted table of each request's status plus an Excel copy.
