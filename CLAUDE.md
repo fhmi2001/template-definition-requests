@@ -160,6 +160,8 @@ Outside this repo: Node + Playwright, no AI model. The user runs it on his Windo
 - **Client numbers:** Government → budget number = the sender's Unified number on the platform (`BUDGET_NUMBERS` in `.env` wins if set). Charity → Registration Number = the CR number, plus the Unified number. Bank → Private.
 - **Choosing the sender:** STC's sender table shows 10 names a page, so the script types the name in the «Sender name» box, then reads the next pages if the exact name is not on the first (29 Dec 2026; the box finds part of a name, so `GIB` returns 11).
 - **Messages after Next:** Next still enabled → press it again (up to 2 more), then leave the request Received. Next disabled → reject on the platform with STC's message, except a message about a variable's example: the script writes the examples, so the request stays Received. «Continue without fixing» dialog → Yes, noted in the log.
+- **«A template with the same name and content already exists» after Submit** (`src/existing.js`, 29 Dec 2026): the script finds the template on STC first. It is this very request, uploaded by an earlier run → save its NTR, «مُرسل». It belongs to another platform request, was rejected on STC, or is not in our account → «مرفوض», with that reason in Arabic and English. An earlier run submitted it but it cannot be found → stays Received.
+  - STC's dashboard search returns an empty «Requests ()» for names such as `… alert (English)`, so uploaded requests looked missing. The script then searches part of the name, and last the whole sender.
 - **Reasons and statuses:** `--rejected="<report>.xlsx"` and `--statuses="<report>.xlsx"` (see «STC status sync»).
 
 ### Cleaning up old duplicate names, one sender at a time («نفس الخطة»)
