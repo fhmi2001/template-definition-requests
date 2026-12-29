@@ -158,7 +158,8 @@ Outside this repo: Node + Playwright, no AI model. The user runs it on his Windo
 - **Already on STC** means the same name **and** the same text. Matching by name alone linked many requests to one STC number; never go back to it.
 - **Skipped, left Received:** a pledge letter or exceptions on file, more than 5 variables, `skip.txt`, `EXCLUDE_SENDERS`, a government sender with no budget number, or anything that would need text the client did not write.
 - **Client numbers:** Government → budget number = the sender's Unified number on the platform (`BUDGET_NUMBERS` in `.env` wins if set). Charity → Registration Number = the CR number, plus the Unified number. Bank → Private.
-- **Messages after Next:** Next still enabled → press it again (up to 2 more), then leave the request Received. Next disabled → reject on the platform with STC's message. «Continue without fixing» dialog → Yes, noted in the log.
+- **Choosing the sender:** STC's sender table shows 10 names a page, so the script types the name in the «Sender name» box, then reads the next pages if the exact name is not on the first (29 Dec 2026; the box finds part of a name, so `GIB` returns 11).
+- **Messages after Next:** Next still enabled → press it again (up to 2 more), then leave the request Received. Next disabled → reject on the platform with STC's message, except a message about a variable's example: the script writes the examples, so the request stays Received. «Continue without fixing» dialog → Yes, noted in the log.
 - **Reasons and statuses:** `--rejected="<report>.xlsx"` and `--statuses="<report>.xlsx"` (see «STC status sync»).
 
 ### Cleaning up old duplicate names, one sender at a time («نفس الخطة»)
@@ -255,7 +256,7 @@ What the skills found, and what was deliberately left:
 - Never add text the client did not write. If a template needs it, do not upload it.
 - If STC's Submit is rejected, stop that request and tell the user.
 - Text / Text & Number → Letters & Numbers. Number → Numbers. Link → Link.
-- Link variable: its name must be a valid `https://` link of at most 30 characters, copied from the link before the variable. Cut it at a `/`, never inside the domain; if the domain itself is too long, use a similar shorter link. The message text does not change.
+- Link variable: its name must be a valid `https://` link of at most 30 characters, copied from the link before the variable. Cut it at a `/`, never inside the domain; if the domain itself is too long, use a similar shorter link. Drop a port (`:8013`): STC refuses it. The message text does not change.
 - Add a variable in this order: Add variable → type → length → name. Finish one before adding the next.
 - A description over 160 characters is cut to 160.
 - Awareness: the company name goes in STC's «Company Name» box, not in the message.
