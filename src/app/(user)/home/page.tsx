@@ -5,8 +5,9 @@ import { availableSendersForClient } from "@/server/client-senders";
 import { LinkButton } from "@/components/link-button";
 import { db } from "@/server/db";
 import { getDraft, isFromReview, requestPath, stepsDone } from "@/server/requests";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { todayRiyadh } from "@/lib/sender-status";
+import { TextLink } from "@/components/surfaces";
 import { UserShell } from "@/components/user-shell";
 import { StepHeader } from "@/app/(user)/request/request-ui";
 import { SenderPicker, type PickableSender } from "./sender-picker";
@@ -21,20 +22,16 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   const { t, locale } = await getT();
   const sp = await searchParams;
   // الاستعلامات الثلاثة معاً بدل التتالي (كل رحلة لقاعدة البيانات لها كلفة زمنية)
-  const [rows, draft, saved] = await Promise.all([
+  const [rows, draft, saved, savedCount] = await Promise.all([
     availableSendersForClient(client.id),
     sp.draft ? getDraft(client.id, sp.draft) : null,
-    // طلب حُفظ بـ«حفظ والعودة لاحقاً» خلال آخر 30 يوماً: نعرض رابط متابعته (غير المحفوظ يُحذف عند الخروج)
+    // آخر طلب حُفظ بـ«حفظ والعودة لاحقاً»: نعرض رابط متابعته، ومعه رابط لبقية المحفوظ (غير المحفوظ يُحذف عند الخروج)
     db.templateRequest.findFirst({
-      where: {
-        clientId: client.id,
-        status: "DRAFT",
-        keepDraft: true,
-        updatedAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
-      },
+      where: { clientId: client.id, status: "DRAFT", keepDraft: true },
       orderBy: { updatedAt: "desc" },
       select: { id: true, senderName: true, templateName: true, content: true, updatedAt: true },
     }),
+    db.templateRequest.count({ where: { clientId: client.id, status: "DRAFT", keepDraft: true } }),
   ]);
   const unfinished = draft ? null : saved;
   const today = todayRiyadh();
@@ -58,6 +55,11 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
           <p className="text-body">
             {t("home.unfinished")} <span dir="ltr" className="font-mono text-id font-semibold">{unfinished.senderName}</span> · <bdi>{unfinished.templateName}</bdi>
             <span className="block text-meta tabular-nums text-muted">{t("home.lastEdit", { date: formatDateTime(unfinished.updatedAt, locale) })}</span>
+            {savedCount > 1 ? (
+              <TextLink href="/requests#drafts-title" bold className="mt-1 inline-block text-meta">
+                {t("home.allSaved", { n: formatNumber(savedCount) })}
+              </TextLink>
+            ) : null}
           </p>
           <LinkButton href={requestPath.content(unfinished.id)} variant="outline" size="sm">
             {t("home.resume")}
