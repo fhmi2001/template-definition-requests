@@ -7,14 +7,18 @@ import { MAIL, emailLayout } from "./layout";
 
 export class EmailSendError extends Error {}
 
-function renderOtpEmail(code: string, locale: Locale) {
+/**
+ * الرمز يأتي مباشرة بعد جملة «verification code is» وقبل أي شرح: الأرجح أن إشعار ويندوز/أوتلوك يضيف زر «Copy» بقراءة
+ * بداية الرسالة فقط، وقد تسبقها جملة تحذير تضيفها شركة العميل للبريد الخارجي. لا يوضع الرمز في العنوان (يُحفظ في EmailLog).
+ */
+export function renderOtpEmail(code: string, locale: Locale) {
   const t = makeT(locale);
   const html = emailLayout(
     locale,
     `      <h1 style="margin:0 0 12px;font-size:20px">${escapeHtml(t("email.otp.heading"))}</h1>
-      <p style="margin:0 0 20px;font-size:15px;line-height:1.8;color:${MAIL.muted}">${escapeHtml(t("email.otp.body"))}</p>
       <div dir="ltr" style="text-align:center;padding:18px 0;border-radius:12px;background:${MAIL.brandSoft};color:${MAIL.brandDeep};font-family:Consolas,monospace;font-size:34px;letter-spacing:12px">${escapeHtml(code)}</div>
-      <p style="margin:20px 0 0;font-size:14px;line-height:1.8;color:${MAIL.muted}">${escapeHtml(t("email.otp.ignore"))}</p>`,
+      <p style="margin:20px 0 0;font-size:15px;line-height:1.8;color:${MAIL.muted}">${escapeHtml(t("email.otp.body"))}</p>
+      <p style="margin:12px 0 0;font-size:14px;line-height:1.8;color:${MAIL.muted}">${escapeHtml(t("email.otp.ignore"))}</p>`,
     520,
   );
   return { html, text: t("email.otp.text", { code }), subject: t("email.otp.subject") };
