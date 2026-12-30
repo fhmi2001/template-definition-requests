@@ -193,10 +193,10 @@ export const en: Record<MessageKey, Entry> = {
   "auth.wrongNoAttempts": "Incorrect code, and no attempts are left. Request a new one.",
   "auth.wrongCode": (p) => `Incorrect code. ${plural(n(p), "attempt", "attempts")} left.`,
   "email.otp.subject": "Your sign-in verification code",
-  "email.otp.heading": "Your sign-in code",
-  "email.otp.body": "Use the code below to finish signing in. It's valid for 5 minutes and can be used only once.",
+  "email.otp.heading": "Your verification code is",
+  "email.otp.body": "Use this code to finish signing in. It's valid for 5 minutes and can be used only once.",
   "email.otp.ignore": "If you didn't request this code, ignore this email. Don't share it with anyone.",
-  "email.otp.text": "Your Template Definition Requests sign-in code: {code}\nIt's valid for 5 minutes. If you didn't request it, ignore this email.",
+  "email.otp.text": "Your verification code is {code}\nUse it to sign in to Template Definition Requests. It's valid for 5 minutes. If you didn't request it, ignore this email.",
   // ── adminAuth ──
   "adminLogin.title": "Admin sign-in",
   "adminLogin.back": "Back to client sign-in",
