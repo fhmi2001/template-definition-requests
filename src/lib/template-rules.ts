@@ -236,6 +236,21 @@ const VAR_OPEN = "\uE000";
 const VAR_CLOSE = "\uE001";
 const VAR_MARK_RE = /\uE000(\d+)\uE001/g;
 
+/** امتدادات هي أيضاً كلمات إنجليزية تبدأ بها جملة. */
+const WORD_TLDS = new Set(
+  ("to in it me us at be is no so my name info online site store shop tech link live click top club cloud app page news blog " +
+    "website space world today email network digital media services solutions agency company group center travel bank health academy design studio art").split(" "),
+);
+
+/**
+ * نقطة نهاية جملة بلا مسافة بعدها («confirmed.To cancel») وليست رابطاً: كلمتان فقط، والثانية كلمة
+ * إنجليزية بحرف أول كبير وبقيتها صغيرة، ولا مسار ولا منفذ بعدها. «confirmed.to» و«example.com» تبقيان رابطين.
+ */
+const isSentenceBreak = (url: string) => {
+  const tld = url.match(/^[a-z0-9-]+\.([A-Z][a-z]+)$/i)?.[1];
+  return !!tld && /^[A-Z][a-z]+$/.test(tld) && WORD_TLDS.has(tld.toLowerCase());
+};
+
 type LinkFinding = { url: string; problem: "insecure" | "no-scheme" | "shortener" | "variable-host" | null; host: string };
 
 /** يستخرج الروابط من النص (بما فيها الروابط بلا https:// مثل example.com) ويحكم على كل منها. */
@@ -262,6 +277,7 @@ export function findLinks(text: string): LinkFinding[] {
       // كلمة فيها نقطة: نعدّها رابطاً فقط إن كان امتدادها معروفاً أو كانت خدمة اختصار
       const tld = host.split(".").pop() ?? "";
       if (!COMMON_TLDS.has(tld) && !URL_SHORTENERS.has(host) && !isShortenerHost(host)) continue;
+      if (isSentenceBreak(url) && !isShortenerHost(host)) continue;
     }
     let problem: LinkFinding["problem"] = null;
     url = url.replace(VAR_MARK_RE, (_m, n: string) => tokenText(Number(n)));
