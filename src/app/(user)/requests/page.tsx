@@ -70,10 +70,10 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
     }),
     db.templateRequest.count({ where }),
     db.templateRequest.groupBy({ by: ["reviewStatus"], where: { ...own, ...search }, _count: true }),
+    // كل ما حُفظ بـ«حفظ والعودة لاحقاً»: بلا حد للعدد ولا للمدة (قرار 30 ديسمبر 2026)
     db.templateRequest.findMany({
-      where: { clientId: client.id, status: "DRAFT", keepDraft: true, updatedAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
+      where: { clientId: client.id, status: "DRAFT", keepDraft: true },
       orderBy: { updatedAt: "desc" },
-      take: 5,
       select: { id: true, senderName: true, senderType: true, templateName: true, templateDescription: true, content: true, updatedAt: true },
     }),
   ]);
@@ -98,8 +98,8 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
 
       {drafts.length ? (
         <section aria-labelledby="drafts-title" className="flex flex-col gap-3">
-          <h2 id="drafts-title" className="text-title font-bold">
-            {t("my.drafts")}
+          <h2 id="drafts-title" className="scroll-mt-24 text-title font-bold">
+            {t("my.drafts")} <span className="tabular-nums text-muted">({formatNumber(drafts.length)})</span>
           </h2>
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {drafts.map((d) => {
