@@ -9,7 +9,7 @@ import { AWARENESS, allowedSenderTypes } from "@/lib/sender-types";
 import { VARIABLE_TYPES, type VariableSpec } from "@/lib/template-rules";
 import { TEMPLATE_DESCRIPTION_MAX, TEMPLATE_NAME_MAX } from "@/lib/validation";
 
-type Sender = { id: string; name: string };
+type Sender = { id: string; name: string; customerType: string | null };
 
 /** Variables in the text, in order: #Var1#, #Var2#... */
 const tokenCount = (text: string) => (text.match(/#Var\d+#/gi) ?? []).length;
@@ -21,13 +21,16 @@ const tokenCount = (text: string) => (text.match(/#Var\d+#/gi) ?? []).length;
 export function EditRequestForm({
   requestId,
   senders,
+  customerTypes,
   initial,
 }: {
   requestId: string;
   senders: Sender[];
+  customerTypes: { value: string; label: string }[];
   initial: {
     senderId: string;
     senderType: string;
+    customerType: string;
     awarenessClientName: string;
     templateName: string;
     templateDescription: string;
@@ -39,11 +42,17 @@ export function EditRequestForm({
   const [state, action] = useActionState(editRequestAction.bind(null, requestId), initialState);
   const [senderId, setSenderId] = useState(initial.senderId);
   const [senderType, setSenderType] = useState(initial.senderType);
+  const [customerType, setCustomerType] = useState(initial.customerType);
   const [content, setContent] = useState(initial.content);
   const [vars, setVars] = useState<VariableSpec[]>(initial.variables);
 
   const senderName = senders.find((s) => s.id === senderId)?.name ?? "";
   const types = useMemo(() => allowedSenderTypes(senderName), [senderName]);
+  // Another sender brings its own Customer Type; going back to the request's sender brings back the request's
+  const chooseSender = (id: string) => {
+    setSenderId(id);
+    setCustomerType(id === initial.senderId ? initial.customerType : (senders.find((s) => s.id === id)?.customerType ?? ""));
+  };
   // One row per variable written in the text; rows keep their values when the text changes
   const count = tokenCount(content);
   const rows = Array.from({ length: count }, (_, i) => vars[i] ?? { type: null, length: null });
@@ -60,7 +69,7 @@ export function EditRequestForm({
       {state.ok && state.message ? <Alert tone="success">{state.message}</Alert> : null}
 
       <Field id="edit-sender" label={t("rq.edit.sender")}>
-        <select id="edit-sender" name="senderId" value={senderId} onChange={(e) => setSenderId(e.target.value)} className={inputClass(false)}>
+        <select id="edit-sender" name="senderId" value={senderId} onChange={(e) => chooseSender(e.target.value)} className={inputClass(false)}>
           {senders.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -75,6 +84,23 @@ export function EditRequestForm({
           {types.map((x) => (
             <option key={x} value={x}>
               {x}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <Field id="edit-customer-type" label={t("rq.f.customerType")} hint={t("rq.edit.customerTypeHint")}>
+        <select
+          id="edit-customer-type"
+          name="customerType"
+          value={customerType}
+          onChange={(e) => setCustomerType(e.target.value)}
+          className={inputClass(false)}
+        >
+          {customerTypes.some((c) => c.value === customerType) ? null : <option value={customerType}>{customerType || "—"}</option>}
+          {customerTypes.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
             </option>
           ))}
         </select>

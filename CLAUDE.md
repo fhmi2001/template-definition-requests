@@ -144,6 +144,12 @@ Written when each one was pushed; not re-checked since. Ask the user which are a
 - The swap happens before the row hash, so the first upload after the deploy also corrects the stored Government senders. Later uploads of the same file change nothing. Fields edited by hand (`sender_overrides`) stay as they are.
 - stc-sync reads the Government budget number from `enterpriseUnifiedNumber`, so it now gets the file's «Cr Number».
 
+## Customer Type on a request (31 Dec 2026)
+- «Edit request details» has a Customer Type list (Private, Government, Charity, Bank), for Received requests only. It changes the request's own `customerType`; the sender's record stays as it is.
+- A later edit keeps the chosen type. Changing the sender brings the new sender's type, unless a type is chosen too (`src/server/request-edit.ts`).
+- A type that the request's exceptions do not allow (Private with more than 5 variables) is refused with its own message.
+- stc-sync reads the type from the export, so it uploads with the new one. The Unified and CR numbers still come from the sender.
+
 ## Duplicate checks (`src/server/requests.ts`)
 - `findDuplicateRequest`: same sender + same type + same message, not rejected. The text is compared literally, apart from line endings and outer spaces.
 - `findDuplicateName`: same sender, **any** type, ignoring letter case and extra spaces, not rejected.

@@ -16,6 +16,8 @@ import { AutoRefresh } from "../../imports/[id]/auto-refresh";
 import { DeleteRequestForm, ResendEmailButton, StatusForm } from "./review-forms";
 import { EditRequestForm } from "./edit-form";
 import { linkedSendersForAdmin } from "@/server/client-senders";
+import { KNOWN_CUSTOMER_TYPES } from "@/server/import/columns";
+import { customerTypeDisplay } from "@/lib/sender-types";
 import { RevealOnUpdate, StatusBadge } from "@/components/status-motion";
 import { CARD_SHELL, TextLink } from "@/components/surfaces";
 
@@ -59,7 +61,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
     }),
   ]);
   // The client's senders it can still use, plus the request's current one
-  const editSenders = linked.filter((s) => (s.isActive && !s.missingFromFile) || s.id === r.senderId).map((s) => ({ id: s.id, name: s.name }));
+  const editSenders = linked.filter((s) => (s.isActive && !s.missingFromFile) || s.id === r.senderId).map((s) => ({ id: s.id, name: s.name, customerType: s.customerType }));
   const ref = referenceText(r.referenceNo);
   const reqLocale = isLocale(r.locale) ? r.locale : DEFAULT_LOCALE;
   // بريد ما زال يُرسل: نحدّث الصفحة تلقائياً لنعرض النتيجة
@@ -156,9 +158,11 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
                 key={r.updatedAt.toISOString()}
                 requestId={r.id}
                 senders={editSenders}
+                customerTypes={KNOWN_CUSTOMER_TYPES.map((c) => ({ value: c, label: customerTypeDisplay(t, c) }))}
                 initial={{
                   senderId: r.senderId,
                   senderType: r.senderType ?? "",
+                  customerType: r.customerType ?? "",
                   awarenessClientName: r.awarenessClientName ?? "",
                   templateName: r.templateName ?? "",
                   templateDescription: r.templateDescription ?? "",

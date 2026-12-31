@@ -7,6 +7,7 @@ import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { keptDescriptionTemplateSchema, templateSchema, senderNameKey } from "@/lib/validation";
 import { AWARENESS } from "@/lib/sender-types";
+import { KNOWN_CUSTOMER_TYPES } from "@/server/import/columns";
 import { sanitizeSpecs, type VariableSpec } from "@/lib/template-rules";
 import type { MessageKey } from "@/i18n/translate";
 import type { Prisma } from "@/generated/prisma/client";
@@ -22,6 +23,8 @@ export type RequestEdit = {
   /** bulk: a sender name, looked up among the request's own client's senders */
   senderName?: string;
   senderType?: string;
+  /** the request's own Customer Type; the sender's record is not changed */
+  customerType?: string;
   awarenessClientName?: string | null;
   templateName?: string;
   /** bulk: added before / after the current template name */
@@ -36,7 +39,7 @@ export type EditResult =
   | { ok: true; changed: string[]; warnings: MessageKey[] }
   | { ok: false; message: MessageKey; params?: Record<string, string | number>; rules?: { title: unknown }[]; flags?: string[] };
 
-const EDITABLE = ["senderName", "senderType", "awarenessClientName", "templateName", "templateDescription", "content", "variables"] as const;
+const EDITABLE = ["senderName", "senderType", "customerType", "awarenessClientName", "templateName", "templateDescription", "content", "variables"] as const;
 
 export async function editReceivedRequest(input: { adminId: string; ip?: string; requestId: string; edit: RequestEdit; runAi?: boolean }): Promise<EditResult> {
   const r = await db.templateRequest.findUnique({ where: { id: input.requestId } });
@@ -60,6 +63,11 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   if (!sender) return { ok: false, message: "req.check.senderGone" };
 
   const senderType = e.senderType ?? r.senderType;
+  if (e.customerType && !KNOWN_CUSTOMER_TYPES.includes(e.customerType) && e.customerType !== r.customerType && e.customerType !== sender.customerType) {
+    return { ok: false, message: "senderData.err.customerType" };
+  }
+  // The type chosen here; else a new sender brings its own; else the request keeps what it has (an earlier choice is not undone)
+  const customerType = e.customerType ?? (sender.id !== r.senderId ? sender.customerType : (r.customerType ?? sender.customerType));
   const templateName = e.templateName ?? `${e.namePrefix ?? ""}${r.templateName ?? ""}${e.nameSuffix ?? ""}`;
   const keptDescription = e.templateDescription === undefined || e.templateDescription.trim() === (r.templateDescription ?? "").trim();
   const parsedTemplate = (keptDescription ? keptDescriptionTemplateSchema : templateSchema).safeParse({ templateName, templateDescription: e.templateDescription ?? r.templateDescription ?? "" });
@@ -70,6 +78,7 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
     senderId: sender.id,
     senderName: sender.name,
     senderType,
+    customerType,
     // Client Name belongs to Awareness only
     awarenessClientName: senderType === AWARENESS ? (e.awarenessClientName !== undefined ? e.awarenessClientName : r.awarenessClientName) : null,
     templateName: parsedTemplate.data.templateName,
@@ -81,8 +90,16 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   const pledge = await getPledge(r.id);
   // A name the admin leaves unchanged is not blocked by a duplicate that existed before the one-name-per-sender rule
   const keptName = templateNameKey(next.templateName) === templateNameKey(r.templateName);
-  const check = await checkDraftComplete(next, sender, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName, keptDescription });
-  if (!check.ok) return { ok: false, message: check.message };
+  const runCheck = (type: string | null) =>
+    checkDraftComplete(next, { ...sender, customerType: type }, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName, keptDescription });
+  const check = await runCheck(customerType);
+  if (!check.ok) {
+    // Only the new Customer Type breaks the rules (more than 5 variables, or a length above 30): say so, not «check the text»
+    if (check.message === "req.check.content" && customerType !== r.customerType && (await runCheck(r.customerType)).ok) {
+      return { ok: false, message: "rq.edit.err.customerType" };
+    }
+    return { ok: false, message: check.message };
+  }
 
   // A changed text or type goes through the AI check too, as on the client side
   const warnings: MessageKey[] = [];
@@ -119,7 +136,7 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
       templateDescription: next.templateDescription,
       content: next.content,
       variables: next.variables as Prisma.InputJsonValue,
-      customerType: sender.customerType,
+      customerType: next.customerType,
       exceptions: check.evaluation.exceptions,
     },
   });

@@ -96,6 +96,7 @@ async function editRequestActionImpl(requestId: string, _prev: ActionState, form
   const edit: RequestEdit = {
     senderId: text(formData, "senderId") || undefined,
     senderType: text(formData, "senderType") || undefined,
+    customerType: text(formData, "customerType") || undefined,
     awarenessClientName: awareness || null,
     templateName: text(formData, "templateName"),
     templateDescription: text(formData, "templateDescription"),
@@ -105,6 +106,7 @@ async function editRequestActionImpl(requestId: string, _prev: ActionState, form
   const values = {
     senderId: edit.senderId ?? "",
     senderType: edit.senderType ?? "",
+    customerType: edit.customerType ?? "",
     awarenessClientName: awareness,
     templateName: edit.templateName ?? "",
     templateDescription: edit.templateDescription ?? "",
