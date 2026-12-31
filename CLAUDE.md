@@ -146,6 +146,7 @@ Written when each one was pushed; not re-checked since. Ask the user which are a
 
 ## Customer Type on a request (31 Dec 2026)
 - «Edit request details» has a Customer Type list (Private, Government, Charity, Bank), for Received requests only. It changes the request's own `customerType`; the sender's record stays as it is.
+- The bulk edit on `/admin/requests` («Edit details», up to 500 requests) has the same list; «No change» leaves each request's type. Each request is checked on its own, and refused ones are listed with the reason.
 - A later edit keeps the chosen type. Changing the sender brings the new sender's type, unless a type is chosen too (`src/server/request-edit.ts`).
 - A type that the request's exceptions do not allow (Private with more than 5 variables) is refused with its own message.
 - stc-sync reads the type from the export, so it uploads with the new one. The Unified and CR numbers still come from the sender.
