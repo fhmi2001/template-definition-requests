@@ -45,7 +45,7 @@ export async function DuplicateNotice({
             {ref}
           </Link>
           {dup.reviewStatus ? (
-            <span className={`rounded-full px-2.5 py-1 text-meta font-semibold ${REVIEW_STYLE[dup.reviewStatus]}`}>
+            <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-meta font-semibold ${REVIEW_STYLE[dup.reviewStatus]}`}>
               {t(`rv.${dup.reviewStatus}`)}
             </span>
           ) : null}
