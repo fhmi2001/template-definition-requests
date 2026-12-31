@@ -27,7 +27,7 @@ function explain(t: T, r: Extract<EditResult, { ok: false }>, clientName = "") {
 }
 
 /**
- * Bulk edit of Received requests: a prefix/suffix on the template name, one description, one sender name.
+ * Bulk edit of Received requests: a prefix/suffix on the template name, one description, one sender name, one Customer Type.
  * Empty fields change nothing. Each request is checked on its own; the result lists what failed and why.
  */
 async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -38,11 +38,13 @@ async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData
   const suffix = text(formData, "nameSuffix");
   const description = text(formData, "templateDescription");
   const senderName = text(formData, "senderName");
+  const customerType = text(formData, "customerType");
   if (prefix) edit.namePrefix = prefix;
   if (suffix) edit.nameSuffix = suffix;
   if (description) edit.templateDescription = description;
   if (senderName) edit.senderName = senderName;
-  const values = { namePrefix: prefix, nameSuffix: suffix, templateDescription: description, senderName };
+  if (customerType) edit.customerType = customerType;
+  const values = { namePrefix: prefix, nameSuffix: suffix, templateDescription: description, senderName, customerType };
   if (!Object.keys(edit).length) return { error: t("rq.edit.err.nothing"), values };
 
   let where: Prisma.TemplateRequestWhereInput;

@@ -4,12 +4,13 @@ import { requireAdmin } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { REVIEW_STATUSES, REVIEW_STYLE } from "@/lib/review-status";
-import { SENDER_TYPES, senderTypeDisplay, customerTypeLabel } from "@/lib/sender-types";
+import { SENDER_TYPES, senderTypeDisplay, customerTypeDisplay, customerTypeLabel } from "@/lib/sender-types";
 import { referenceText } from "@/server/requests";
 import { CUSTOMER_TYPES, PAGE_SIZE, VARIABLE_COUNTS, buildWhere, filtersQuery, hasFilters, orderBy, parseFilters } from "@/server/admin-requests";
 import { FilterChips, Pager } from "@/components/list-controls";
 import { buttonClass } from "@/components/button-styles";
 import { RecentChangeNote } from "@/components/status-motion";
+import { KNOWN_CUSTOMER_TYPES } from "@/server/import/columns";
 import { BulkBar, BulkProvider, HeadCheck, RowCheck } from "./bulk-select";
 import { QuickStatus } from "./quick-status";
 import { TableScroll, TextLink } from "@/components/surfaces";
@@ -272,7 +273,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
             </tbody>
           </table>
         </TableScroll>
-        <BulkBar />
+        <BulkBar customerTypes={KNOWN_CUSTOMER_TYPES.map((c) => ({ value: c, label: customerTypeDisplay(t, c) }))} />
         </BulkProvider>
       )}
 

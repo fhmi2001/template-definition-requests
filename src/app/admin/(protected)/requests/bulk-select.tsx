@@ -102,7 +102,7 @@ export function HeadCheck() {
 }
 
 /** شريط التغيير الجماعي: يظهر عند وجود اختيار، ويثبت أسفل الشاشة. */
-export function BulkBar() {
+export function BulkBar({ customerTypes }: { customerTypes: { value: string; label: string }[] }) {
   const { selected, allResults, pageIds, total, filters, selectAllResults, clear } = useSelection();
   const t = useT();
   const [state, action] = useActionState(bulkChangeStatusAction, initialState);
@@ -293,6 +293,27 @@ export function BulkBar() {
             {name === "senderName" ? <p className="text-meta text-muted">{t("rq.edit.bulk.senderHint")}</p> : null}
           </div>
         ))}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="bulk-edit-customerType" className="text-meta font-semibold text-ink-2">
+            {t("rq.edit.bulk.customerType")}
+          </label>
+          {/* The key remounts the list so a failed save keeps the chosen type */}
+          <select
+            key={editState.values?.customerType ?? ""}
+            id="bulk-edit-customerType"
+            name="customerType"
+            defaultValue={editState.values?.customerType ?? ""}
+            className={inputClass(false)}
+          >
+            <option value="">{t("rq.edit.bulk.keep")}</option>
+            {customerTypes.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <p className="text-meta text-muted">{t("rq.edit.bulk.customerTypeHint")}</p>
+        </div>
       </div>
       <div>
         {tooManyToEdit ? <Alert tone="warning">{t("rq.bulk.err.tooMany", { max: EDIT_MAX })}</Alert> : null}
