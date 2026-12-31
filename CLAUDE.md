@@ -117,7 +117,7 @@ Written when each one was pushed; not re-checked since. Ask the user which are a
 
 ## Email notifications (17 Dec 2026)
 - Sign-in codes, the per-request «received» email and the Excel upload summary go out at once.
-- «مُرسل» (UNDER_REVIEW) is gathered into one email per client at 8:00 and 20:00 Riyadh; «مقبول» / «مرفوض» at 9:00 and 21:00 (`src/lib/email-digest.ts`, `src/server/email/status-digest.ts`).
+- «مُرسل» (UNDER_REVIEW, shown as «بانتظار الموافقة» / «Pending Approval» since 31 Dec 2026; «مُرسل» / «Sent» elsewhere in this file is the same status) is gathered into one email per client at 8:00 and 20:00 Riyadh; «مقبول» / «مرفوض» at 9:00 and 21:00 (`src/lib/email-digest.ts`, `src/server/email/status-digest.ts`).
   - A queued change is a `RequestStatusChange` with `emailStatus = null`; Vercel Cron calls `/api/cron/notify?kind=sent|decided` (`vercel.json`, UTC 05/17 and 06/18).
   - The route needs the `CRON_SECRET` env var in Vercel; without it nothing is sent.
 - **Error alert (24 Dec 2026):** the `kind=sent` run (8:00 and 20:00) also emails the admins about the last 12 hours' errors that need review (`src/lib/error-report.ts`, `src/server/email/error-report.ts`); no errors, no email. Recipients: `ERROR_REPORT_TO` / `ERROR_REPORT_CC` env vars, with defaults in the code.

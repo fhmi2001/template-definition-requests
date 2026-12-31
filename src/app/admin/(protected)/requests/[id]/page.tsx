@@ -211,7 +211,7 @@ export default async function RequestReviewPage({ params }: { params: Promise<{ 
                   <RevealOnUpdate>
                   <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-meta font-semibold ${REVIEW_STYLE[c.toStatus]}`}>{t(`rv.${c.toStatus}`)}</span>
+                    <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-meta font-semibold ${REVIEW_STYLE[c.toStatus]}`}>{t(`rv.${c.toStatus}`)}</span>
                     <span className="text-meta text-muted">{formatDateTime(c.createdAt, locale)}</span>
                   </div>
                   <div className="text-meta leading-6 text-ink-2">

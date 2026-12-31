@@ -96,7 +96,7 @@ export function StatusForm({
                   {on ? <span className="size-2 rounded-full bg-brand-600" /> : null}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className={`self-start rounded-full px-2 py-0.5 text-meta font-semibold ${REVIEW_STYLE[s]}`}>{t(`rv.${s}`)}</span>
+                  <span className={`self-start whitespace-nowrap rounded-full px-2 py-0.5 text-meta font-semibold ${REVIEW_STYLE[s]}`}>{t(`rv.${s}`)}</span>
                   {isCurrent ? <span className="mt-0.5 text-meta">{t("rq.d.current")}</span> : null}
                 </span>
               </label>

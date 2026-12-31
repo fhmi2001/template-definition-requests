@@ -56,7 +56,7 @@ export default async function RequestSubmittedPage({ params }: { params: Promise
           {request.reviewStatus ? (
             <p className="flex items-center gap-2 text-small">
               <span className="text-muted">{t("submitted.status")}</span>
-              <span data-testid="review-status" className={`rounded-full px-3 py-1 text-meta font-semibold ${REVIEW_STYLE[request.reviewStatus]}`}>
+              <span data-testid="review-status" className={`whitespace-nowrap rounded-full px-3 py-1 text-meta font-semibold ${REVIEW_STYLE[request.reviewStatus]}`}>
                 {t(`rv.${request.reviewStatus}`)}
               </span>
             </p>

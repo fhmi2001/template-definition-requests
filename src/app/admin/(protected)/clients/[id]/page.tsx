@@ -279,7 +279,7 @@ export default async function ClientDetailPage({
           <>
             <ul className="flex flex-wrap gap-2">
               {REVIEW_STATUSES.map((st) => (
-                <li key={st} className={`rounded-full px-3 py-1 text-meta font-semibold ${REVIEW_STYLE[st]}`}>
+                <li key={st} className={`whitespace-nowrap rounded-full px-3 py-1 text-meta font-semibold ${REVIEW_STYLE[st]}`}>
                   {t(`rv.${st}`)} · {formatNumber(statusCount.get(st) ?? 0)}
                 </li>
               ))}
@@ -314,7 +314,7 @@ export default async function ClientDetailPage({
                         <td className="whitespace-nowrap px-4 py-2.5 text-meta text-muted">{formatDateTime(r.submittedAt, locale)}</td>
                         <td className="px-4 py-2.5">
                           {r.reviewStatus ? (
-                            <span className={`rounded-full px-2.5 py-1 text-meta font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>{t(`rv.${r.reviewStatus}`)}</span>
+                            <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-meta font-semibold ${REVIEW_STYLE[r.reviewStatus]}`}>{t(`rv.${r.reviewStatus}`)}</span>
                           ) : (
                             "—"
                           )}

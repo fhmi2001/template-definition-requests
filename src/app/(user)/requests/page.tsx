@@ -184,7 +184,7 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
                       {referenceText(r.referenceNo)}
                     </span>
                     {r.reviewStatus ? (
-                      <span className={`justify-self-end rounded-full px-3 py-1 text-meta font-semibold md:order-last ${REVIEW_STYLE[r.reviewStatus]}`}>
+                      <span className={`justify-self-end whitespace-nowrap rounded-full px-3 py-1 text-meta font-semibold md:order-last ${REVIEW_STYLE[r.reviewStatus]}`}>
                         {t(`rv.${r.reviewStatus}`)}
                       </span>
                     ) : (
