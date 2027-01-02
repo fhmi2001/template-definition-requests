@@ -1473,6 +1473,8 @@ export const en: Record<MessageKey, Entry> = {
   "rq.bulk.allSelected": "All search results selected ({n} requests)",
   "rq.bulk.selectAllResults": "Select all {n} results",
   "rq.bulk.clear": "Clear selection",
+  "rq.bulk.open": "Edit selected ({n})",
+  "rq.bulk.back": "Back to selection",
   "rq.bulk.chooseStatus": "Choose the new status",
   "rq.bulk.reasonHint": "Required. Applied to every selected request and sent to the client in the email.",
   "rq.bulk.refNote": "A request with no saved Template ID is skipped for Pending Approval and Approved; enter its ID from the request page or Change status. Rejected needs no Template ID (0000000000 is saved).",

@@ -102,13 +102,17 @@ export function HeadCheck() {
   );
 }
 
-/** شريط التغيير الجماعي: يظهر عند وجود اختيار، ويثبت أسفل الشاشة. */
+/**
+ * شريط التغيير الجماعي: عند وجود اختيار يظهر شريط صغير أسفل الشاشة، فيبقى الجدول ظاهراً لإكمال الاختيار.
+ * شاشة التعديل لا تُفتح إلا بزر «تعديل المحدد»، وما كُتب فيها يبقى عند العودة للاختيار.
+ */
 export function BulkBar({ customerTypes }: { customerTypes: { value: string; label: string }[] }) {
   const { selected, allResults, pageIds, total, filters, selectAllResults, clear } = useSelection();
   const t = useT();
   const [state, action] = useActionState(bulkChangeStatusAction, initialState);
   const [delState, delAction] = useActionState(deleteRequestsAction, initialState);
   const [editState, editAction] = useActionState(bulkEditRequestsAction, initialState);
+  const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [silent, setSilent] = useState(false);
   const [reasonLength, setReasonLength] = useState(0);
@@ -134,6 +138,11 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
   }, [delState]);
 
   const count = allResults ? total : selected.size;
+  // A new selection always starts with the small bar
+  useEffect(() => {
+    if (count === 0) setOpen(false);
+  }, [count]);
+
   const rejecting = status === "REJECTED";
   const canOfferAll = !allResults && total > pageIds.length && selected.size === pageIds.length;
   const tooMany = count > BULK_MAX;
@@ -154,12 +163,8 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
   }
 
   return (
-    <div className="sticky bottom-4 z-10 flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]">
-    <form action={action} noValidate aria-label={t("rq.bulk.title")} className="flex flex-col gap-4">
-      <input type="hidden" name="scope" value={allResults ? "all" : "ids"} />
-      {allResults ? <input type="hidden" name="filters" value={filters} /> : [...selected].map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="sticky bottom-4 z-10 flex max-h-[calc(100dvh-2rem)] flex-col rounded-2xl border border-line bg-surface shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]">
+      <div className="flex flex-none flex-wrap items-center justify-between gap-3 px-5 py-3">
         <p className="text-sm font-semibold" role="status">
           {allResults ? t("rq.bulk.allSelected", { n: total }) : t("rq.bulk.selected", { n: selected.size })}
         </p>
@@ -172,8 +177,16 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
           <button type="button" onClick={clear} className={buttonClass("ghost", "sm")}>
             {t("rq.bulk.clear")}
           </button>
+          {/* One button for both directions, so keyboard focus stays on it */}
+          <button type="button" aria-expanded={open} aria-controls="bulk-panel" onClick={() => setOpen((v) => !v)} className={buttonClass(open ? "secondary" : "primary", "sm")}>
+            {open ? t("rq.bulk.back") : t("rq.bulk.open", { n: count })}
+          </button>
         </div>
       </div>
+    <div id="bulk-panel" className={open ? "flex min-h-0 flex-col gap-4 overflow-y-auto border-t border-hair p-5" : "hidden"}>
+    <form action={action} noValidate aria-label={t("rq.bulk.title")} className="flex flex-col gap-4">
+      <input type="hidden" name="scope" value={allResults ? "all" : "ids"} />
+      {allResults ? <input type="hidden" name="filters" value={filters} /> : [...selected].map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
 
       {state.error ? <Alert tone={state.tone ?? "error"}>{state.error}</Alert> : null}
 
@@ -402,6 +415,7 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
         </ConfirmButton>
       </div>
     </form>
+    </div>
     </div>
   );
 }
