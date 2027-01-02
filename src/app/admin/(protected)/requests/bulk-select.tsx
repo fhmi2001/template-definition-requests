@@ -3,6 +3,7 @@
 import { createContext, useActionState, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bulkChangeStatusAction, deleteRequestsAction } from "@/actions/request-review";
 import { bulkEditRequestsAction } from "@/actions/request-edit";
+import { MAX_VARIABLE_LENGTH, RETYPE_MAX_NUMBER, VARIABLE_TYPES, tokenText } from "@/lib/template-rules";
 import { TEMPLATE_DESCRIPTION_MAX, TEMPLATE_NAME_MAX } from "@/lib/validation";
 import { initialState } from "@/lib/action-state";
 import { REJECTION_REASON_MAX, REVIEW_STATUSES, isReviewStatus, needsAuthorityRef } from "@/lib/review-status";
@@ -153,7 +154,7 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
   }
 
   return (
-    <div className="sticky bottom-4 z-10 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]">
+    <div className="sticky bottom-4 z-10 flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-[0_16px_40px_-20px_rgb(0_0_0/0.45)]">
     <form action={action} noValidate aria-label={t("rq.bulk.title")} className="flex flex-col gap-4">
       <input type="hidden" name="scope" value={allResults ? "all" : "ids"} />
       {allResults ? <input type="hidden" name="filters" value={filters} /> : [...selected].map((id) => <input key={id} type="hidden" name="ids" value={id} />)}
@@ -267,7 +268,7 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
           <span className="whitespace-pre-line">{editState.error}</span>
         </Alert>
       ) : null}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {(
           [
             ["namePrefix", "rq.edit.bulk.prefix", TEMPLATE_NAME_MAX, "ltr"],
@@ -313,6 +314,74 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
             ))}
           </select>
           <p className="text-meta text-muted">{t("rq.edit.bulk.customerTypeHint")}</p>
+        </div>
+        {/* These go together: which variables, then their new type, their new length, or both */}
+        <div className="flex min-w-0 flex-col gap-1.5 lg:col-start-1">
+          <label htmlFor="bulk-edit-varTarget" className="text-meta font-semibold text-ink-2">
+            {t("rq.edit.bulk.varTarget")}
+          </label>
+          <select
+            key={editState.values?.varTarget ?? ""}
+            id="bulk-edit-varTarget"
+            name="varTarget"
+            defaultValue={editState.values?.varTarget ?? ""}
+            className={inputClass(false)}
+          >
+            <option value="">{t("rq.edit.bulk.keep")}</option>
+            <option value="all">{t("rq.edit.bulk.varAll")}</option>
+            <optgroup label={t("rq.edit.bulk.varByType")}>
+              {VARIABLE_TYPES.map((x) => (
+                <option key={x.value} value={`type:${x.value}`}>
+                  {t("rq.edit.bulk.varOfType", { type: t(x.key) })}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label={t("rq.edit.bulk.varByNumber")}>
+              {Array.from({ length: RETYPE_MAX_NUMBER }, (_, i) => (
+                <option key={i} value={`n:${i + 1}`}>
+                  {tokenText(i + 1)}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          <p className="text-meta text-muted">{t("rq.edit.bulk.varHint")}</p>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="bulk-edit-varType" className="text-meta font-semibold text-ink-2">
+            {t("rq.edit.bulk.varType")}
+          </label>
+          <select
+            key={editState.values?.varType ?? ""}
+            id="bulk-edit-varType"
+            name="varType"
+            defaultValue={editState.values?.varType ?? ""}
+            className={inputClass(false)}
+          >
+            <option value="">{t("rq.edit.bulk.keep")}</option>
+            {VARIABLE_TYPES.map((x) => (
+              <option key={x.value} value={x.value}>
+                {t(x.key)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="bulk-edit-varLength" className="text-meta font-semibold text-ink-2">
+            {t("rq.edit.bulk.varLength")}
+          </label>
+          <input
+            id="bulk-edit-varLength"
+            name="varLength"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_VARIABLE_LENGTH}
+            step={1}
+            autoComplete="off"
+            defaultValue={editState.values?.varLength ?? ""}
+            className={inputClass(false)}
+          />
+          <p className="text-meta text-muted">{t("rq.edit.bulk.varLengthHint", { max: MAX_VARIABLE_LENGTH })}</p>
         </div>
       </div>
       <div>
