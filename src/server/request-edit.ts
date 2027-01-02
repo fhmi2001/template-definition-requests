@@ -8,7 +8,7 @@ import { getAiSettings } from "@/server/ai/settings";
 import { keptDescriptionTemplateSchema, templateSchema, senderNameKey } from "@/lib/validation";
 import { AWARENESS } from "@/lib/sender-types";
 import { KNOWN_CUSTOMER_TYPES } from "@/server/import/columns";
-import { sanitizeSpecs, type VariableSpec } from "@/lib/template-rules";
+import { retypeVariables, sanitizeSpecs, type VariableSpec, type VariableTarget, type VariableType } from "@/lib/template-rules";
 import type { MessageKey } from "@/i18n/translate";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -33,6 +33,8 @@ export type RequestEdit = {
   templateDescription?: string;
   content?: string;
   variables?: VariableSpec[];
+  /** bulk: a new type for some of the request's variables */
+  retype?: { target: VariableTarget; type: VariableType };
 };
 
 export type EditResult =
@@ -73,6 +75,9 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   const parsedTemplate = (keptDescription ? keptDescriptionTemplateSchema : templateSchema).safeParse({ templateName, templateDescription: e.templateDescription ?? r.templateDescription ?? "" });
   if (!parsedTemplate.success) return { ok: false, message: parsedTemplate.error.issues[0].message as MessageKey };
 
+  const oldVariables = sanitizeSpecs(r.variables);
+  const nextVariables = e.variables ?? (e.retype ? retypeVariables(oldVariables, e.retype.target, e.retype.type) : oldVariables);
+
   const next = {
     ...r,
     senderId: sender.id,
@@ -84,19 +89,25 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
     templateName: parsedTemplate.data.templateName,
     templateDescription: parsedTemplate.data.templateDescription,
     content: e.content ?? r.content,
-    variables: (e.variables ?? sanitizeSpecs(r.variables)) as unknown as Prisma.JsonValue,
+    variables: nextVariables as unknown as Prisma.JsonValue,
   };
 
   const pledge = await getPledge(r.id);
   // A name the admin leaves unchanged is not blocked by a duplicate that existed before the one-name-per-sender rule
   const keptName = templateNameKey(next.templateName) === templateNameKey(r.templateName);
-  const runCheck = (type: string | null) =>
-    checkDraftComplete(next, { ...sender, customerType: type }, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName, keptDescription });
+  const runCheck = (type: string | null, draft: typeof next = next) =>
+    checkDraftComplete(draft, { ...sender, customerType: type }, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName, keptDescription });
   const check = await runCheck(customerType);
   if (!check.ok) {
     // Only the new Customer Type breaks the rules (more than 5 variables, or a length above 30): say so, not «check the text»
     if (check.message === "req.check.content" && customerType !== r.customerType && (await runCheck(r.customerType)).ok) {
       return { ok: false, message: "rq.edit.err.customerType" };
+    }
+    // Only a variable's new type Link breaks the rules (no full https:// link right before it, or a financial OTP): say so too
+    const newLink = nextVariables.some((v, i) => v.type === "URL" && oldVariables[i]?.type !== "URL");
+    if (check.message === "req.check.content" && newLink && next.content === r.content) {
+      const withOldTypes = nextVariables.map((v, i) => (v.type === "URL" ? { ...v, type: oldVariables[i]?.type ?? v.type } : v));
+      if ((await runCheck(customerType, { ...next, variables: withOldTypes as unknown as Prisma.JsonValue })).ok) return { ok: false, message: "rq.edit.err.linkVar" };
     }
     return { ok: false, message: check.message };
   }

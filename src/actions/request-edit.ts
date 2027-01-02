@@ -10,7 +10,7 @@ import { buildWhere, parseFilters } from "@/server/admin-requests";
 import { referenceText } from "@/server/requests";
 import { getT } from "@/i18n/server";
 import { uuidSchema } from "@/lib/validation";
-import { cleanTemplateText, normalizeTemplate, sanitizeSpecs } from "@/lib/template-rules";
+import { cleanTemplateText, isVariableType, normalizeTemplate, parseVariableTarget, sanitizeSpecs } from "@/lib/template-rules";
 import type { ActionState } from "@/lib/action-state";
 import type { Prisma } from "@/generated/prisma/client";
 import type { MessageKey, T } from "@/i18n/translate";
@@ -27,7 +27,8 @@ function explain(t: T, r: Extract<EditResult, { ok: false }>, clientName = "") {
 }
 
 /**
- * Bulk edit of Received requests: a prefix/suffix on the template name, one description, one sender name, one Customer Type.
+ * Bulk edit of Received requests: a prefix/suffix on the template name, one description, one sender name, one Customer Type,
+ * a new type for some of the variables.
  * Empty fields change nothing. Each request is checked on its own; the result lists what failed and why.
  */
 async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -44,7 +45,15 @@ async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData
   if (description) edit.templateDescription = description;
   if (senderName) edit.senderName = senderName;
   if (customerType) edit.customerType = customerType;
-  const values = { namePrefix: prefix, nameSuffix: suffix, templateDescription: description, senderName, customerType };
+  const varTarget = text(formData, "varTarget");
+  const varType = text(formData, "varType");
+  const values = { namePrefix: prefix, nameSuffix: suffix, templateDescription: description, senderName, customerType, varTarget, varType };
+  // Both lists go together: which variables, and their new type
+  if (varTarget || varType) {
+    const target = parseVariableTarget(varTarget);
+    if (!target || !isVariableType(varType)) return { error: t("rq.edit.err.varPair"), values };
+    edit.retype = { target, type: varType };
+  }
   if (!Object.keys(edit).length) return { error: t("rq.edit.err.nothing"), values };
 
   let where: Prisma.TemplateRequestWhereInput;
@@ -66,17 +75,22 @@ async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData
 
   const ip = (await requestMeta()).ip;
   let done = 0;
+  let same = 0;
   const failed: string[] = [];
   for (const r of targets) {
     const res = await editReceivedRequest({ adminId: admin.id, ip, requestId: r.id, edit });
-    if (res.ok) done++;
+    if (res.ok && res.changed.length) done++;
+    else if (res.ok) same++;
     else failed.push(`${referenceText(r.referenceNo)}: ${explain(t, res)}`);
   }
   revalidatePath("/admin/requests");
-  if (!done) return { error: t("rq.edit.bulk.noneDone", { list: failed.join("\n") }), values };
+  // Requests that already had these values are counted apart, so «edited» means really changed
+  const sameNote = same ? `\n${t("rq.edit.bulk.same", { n: same })}` : "";
+  if (!done && !failed.length) return { error: t("rq.edit.bulk.nothingChanged"), tone: "info", values };
+  if (!done) return { error: t("rq.edit.bulk.noneDone", { list: failed.join("\n") }) + sameNote, values };
   return {
     ok: true,
-    message: failed.length ? t("rq.edit.bulk.partial", { n: done, failed: failed.length, list: failed.join("\n") }) : t("rq.edit.bulk.done", { n: done }),
+    message: (failed.length ? t("rq.edit.bulk.partial", { n: done, failed: failed.length, list: failed.join("\n") }) : t("rq.edit.bulk.done", { n: done })) + sameNote,
   };
 }
 

@@ -65,7 +65,24 @@ export const variableTypeLabel = (t: T, type: string | null) => {
   const k = VARIABLE_TYPES.find((v) => v.value === type)?.key;
   return k ? t(k) : "—";
 };
-const isVariableType = (t: unknown): t is VariableType => VARIABLE_TYPES.some((v) => v.value === t);
+export const isVariableType = (t: unknown): t is VariableType => VARIABLE_TYPES.some((v) => v.value === t);
+
+/** Bulk edit: the highest variable number offered in the list. */
+export const RETYPE_MAX_NUMBER = 10;
+/** Which variables a bulk type change touches: all of them, those of one current type, or the one with this number. */
+export type VariableTarget = { kind: "all" } | { kind: "type"; type: VariableType } | { kind: "number"; number: number };
+/** Reads the list's value: "all", "type:TEXT" or "n:2". Anything else is null. */
+export function parseVariableTarget(raw: string): VariableTarget | null {
+  if (raw === "all") return { kind: "all" };
+  const [kind, value = ""] = raw.split(":");
+  if (kind === "type" && isVariableType(value)) return { kind: "type", type: value };
+  const number = Number(value);
+  if (kind === "n" && Number.isInteger(number) && number >= 1 && number <= RETYPE_MAX_NUMBER) return { kind: "number", number };
+  return null;
+}
+/** Changes the type of the targeted variables only. Lengths and order stay as they are. */
+export const retypeVariables = (specs: VariableSpec[], target: VariableTarget, type: VariableType): VariableSpec[] =>
+  specs.map((s, i) => (target.kind === "all" || (target.kind === "type" ? s.type === target.type : i + 1 === target.number) ? { ...s, type } : s));
 
 /** استثناءات الجهات الحكومية (الشروط 1 و4 و5) — كل منها يتطلب خطاب تعهد. */
 const EXCEPTIONS = {
