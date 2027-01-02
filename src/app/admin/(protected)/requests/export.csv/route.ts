@@ -3,9 +3,10 @@ import { getAdminSession } from "@/server/auth/dal";
 import { getT } from "@/i18n/server";
 import { formatDateTime } from "@/lib/format";
 import { senderTypeDisplay } from "@/lib/sender-types";
-import { composeMessage, exceptionLabel, messageSignature, sanitizeSpecs, tokenText, variableTypeLabel } from "@/lib/template-rules";
+import { composeMessage, exceptionLabel, messageSignature, sanitizeSpecs, tokenText, variableTypeLabel, type VariableSpec } from "@/lib/template-rules";
 import { referenceText } from "@/server/requests";
 import { buildWhere, orderBy, parseFilters } from "@/server/admin-requests";
+import { importedVariableNames } from "@/server/variable-names";
 
 const MAX_ROWS = 20_000;
 
@@ -29,6 +30,15 @@ export async function GET(req: Request) {
     include: { client: { select: { name: true } }, user: { select: { email: true } }, sender: { select: { clientName: true, enterpriseUnifiedNumber: true, crNumber: true } } },
   });
 
+  // The names the client wrote in the Excel upload. The export still works without them
+  const names = await importedVariableNames([...new Set(rows.map((r) => r.clientId))]).catch((err) => {
+    console.error("[requests-export] variable names", err);
+    return new Map<number, string[]>();
+  });
+  const specsOf = new Map<string, VariableSpec[]>(rows.map((r) => [r.id, sanitizeSpecs(r.variables)]));
+  const maxVars = Math.max(0, ...[...specsOf.values()].map((s) => s.length));
+
+  // stc-sync reads this file by column position: add new columns at the end only, never move or remove one
   const header = [
     t("rq.th.ref"),
     t("authorityRef.label"),
@@ -50,11 +60,15 @@ export async function GET(req: Request) {
     t("content.varsTitle"),
     "Customer Type",
     t("details.exceptions"),
+    ...Array.from({ length: maxVars }, (_, i) => [t("rq.csv.varName", { n: i + 1 }), t("rq.csv.varLength", { n: i + 1 }), t("rq.csv.varType", { n: i + 1 })]).flat(),
   ];
   const lines = [
     header.map(cell).join(","),
     ...rows.map((r) => {
-      const specs = sanitizeSpecs(r.variables);
+      const specs = specsOf.get(r.id) ?? [];
+      // Names are used only while the request still has the variables it was uploaded with
+      const named = r.referenceNo === null ? undefined : names.get(r.referenceNo);
+      const varNames = named && named.length === specs.length ? named : [];
       return [
         referenceText(r.referenceNo),
         r.authorityRef ?? "",
@@ -76,6 +90,10 @@ export async function GET(req: Request) {
         specs.map((s, i) => `${tokenText(i + 1)} ${variableTypeLabel(t, s.type)}${s.length ? ` ${s.length}` : ""}`).join(" | "),
         r.customerType,
         r.exceptions.map((e) => exceptionLabel(t, e)).join(" | "),
+        ...Array.from({ length: maxVars }, (_, i) => {
+          const s = specs[i];
+          return s ? [varNames[i] || tokenText(i + 1), s.length, s.type ? variableTypeLabel(t, s.type) : ""] : ["", "", ""];
+        }).flat(),
       ]
         .map(cell)
         .join(",");
