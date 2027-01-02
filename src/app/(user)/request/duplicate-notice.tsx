@@ -8,7 +8,7 @@ import { LinkButton } from "@/components/link-button";
 import { MessageBubble } from "@/components/message-bubble";
 
 /**
- * يمنع تقديم طلب مكرر: طلب سابق غير مرفوض بنفس اسم المرسل ونوعه ونص الرسالة.
+ * يمنع تقديم طلب مكرر: طلب سابق غير مرفوض لنفس اسم المرسل بنفس اسم القالب ونصه معاً.
  * يعرض بيانات الطلب السابق، وروابط لتغيير أحد الثلاثة (تعود إلى المراجعة بعد الحفظ).
  */
 export async function DuplicateNotice({
@@ -16,7 +16,7 @@ export async function DuplicateNotice({
   edit,
 }: {
   dup: DuplicateRequest;
-  edit: { sender: string; type: string; content: string };
+  edit: { sender: string; template: string; content: string };
 }) {
   const { t, locale } = await getT();
   const ref = referenceText(dup.referenceNo);
@@ -89,7 +89,7 @@ export async function DuplicateNotice({
           <LinkButton href={edit.content} variant="primary">
             {t("details.editContent")}
           </LinkButton>
-          <LinkButton href={edit.type}>{t("details.editType")}</LinkButton>
+          <LinkButton href={edit.template}>{t("details.editTemplate")}</LinkButton>
           <LinkButton href={edit.sender}>{t("details.editSender")}</LinkButton>
         </div>
       </div>

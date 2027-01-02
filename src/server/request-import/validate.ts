@@ -1,9 +1,8 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { availableSendersForClient } from "@/server/client-senders";
-import { findDuplicateName, findDuplicateRequest, loadDuplicateCandidates, loadNameCandidates, referenceText, templateNameKey, type DuplicateCandidate, type NameCandidate } from "@/server/requests";
+import { duplicateKey, findDuplicateRequest, loadDuplicateCandidates, referenceText, type DuplicateCandidate } from "@/server/requests";
 import { reviewContent } from "@/lib/content-review";
 import { AWARENESS, SENDER_TYPES, allowedSenderTypes, isTypeBlocked, AD_SENDER_NAME_MAX, ADVERTISEMENT } from "@/lib/sender-types";
 import { awarenessClientNameSchema, senderNameKey, templateSchema } from "@/lib/validation";
@@ -11,7 +10,6 @@ import {
   TEMPLATE_MAX_LENGTH,
   charCount,
   cleanTemplateText,
-  comparableMessage,
   evaluateTemplate,
   parseVariableType,
   VARIABLE_TYPES,
@@ -224,29 +222,15 @@ function prepare(ctx: ImportContext, input: RowInput): Prepared {
 }
 
 /** الفحوص التي تحتاج قاعدة البيانات والذكاء الاصطناعي. */
-async function finish(p: Prepared, cache: Map<string, Promise<DuplicateCandidate[]>>, names: Map<string, Promise<NameCandidate[]>>) {
+async function finish(p: Prepared, cache: Map<string, Promise<DuplicateCandidate[]>>) {
   if (p.notes.some((n) => n.level === "error") || !p.sender || !p.senderType || !p.evaluation) return;
-  // اسم القالب لا يتكرر على مستوى اسم المرسل
-  const nameKey = p.sender.name.toLowerCase();
-  if (!names.has(nameKey)) names.set(nameKey, loadNameCandidates(p.sender.name));
-  const dupName = await findDuplicateName({ id: "", senderName: p.sender.name, templateName: p.templateName }, await names.get(nameKey)!);
-  if (dupName) {
-    p.notes.push(err("ri.err.dupName", { ref: referenceText(dupName.referenceNo), status: dupName.reviewStatus ? `rv.${dupName.reviewStatus}` : "—" }));
-    return;
-  }
-  const draft = {
-    id: randomUUID(),
-    senderName: p.sender.name,
-    senderType: p.senderType,
-    awarenessClientName: p.awareness,
-    content: p.text,
-  };
-  const key = `${draft.senderName}\u0000${draft.senderType}`;
-  if (!cache.has(key)) cache.set(key, loadDuplicateCandidates(draft.senderName, draft.senderType));
-  const dup = await findDuplicateRequest(draft, await cache.get(key)!);
+  // التكرار الممنوع: نفس اسم القالب ونصه معاً لنفس اسم المرسل
+  const key = p.sender.name.toLowerCase();
+  if (!cache.has(key)) cache.set(key, loadDuplicateCandidates(p.sender.name));
+  const dup = await findDuplicateRequest({ id: "", senderName: p.sender.name, templateName: p.templateName, content: p.text }, await cache.get(key)!);
   if (dup) {
     p.notes.push(
-      err("ri.err.dupDb", { ref: referenceText(dup.referenceNo), status: dup.reviewStatus ? `rv.${dup.reviewStatus}` : "—" }),
+      err("ri.err.dupBothDb", { ref: referenceText(dup.referenceNo), status: dup.reviewStatus ? `rv.${dup.reviewStatus}` : "—" }),
     );
     return;
   }
@@ -264,32 +248,24 @@ async function finish(p: Prepared, cache: Map<string, Promise<DuplicateCandidate
 export async function validateRows(ctx: ImportContext, inputs: RowInput[]): Promise<RowResult[]> {
   const prepared = inputs.map((i) => prepare(ctx, i));
 
+  // نفس اسم القالب ونصه معاً لنفس اسم المرسل داخل الملف: يُقبل أول صف فقط
   const seen = new Map<string, number>();
   for (const p of prepared) {
-    if (p.notes.some((n) => n.level === "error") || !p.sender || !p.senderType || p.needsName) continue;
-    const key = `${p.sender.name}\u0000${p.senderType}\u0000${comparableMessage(p.text, messageSignature(p.senderType, p.awareness))}`;
+    if (p.notes.some((n) => n.level === "error") || !p.sender) continue;
+    const own = duplicateKey({ templateName: p.templateName, content: p.text });
+    if (!own) continue;
+    const key = `${p.sender.name.toLowerCase()}\u0000${own}`;
     const first = seen.get(key);
-    if (first !== undefined) p.notes.push(err("ri.err.dupInFile", { row: first }));
+    if (first !== undefined) p.notes.push(err("ri.err.dupBothInFile", { row: first }));
     else seen.set(key, p.input.row);
-  }
-
-  // نفس اسم القالب لنفس اسم المرسل داخل الملف: يُقبل أول صف فقط
-  const seenNames = new Map<string, number>();
-  for (const p of prepared) {
-    if (p.notes.some((n) => n.level === "error") || !p.sender || !templateNameKey(p.templateName)) continue;
-    const key = `${p.sender.name.toLowerCase()}\u0000${templateNameKey(p.templateName)}`;
-    const first = seenNames.get(key);
-    if (first !== undefined) p.notes.push(err("ri.err.dupNameInFile", { row: first }));
-    else seenNames.set(key, p.input.row);
   }
 
   // قاعدة البيانات والذكاء الاصطناعي بالتوازي المحدود
   // طلبات كل مرسل تُجلب مرة واحدة فقط بدل مرة لكل صف
   const dupCache = new Map<string, Promise<DuplicateCandidate[]>>();
-  const nameCache = new Map<string, Promise<NameCandidate[]>>();
   const queue = [...prepared];
   const worker = async () => {
-    for (let p = queue.shift(); p; p = queue.shift()) await finish(p, dupCache, nameCache);
+    for (let p = queue.shift(); p; p = queue.shift()) await finish(p, dupCache);
   };
   await Promise.all(Array.from({ length: Math.min(10, queue.length) }, worker));
 
