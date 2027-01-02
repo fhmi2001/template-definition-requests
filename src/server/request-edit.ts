@@ -8,7 +8,7 @@ import { getAiSettings } from "@/server/ai/settings";
 import { keptDescriptionTemplateSchema, templateSchema, senderNameKey } from "@/lib/validation";
 import { AWARENESS } from "@/lib/sender-types";
 import { KNOWN_CUSTOMER_TYPES } from "@/server/import/columns";
-import { retypeVariables, sanitizeSpecs, type VariableSpec, type VariableTarget, type VariableType } from "@/lib/template-rules";
+import { changeVariables, sanitizeSpecs, type VariableSpec, type VariableTarget } from "@/lib/template-rules";
 import type { MessageKey } from "@/i18n/translate";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -33,8 +33,8 @@ export type RequestEdit = {
   templateDescription?: string;
   content?: string;
   variables?: VariableSpec[];
-  /** bulk: a new type for some of the request's variables */
-  retype?: { target: VariableTarget; type: VariableType };
+  /** bulk: a new type and/or length for some of the request's variables */
+  varChange?: { target: VariableTarget; patch: Partial<VariableSpec> };
 };
 
 export type EditResult =
@@ -76,7 +76,7 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   if (!parsedTemplate.success) return { ok: false, message: parsedTemplate.error.issues[0].message as MessageKey };
 
   const oldVariables = sanitizeSpecs(r.variables);
-  const nextVariables = e.variables ?? (e.retype ? retypeVariables(oldVariables, e.retype.target, e.retype.type) : oldVariables);
+  const nextVariables = e.variables ?? (e.varChange ? changeVariables(oldVariables, e.varChange.target, e.varChange.patch) : oldVariables);
 
   const next = {
     ...r,
@@ -108,6 +108,12 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
     if (check.message === "req.check.content" && newLink && next.content === r.content) {
       const withOldTypes = nextVariables.map((v, i) => (v.type === "URL" ? { ...v, type: oldVariables[i]?.type ?? v.type } : v));
       if ((await runCheck(customerType, { ...next, variables: withOldTypes as unknown as Prisma.JsonValue })).ok) return { ok: false, message: "rq.edit.err.linkVar" };
+    }
+    // Only a variable's new length breaks the rules (over 30, or the 40% limit of a non-Service message)
+    const newLength = nextVariables.some((v, i) => oldVariables[i] && v.length !== oldVariables[i].length);
+    if (check.message === "req.check.content" && newLength && next.content === r.content) {
+      const withOldLengths = nextVariables.map((v, i) => ({ ...v, length: oldVariables[i] ? oldVariables[i].length : v.length }));
+      if ((await runCheck(customerType, { ...next, variables: withOldLengths as unknown as Prisma.JsonValue })).ok) return { ok: false, message: "rq.edit.err.varLength" };
     }
     return { ok: false, message: check.message };
   }

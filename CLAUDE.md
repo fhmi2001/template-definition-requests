@@ -151,9 +151,10 @@ Written when each one was pushed; not re-checked since. Ask the user which are a
 - A type that the request's exceptions do not allow (Private with more than 5 variables) is refused with its own message.
 - stc-sync reads the type from the export, so it uploads with the new one. The Unified and CR numbers still come from the sender.
 
-## Variable type on a request (2 Jan 2027)
-- Received requests only. «Edit request details» has a type list per variable. The bulk edit has two lists that go together: which variables (all, those of one current type, or one number `#Var1#`…`#Var10#`) and the new type (`retypeVariables` in `template-rules.ts`). Lengths and text never change.
+## Variable type and length on a request (2 Jan 2027)
+- Received requests only. «Edit request details» has a type list and a length box per variable. The bulk edit has three fields that go together: which variables (all, those of one current type, or one number `#Var1#`…`#Var10#`) then the new type, the new length (1–30), or both (`changeVariables` in `template-rules.ts`). What is left empty and the text never change.
 - Changing to Link is refused with its own message (`rq.edit.err.linkVar`) when no full https:// link comes right before the variable, or in a financial OTP.
+- A length that breaks the rules (over 30, or the 40% limit of a non-Service message) is refused with `rq.edit.err.varLength`.
 - The bulk result counts unchanged requests apart from edited ones.
 
 ## Duplicate checks (`src/server/requests.ts`)

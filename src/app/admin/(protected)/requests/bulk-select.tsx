@@ -3,7 +3,7 @@
 import { createContext, useActionState, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bulkChangeStatusAction, deleteRequestsAction } from "@/actions/request-review";
 import { bulkEditRequestsAction } from "@/actions/request-edit";
-import { RETYPE_MAX_NUMBER, VARIABLE_TYPES, tokenText } from "@/lib/template-rules";
+import { MAX_VARIABLE_LENGTH, RETYPE_MAX_NUMBER, VARIABLE_TYPES, tokenText } from "@/lib/template-rules";
 import { TEMPLATE_DESCRIPTION_MAX, TEMPLATE_NAME_MAX } from "@/lib/validation";
 import { initialState } from "@/lib/action-state";
 import { REJECTION_REASON_MAX, REVIEW_STATUSES, isReviewStatus, needsAuthorityRef } from "@/lib/review-status";
@@ -315,7 +315,7 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
           </select>
           <p className="text-meta text-muted">{t("rq.edit.bulk.customerTypeHint")}</p>
         </div>
-        {/* Two lists that go together: which variables, and their new type */}
+        {/* These go together: which variables, then their new type, their new length, or both */}
         <div className="flex min-w-0 flex-col gap-1.5 lg:col-start-1">
           <label htmlFor="bulk-edit-varTarget" className="text-meta font-semibold text-ink-2">
             {t("rq.edit.bulk.varTarget")}
@@ -364,6 +364,24 @@ export function BulkBar({ customerTypes }: { customerTypes: { value: string; lab
               </option>
             ))}
           </select>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <label htmlFor="bulk-edit-varLength" className="text-meta font-semibold text-ink-2">
+            {t("rq.edit.bulk.varLength")}
+          </label>
+          <input
+            id="bulk-edit-varLength"
+            name="varLength"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_VARIABLE_LENGTH}
+            step={1}
+            autoComplete="off"
+            defaultValue={editState.values?.varLength ?? ""}
+            className={inputClass(false)}
+          />
+          <p className="text-meta text-muted">{t("rq.edit.bulk.varLengthHint", { max: MAX_VARIABLE_LENGTH })}</p>
         </div>
       </div>
       <div>

@@ -10,7 +10,7 @@ import { buildWhere, parseFilters } from "@/server/admin-requests";
 import { referenceText } from "@/server/requests";
 import { getT } from "@/i18n/server";
 import { uuidSchema } from "@/lib/validation";
-import { cleanTemplateText, isVariableType, normalizeTemplate, parseVariableTarget, sanitizeSpecs } from "@/lib/template-rules";
+import { MAX_VARIABLE_LENGTH, cleanTemplateText, isVariableType, normalizeTemplate, parseVariableTarget, sanitizeSpecs } from "@/lib/template-rules";
 import type { ActionState } from "@/lib/action-state";
 import type { Prisma } from "@/generated/prisma/client";
 import type { MessageKey, T } from "@/i18n/translate";
@@ -28,7 +28,7 @@ function explain(t: T, r: Extract<EditResult, { ok: false }>, clientName = "") {
 
 /**
  * Bulk edit of Received requests: a prefix/suffix on the template name, one description, one sender name, one Customer Type,
- * a new type for some of the variables.
+ * a new type and/or length for some of the variables.
  * Empty fields change nothing. Each request is checked on its own; the result lists what failed and why.
  */
 async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -47,12 +47,15 @@ async function bulkEditRequestsActionImpl(_prev: ActionState, formData: FormData
   if (customerType) edit.customerType = customerType;
   const varTarget = text(formData, "varTarget");
   const varType = text(formData, "varType");
-  const values = { namePrefix: prefix, nameSuffix: suffix, templateDescription: description, senderName, customerType, varTarget, varType };
-  // Both lists go together: which variables, and their new type
-  if (varTarget || varType) {
+  const varLength = text(formData, "varLength");
+  const values = { namePrefix: prefix, nameSuffix: suffix, templateDescription: description, senderName, customerType, varTarget, varType, varLength };
+  // Which variables goes together with their new type, their new length, or both
+  if (varTarget || varType || varLength) {
     const target = parseVariableTarget(varTarget);
-    if (!target || !isVariableType(varType)) return { error: t("rq.edit.err.varPair"), values };
-    edit.retype = { target, type: varType };
+    if (!target || (varType ? !isVariableType(varType) : !varLength)) return { error: t("rq.edit.err.varPair"), values };
+    const length = Number(varLength);
+    if (varLength && !(/^\d+$/.test(varLength) && length >= 1 && length <= MAX_VARIABLE_LENGTH)) return { error: t("rq.edit.err.varLengthRange", { max: MAX_VARIABLE_LENGTH }), values };
+    edit.varChange = { target, patch: { ...(isVariableType(varType) ? { type: varType } : {}), ...(varLength ? { length } : {}) } };
   }
   if (!Object.keys(edit).length) return { error: t("rq.edit.err.nothing"), values };
 
