@@ -42,7 +42,7 @@ export default async function RequestSummaryPage({ params }: { params: Promise<{
               dup={check.duplicate}
               edit={{
                 sender: fromReview(requestPath.sender(draft.id)),
-                type: fromReview(requestPath.type(draft.id)),
+                template: fromReview(requestPath.template(draft.id)),
                 content: fromReview(requestPath.content(draft.id)),
               }}
             />

@@ -82,29 +82,22 @@ export type DuplicateRequest = {
 };
 
 /**
- * طلب مقدَّم سابق يطابق هذه المسودة في الشروط الأربعة معاً:
- * حالته ليست «مرفوض»، ونفس اسم المرسل، ونفس نوع المرسل، ونفس نص الرسالة كما تُرسل
- * (مع سطر Client Name للتوعوي، ومطابقة حرفية بعد توحيد نهايات الأسطر والمسافات الطرفية).
- * اسم المرسل لا يرتبط إلا بعميل واحد، فالبحث بالاسم يغطي النطاق الصحيح. يعيد الأحدث.
+ * The only duplicate that is refused: another submitted request of the same sender name, not rejected,
+ * with the same template name AND the same text (STC's own rule: «same name and content already exists»).
+ * The same name with another text, or the same text under another name, is allowed. The sender type and the
+ * Awareness company name do not matter: neither is part of the name or the text. Returns the newest match.
  */
-export async function findDuplicateRequest(draft: {
-  id: string;
-  senderName: string;
-  senderType: string | null;
-  awarenessClientName: string | null;
-  content: string | null;
-}, preloaded?: DuplicateCandidate[]): Promise<DuplicateRequest | null> {
-  if (!draft.senderType || !draft.content?.trim()) return null;
-  const target = comparableMessage(draft.content, messageSignature(draft.senderType, draft.awarenessClientName));
-  const candidates = (preloaded ?? (await loadDuplicateCandidates(draft.senderName, draft.senderType))).filter((c) => c.id !== draft.id);
-  for (const c of candidates) {
-    const message = comparableMessage(c.content ?? "", messageSignature(c.senderType, c.awarenessClientName));
-    if (message === target) {
-      const { awarenessClientName: _a, content: _c, ...rest } = c;
-      return { ...rest, message };
-    }
-  }
-  return null;
+export async function findDuplicateRequest(
+  draft: { id: string; senderName: string; templateName: string | null; content: string | null },
+  preloaded?: DuplicateCandidate[],
+): Promise<DuplicateRequest | null> {
+  const key = duplicateKey(draft);
+  if (!key) return null;
+  const candidates = preloaded ?? (await loadDuplicateCandidates(draft.senderName));
+  const found = candidates.find((c) => c.id !== draft.id && duplicateKey(c) === key);
+  if (!found) return null;
+  const { awarenessClientName, content, ...rest } = found;
+  return { ...rest, message: comparableMessage(content ?? "", messageSignature(found.senderType, awarenessClientName)) };
 }
 
 export type DuplicateCandidate = Awaited<ReturnType<typeof loadDuplicateCandidates>>[number];
@@ -112,41 +105,19 @@ export type DuplicateCandidate = Awaited<ReturnType<typeof loadDuplicateCandidat
 /** Template names compare without case or extra spaces: «OTP  Login» and «otp login» are the same name. */
 export const templateNameKey = (name: string | null | undefined) => (name ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
-/** Submitted, not rejected requests of this sender name (any type): the names a new template may not reuse. */
-export async function loadNameCandidates(senderName: string) {
+/** Name and text together, as compared by the duplicate check; null while either is still empty. */
+export function duplicateKey(r: { templateName: string | null; content: string | null }): string | null {
+  const name = templateNameKey(r.templateName);
+  const text = comparableMessage(r.content ?? "", null);
+  return name && text ? `${name}\u0000${text}` : null;
+}
+
+/** طلبات اسم المرسل المقدَّمة وغير المرفوضة (بأي نوع): تُجلب مرة واحدة وتُعاد مقارنتها في الذاكرة (للرفع الجماعي). */
+export async function loadDuplicateCandidates(senderName: string) {
   return db.templateRequest.findMany({
     where: {
       status: "SUBMITTED",
       senderName: { equals: senderName, mode: "insensitive" },
-      OR: [{ reviewStatus: null }, { reviewStatus: { not: "REJECTED" } }],
-    },
-    orderBy: { submittedAt: "desc" },
-    select: { id: true, referenceNo: true, reviewStatus: true, templateName: true },
-  });
-}
-export type NameCandidate = Awaited<ReturnType<typeof loadNameCandidates>>[number];
-
-/**
- * One template name per sender name: another submitted request of the same sender (any type, not rejected)
- * with the same name blocks this one. A rejected request frees its name for a new submission.
- */
-export async function findDuplicateName(
-  draft: { id: string; senderName: string; templateName: string | null },
-  preloaded?: NameCandidate[],
-): Promise<NameCandidate | null> {
-  const key = templateNameKey(draft.templateName);
-  if (!key) return null;
-  const candidates = preloaded ?? (await loadNameCandidates(draft.senderName));
-  return candidates.find((c) => c.id !== draft.id && templateNameKey(c.templateName) === key) ?? null;
-}
-
-/** طلبات المرسل ونوعه المقدَّمة وغير المرفوضة: تُجلب مرة واحدة وتُعاد مقارنتها في الذاكرة (للرفع الجماعي). */
-export async function loadDuplicateCandidates(senderName: string, senderType: string) {
-  return db.templateRequest.findMany({
-    where: {
-      status: "SUBMITTED",
-      senderName,
-      senderType,
       OR: [{ reviewStatus: null }, { reviewStatus: { not: "REJECTED" } }],
     },
     orderBy: { submittedAt: "desc" },
@@ -250,8 +221,8 @@ export async function checkDraftComplete(
   sender: Sender | null,
   /** خطاب التعهد إن كان محمّلاً مسبقاً مع الطلب (يوفّر استعلاماً) */
   pledge?: { id: string } | null,
-  /** تعديل الإدارة دون تغيير الاسم: لا يُرفض بسبب تكرار اسم كان موجوداً قبل هذا الشرط */
-  opts: { skipNameCheck?: boolean; keptDescription?: boolean } = {},
+  /** تعديل الإدارة دون تغيير الاسم أو النص أو المرسل: لا يُنشئ تكراراً جديداً، فلا يُرفض بسبب تكرار قديم */
+  opts: { skipDuplicateCheck?: boolean; keptDescription?: boolean } = {},
 ): Promise<
   | { ok: true; evaluation: Evaluation }
   | { ok: false; step: "sender" | "type" | "template" | "content"; message: MessageKey; duplicate?: DuplicateRequest }
@@ -280,9 +251,8 @@ export async function checkDraftComplete(
     hasPledge: pledge !== undefined ? !!pledge : (await getPledge(draft.id))?.mimeType === "application/pdf",
   });
   if (!evaluation.ok) return { ok: false, step: "content", message: "req.check.content" };
-  // طلب مقدَّم غير مرفوض بنفس اسم المرسل ونوعه ونص الرسالة: لا يُقدَّم مرة أخرى
-  if (!opts.skipNameCheck && (await findDuplicateName(draft))) return { ok: false, step: "template", message: "req.check.duplicateName" };
-  const duplicate = await findDuplicateRequest(draft);
+  // طلب مقدَّم غير مرفوض لنفس اسم المرسل بنفس اسم القالب ونصه معاً: لا يُقدَّم مرة أخرى
+  const duplicate = opts.skipDuplicateCheck ? null : await findDuplicateRequest(draft);
   if (duplicate) return { ok: false, step: "content", message: "req.check.duplicate", duplicate };
   return { ok: true, evaluation };
 }

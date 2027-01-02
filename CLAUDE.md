@@ -77,7 +77,7 @@
 | db313be, a7312cf, 51a3af6 | Name 3–100 characters, description 3–160 (STC's limit), saved on one line |
 | 43484fc, 53491c0 | Twice-daily digest emails, email report, one shared Settings tab bar |
 | 45b2329, 55475d1 | STC status sync, with the reason filled from the file's «Rejection Reason» column |
-| f4adcd3 | One template name per sender name (see «Duplicate checks») |
+| f4adcd3 | One template name per sender name (replaced 2 Jan 2027, see «Duplicate checks») |
 | 08260a2 | Awareness: a required «Company Name» box under the message, never a line inside it |
 | ea9e702 | Requests filters and sender editing |
 | eb3b8bb | Service messages: no 40% limit and no red bar on the ratio meter |
@@ -166,11 +166,10 @@ Written when each one was pushed; not re-checked since. Ask the user which are a
 - A request does not store variable names. They come from the Excel upload it was created from (`src/server/variable-names.ts`). Without one (manual entry, or a changed number of variables) the name is `#VarN#`.
 
 ## Duplicate checks (`src/server/requests.ts`)
-- `findDuplicateRequest`: same sender + same type + same message, not rejected. The text is compared literally, apart from line endings and outer spaces.
-- `findDuplicateName`: same sender, **any** type, ignoring letter case and extra spaces, not rejected.
-- Both run in manual entry, the Excel upload and request edit. They see the platform's requests only, never STC's.
-- The name rule dates from f4adcd3 (19 Dec 2026), so older requests can share a name. STC refuses a repeated name for the same sender, but has accepted the same text under two different names.
-- Not decided yet: comparing text more loosely (spaces, lines, letter case), and whether the name rule stays across all types.
+- **One rule (the owner's decision, 2 Jan 2027):** a request is refused only when another request of the same sender name, not rejected, has the same template name **and** the same text. The same name with another text, or the same text under another name, is allowed. This replaces the one-name-per-sender rule (f4adcd3) and the same-text rule.
+- `findDuplicateRequest` / `duplicateKey`: the name ignores letter case and extra spaces; the text is literal, apart from line endings and spaces at line ends. The sender type and the Awareness company name do not matter.
+- Runs in manual entry (at the text step and at review), the Excel upload (inside the file and against the platform) and request edit. It sees the platform's requests only, never STC's. An admin edit that leaves the sender, name and text alone is not blocked by an old duplicate.
+- It is the rule STC states itself («A template with the same name and content already exists»). Earlier notes here said STC also refuses a repeated name with another text; not confirmed, so check the first such upload.
 
 ## STC upload script (stc-sync)
 Outside this repo: Node + Playwright, no AI model. The user runs it on his Windows PC from `Documents\stc-sync`. `stc-sync-cequens` is its twin for the Cequens platform: make every change in both. The script's own README has the details.

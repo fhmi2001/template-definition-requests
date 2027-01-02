@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
 import { findClientSender } from "@/server/client-senders";
-import { checkDraftComplete, getPledge, templateNameKey } from "@/server/requests";
+import { checkDraftComplete, duplicateKey, getPledge } from "@/server/requests";
 import { isBlockingFlag, runAiCheck } from "@/server/ai/check";
 import { getAiSettings } from "@/server/ai/settings";
 import { keptDescriptionTemplateSchema, templateSchema, senderNameKey } from "@/lib/validation";
@@ -93,10 +93,10 @@ export async function editReceivedRequest(input: { adminId: string; ip?: string;
   };
 
   const pledge = await getPledge(r.id);
-  // A name the admin leaves unchanged is not blocked by a duplicate that existed before the one-name-per-sender rule
-  const keptName = templateNameKey(next.templateName) === templateNameKey(r.templateName);
+  // An edit that leaves the sender, name and text alone makes no new duplicate, so an old one does not block it
+  const keptIdentity = next.senderId === r.senderId && duplicateKey(next) === duplicateKey(r);
   const runCheck = (type: string | null, draft: typeof next = next) =>
-    checkDraftComplete(draft, { ...sender, customerType: type }, pledge?.mimeType === "application/pdf" ? pledge : null, { skipNameCheck: keptName, keptDescription });
+    checkDraftComplete(draft, { ...sender, customerType: type }, pledge?.mimeType === "application/pdf" ? pledge : null, { skipDuplicateCheck: keptIdentity, keptDescription });
   const check = await runCheck(customerType);
   if (!check.ok) {
     // Only the new Customer Type breaks the rules (more than 5 variables, or a length above 30): say so, not «check the text»
