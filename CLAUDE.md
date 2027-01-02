@@ -160,6 +160,11 @@ Written when each one was pushed; not re-checked since. Ask the user which are a
 ## Bulk bar on `/admin/requests` (2 Jan 2027)
 - Selecting requests shows only a small bar (count, clear, «Edit selected»), so the table stays usable. The status, edit and delete forms open from that button. «Back to selection» hides them without losing what was typed; a cleared selection closes them.
 
+## Requests export (`/admin/requests/export.csv`, 2 Jan 2027)
+- stc-sync reads this file **by column position**: add columns at the end only, never move or remove one.
+- After the original 20 columns come three per variable (name, length, type), as many as the exported request with the most variables.
+- A request does not store variable names. They come from the Excel upload it was created from (`src/server/variable-names.ts`). Without one (manual entry, or a changed number of variables) the name is `#VarN#`.
+
 ## Duplicate checks (`src/server/requests.ts`)
 - `findDuplicateRequest`: same sender + same type + same message, not rejected. The text is compared literally, apart from line endings and outer spaces.
 - `findDuplicateName`: same sender, **any** type, ignoring letter case and extra spaces, not rejected.
